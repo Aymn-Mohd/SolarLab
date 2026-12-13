@@ -44,8 +44,8 @@ def render(folder,mode):
         box('/World/leg'+key,(x,y,z/2),(.07,.07,z),(.25,.26,.27))
     light=L.DistantLight.Define(stage,'/World/Sun');s=a['states'][0]
     light.CreateIntensityAttr(float(s['dni'])*3);light.CreateAngleAttr(.53)
-    light.AddRotateXYZOp().Set((90-s['elevation'],0,180-s['azimuth']))
-    L.DomeLight.Define(stage,'/World/Sky').CreateIntensityAttr(float(s['dhi'])*2)
+    sunrot=light.AddRotateXYZOp();sunrot.Set((90-s['elevation'],0,180-s['azimuth']))
+    sky=L.DomeLight.Define(stage,'/World/Sky').CreateIntensityAttr(float(s['dhi'])*2)
     tr,rot=xf('/World/Rover',None)
     box('/World/Rover/body',(0,0,.23),(r['length_m'],r['width_m']*.8,.2),(.65,.24,.04))
     box('/World/Rover/mast',(0,0,.42),(.04,.04,.3),(.1,.1,.1))
@@ -53,22 +53,52 @@ def render(folder,mode):
         o=U.Cylinder.Define(stage,'/World/Rover/w'+str(i));o.CreateAxisAttr('Y');o.CreateRadiusAttr(.13);o.CreateHeightAttr(.08);o.CreateDisplayColorAttr([(.02,.02,.02)])
         o.AddTranslateOp().Set(((1 if i%2 else -1)*r['length_m']*.31,(1 if i<2 else -1)*(r['width_m']/2-.04),.13))
     camera=U.Camera.Define(stage,'/World/Rover/cam')
-    camera.AddTranslateOp().Set((0,0,cam['height']));mount=camera.AddRotateXYZOp()
+    campos=camera.AddTranslateOp();campos.Set((0,0,cam['height']));mount=camera.AddRotateXYZOp()
     camera.CreateHorizontalApertureAttr(20);camera.CreateFocalLengthAttr(10/math.tan(math.radians(cam['hfov']/2)))
     camera.CreateClippingRangeAttr((.05,200))
     rp=rep.create.render_product(str(camera.GetPath()),(cam['width'],cam['height_px']))
     ann=[rep.AnnotatorRegistry.get_annotator(k) for k in ['rgb','distance_to_camera','instance_id_segmentation']]
     for obj in ann:obj.attach(rp)
     for _ in range(12):app.update()
-    start=time.monotonic()
-    for i in ([8,12] if mode=='smoke' else range(len(a['poses']))):
-        x,y,heading,corr,sec=a['poses'][i];tr.Set((x,y,0));rot.Set((0,0,heading));mount.Set((90+cam['pitch'],0,-heading))
-        for _ in range(2):rep.orchestrator.step(rt_subframes=3,delta_time=0,pause_timeline=True)
-        rgb,depth,ids=[obj.get_data() for obj in ann]
-        print('FRAME',i,rgb.shape,depth.shape,str(ids['info'])[:220],flush=True)
-        base=str(folder/f'{i:04}')
-        Image.fromarray(rgb[:,:,:3]).save(base+'.png')
-        np.save(base+'.depth.npy',depth.astype('f'));np.save(base+'.mask.npy',ids['data'].reshape(rgb.shape[:2]))
-        Path(base+'.json').write_text(json.dumps(dict(ids=ids['info']['idToLabels'],pose=a['poses'][i],elapsed=time.monotonic()-start)))
+    for folder in [folder]+list(map(Path,sys.argv[3:])):
+        a=json.loads((folder/'snapshot.json').read_text())
+        s=a['states'][0]
+        sunrot.Set((90-s['elevation'],0,180-s['azimuth']))
+        light.GetIntensityAttr().Set(s['dni']*3);sky.Set(s['dhi']*2)
+        for state in a['states']:
+            stage.GetPrimAtPath('/World/Matr%03d/image'%state['row']).GetAttribute('inputs:file').Set(Sdf.AssetPath(state['texture']))
+        for key,(x,y,z,yaw,tilt) in a['panels'].items():
+            prim=stage.GetPrimAtPath('/World/'+key)
+            prim.GetAttribute('xformOp:translate').Set((x,y,z))
+            prim.GetAttribute('xformOp:rotateXYZ').Set((tilt,0,yaw))
+            leg=stage.GetPrimAtPath('/World/leg'+key)
+            leg.GetAttribute('xformOp:translate').Set((x,y,z/2))
+            leg.GetAttribute('xformOp:scale').Set((.07,.07,z))
+        shadow=folder.name=='shadow'
+        if shadow:
+            box('/World/Post',(-10,-10,.5),(.09,.09,1),(.1,.1,.1))
+            sunrot.Set((60,0,45));sky.Set(50)
+        indices=range(len(a['poses'])) if mode=='full' else ([8,12] if mode=='smoke' else range(20) if folder.name=='repeat' else [8])
+        if mode=='sample':indices=[i for i,v in enumerate(a['poses']) if v[3]>=0 and i%3==0]
+        start=time.monotonic()
+        for i in indices:
+            x,y,heading,corr,sec=a['poses'][i];tr.Set((x,y,0));rot.Set((0,0,heading));mount.Set((90+cam['pitch'],0,-heading))
+            if shadow:
+                tr.Set((-20,-20,0));rot.Set((0,0,0));campos.Set((10,10,4));mount.Set((0,0,0))
+            if i==indices[0]:
+                for _ in range(6):rep.orchestrator.step(rt_subframes=4,delta_time=0,pause_timeline=True)
+            for _ in range(2):rep.orchestrator.step(rt_subframes=3,delta_time=0,pause_timeline=True)
+            rgb,depth,ids=[obj.get_data() for obj in ann]
+            print('FRAME',i,rgb.shape,depth.shape,str(ids['info'])[:220],flush=True)
+            base=str(folder/f'{i:04}')
+            Image.fromarray(rgb[:,:,:3]).save(base+'.png')
+            np.save(base+'.depth.npy',depth.astype('f'));np.save(base+'.mask.npy',ids['data'].reshape(rgb.shape[:2]))
+            Path(base+'.json').write_text(json.dumps(dict(ids=ids['info']['idToLabels'],pose=a['poses'][i],elapsed=time.monotonic()-start)))
+        (folder/'render.tmp').write_text(json.dumps(dict(count=len(indices),seconds=time.monotonic()-start)))
+        (folder/'render.tmp').replace(folder/'render.json')
 try:render(Path(sys.argv[1]),sys.argv[2])
-finally:app.close()
+except Exception:
+    import traceback
+    traceback.print_exc()
+    sys.stdout.flush();sys.stderr.flush();os._exit(1)
+app.close()

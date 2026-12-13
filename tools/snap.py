@@ -1,4 +1,4 @@
-from power import *
+from tools.power import *
 from PIL import Image
 def snap(seed,day,policy='none',hour=12):
     path=D/str(seed)/'dry'
