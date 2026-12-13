@@ -1,8 +1,8 @@
 // Read-only Studio entry point, compiled separately from the frozen offline app.
 playingState(false)
 document.querySelector('header nav').remove()
-document.querySelector('aside').innerHTML='<div class="box"><h2>Live sensors</h2><p id="linkstate"></p>'+['rgb','depth','thermal'].map(k=>'<h3>'+k+'</h3><img width="100%" id="latest-'+k+'">').join('')+'</div>'
-for(const k of ['run','step','restart','speed'])$(k).remove()
+document.querySelector('aside').style.display='none';document.querySelector('aside').insertAdjacentHTML('beforebegin', '<aside>'+'<div class="box"><h2>Live sensors</h2><p id="linkstate"></p>'+['rgb','depth','thermal'].map(k=>'<h3>'+k+'</h3><img width="100%" id="latest-'+k+'">').join('')+'</div></aside>')
+for(const k of ['run','step','restart','speed'])$(k).hidden=true
 let previous=-1
 async function poll(){
  try{

@@ -36,7 +36,7 @@ def glass(path,w,l,z,tex,unique=False):
 def render(folder,mode):
     a=json.loads((folder/'snapshot.json').read_text());f=a['farm'];cam=a['camera'];r=a['robot']
     box('/World/Ground',(6,15,-.06),(100,100,.1),(.32,.25,.16))
-    viewer=mode in ('dubai','preview')
+    viewer=mode in ('dubai','preview','e1a')
     if viewer:
         sand=S.Material.Define(stage,'/World/Sand')
         shader=S.Shader.Define(stage,'/World/Sand/surface')
@@ -102,6 +102,7 @@ def render(folder,mode):
         if mode=='sample':indices=[i for i,v in enumerate(a['poses']) if v[3]>=0 and i%3==0]
         if viewer:
             indices=[8] if folder.name=='sweep0' or mode=='preview' else range(0,len(a['poses']),4)
+        if mode=='e1a':indices=range(len(a['poses']))
         start=time.monotonic()
         for i in indices:
             x,y,heading,corr,sec=a['poses'][i];tr.Set((x,y,0));rot.Set((0,0,heading));mount.Set((90+cam['pitch'],0,-heading))

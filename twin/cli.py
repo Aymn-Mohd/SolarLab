@@ -22,12 +22,17 @@ def main():
         sub.add_argument('--model',required=name!='twin')
         sub.add_argument('--timeout',type=float,default=2.)
         sub.add_argument('--device',default='cpu')
+        sub.add_argument('--weights',type=Path)
     for name in ['eval','audit','monitor']:q.choices[name].add_argument('--data',type=Path,required=True)
     q.choices['replay'].add_argument('bag',type=Path)
     q.choices['replay'].add_argument('--speed',type=float,default=1)
     b=q.choices['bench']
     b.add_argument('--exp',choices=['e1a','e1b','e2','e3'],required=True)
     b.add_argument('--seeds',required=True)
+    b.add_argument('--profile',choices=['compact','native'],default='compact')
+    b.add_argument('--backend',choices=['analytic','gazebo'],default='gazebo')
+    b.add_argument('--mono',action='store_true')
+    b.add_argument('--noise-seed',type=int,choices=[0,1,2],default=0)
     b.add_argument('--out',type=Path,default=Path('data/v5/bench'))
     a=p.parse_args()
     if a.op=='twin':

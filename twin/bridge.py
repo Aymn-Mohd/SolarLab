@@ -50,7 +50,7 @@ def make(ns,s,images,points,scan,obs,label):
         msg.data=a.tobytes();out[k]=msg
     for k,frame in [('camera_info','camera_link'),('thermal_info','thermal_link')]:
         img=images['rgb' if k=='camera_info' else 'thermal'];h,w=img.shape[:2]
-        f=w/2
+        f=math.hypot(w,h)/2/math.tan(math.radians(30.5)) if k=='thermal_info' and w==640 else w/2
         m=CameraInfo(header=head(frame),height=h,width=w,distortion_model='plumb_bob')
         m.k=[f,0.,w/2,0.,f,h/2,0.,0.,1.];m.p=[f,0.,w/2,0.,0.,f,h/2,0.,0.,0.,1.,0.]
         m.r=[1.,0.,0.,0.,1.,0.,0.,0.,1.];m.d=[0.]*5;out[k]=m
