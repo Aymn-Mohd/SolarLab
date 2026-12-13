@@ -27,3 +27,8 @@ x=Dataset('SolarLab-0.3')
 assert x.verify()
 print('Verified extracted files and demo',reload('custom')[-1])
 PY
+if test "$label" = full; then
+  cd SolarLab-0.3-software
+  python -I v3/predict.py --hour 12 sample/first/crops/0008-r001_p001.png
+  python -I v3/predict.py --hour 12 --ratio .84 sample/first/crops/0008-r001_p001.png
+fi

@@ -21,6 +21,8 @@ def pack(src,name):
     subprocess.run(['tar','tf',str(tmp)],stdout=subprocess.DEVNULL,check=True)
     tmp.replace(dest)
     print(name,dest.stat().st_size,flush=True)
+if label=='full':
+    subprocess.run(['.train/bin/python','v3/portable.py'],check=True)
 bundle=work/'SolarLab-0.3-software'
 for file in subprocess.check_output(['git','ls-files'],text=True).splitlines():
     p=Path(file)
@@ -28,6 +30,8 @@ for file in subprocess.check_output(['git','ls-files'],text=True).splitlines():
 for src in ['README.md','HARDWARE.md','DATA_CARD.md','PROTOCOL.md','DECISIONS.md','POSTFREEZE.md']:copy(Path('v3')/src,bundle/src)
 linkdir(R/'bundle/wheels',bundle/'wheels')
 for p in [Path('runs/v1/replay.html'),Path('runs/v1/comparison.png'),R/'report.md']:copy(p,bundle/p.name)
+if label=='full':
+    copy(R/'grid-portable.npz',bundle/'runs/v3/grid-portable.npz')
 for p in R.iterdir():
     if p.is_file() and p.suffix in ['.pt','.csv','.json','.md','.freeze','.log','.exit'] and p.name not in ['finalize.log','finalize.exit','core.log','core.exit']:copy(p,bundle/p)
 for p in ['versions.json','camera.json','sweep.json','visual.json','splits.json','metrics.json','config.yaml','sequences.csv','power.freeze','decisions.md']:
@@ -35,6 +39,7 @@ for p in ['versions.json','camera.json','sweep.json','visual.json','splits.json'
 for p in ['example','hardware','recal']:linkdir(D/p,bundle/'sample'/p)
 copy(D/'fixture_comparison/ranking.csv',bundle/'sample/fixture_ranking.csv')
 copy(Path('runs/v1/first/sheet.png'),bundle/'sample/first-sheet.png')
+linkdir(Path('runs/v1/first/crops'),bundle/'sample/first/crops')
 copy(Path('data/v1/100/dry/none-45-12/sheet.png'),bundle/'sample/12-overlays.png')
 write(bundle/'build.json',dict(commit=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),release=label,host=platform.node(),code='0.3.0'))
 seal(bundle);pack(bundle,'SolarLab-0.3-software.tar.gz')
