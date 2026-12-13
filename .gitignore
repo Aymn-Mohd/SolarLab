@@ -17,3 +17,6 @@ dist/
 releases/
 
 assets/*.exr
+
+studio/node_modules/
+studio/dist/
