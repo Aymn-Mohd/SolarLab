@@ -112,9 +112,13 @@ function sample(grid, n, x, y) {
   const i = Math.floor(x),
     j = Math.floor(y),
     a = x - i,
-    b = y - j
-  const at = (u, v) => grid[(v & (n - 1)) * n + (u & (n - 1))]
-  return lerp(lerp(at(i, j), at(i + 1, j), a), lerp(at(i, j + 1), at(i + 1, j + 1), a), b)
+    b = y - j,
+    m = n - 1,
+    u0 = i & m,
+    u1 = (i + 1) & m,
+    r0 = (j & m) * n,
+    r1 = ((j + 1) & m) * n
+  return lerp(lerp(grid[r0 + u0], grid[r0 + u1], a), lerp(grid[r1 + u0], grid[r1 + u1], a), b)
 }
 // A spatial optical field, generated from seed, never a power or irradiance map.
 export function cloudField(seed) {
@@ -315,25 +319,35 @@ export class Simulation {
     const heat = Math.exp(-3.47 - 0.0594 * c.wind) + 0.003
     const clearPOA = sun.dni * inc + sun.dhi * sky + (sun.dni * up + sun.dhi) * c.albedo * ground
     const clearDC = ((c.rating * clearPOA) / 1000) * (1 - 0.0029 * (c.air + clearPOA * heat - 25))
-    const rows = this.loss.map((l, row) => ({
-      row,
-      sr: 1 - l,
-      clean: 0,
-      dc: 0,
-      poa: 0,
-      cloud: 0,
-      wh: this.rowsWh[row],
-    }))
-    const panels = this.layout.panels.map((p) => {
-      const r = rows[p.row],
-        distance = (HEIGHT - p.z) / Math.max(0.001, up)
+    const nRows = this.loss.length,
+      rows = new Array(nRows)
+    for (let row = 0; row < nRows; row++) {
+      rows[row] = {
+        row,
+        sr: 1 - this.loss[row],
+        clean: 0,
+        dc: 0,
+        poa: 0,
+        cloud: 0,
+        wh: this.rowsWh[row],
+      }
+    }
+    const maxUp = Math.max(0.001, up),
+      maxUpCloud = Math.max(0.04, up),
+      layoutPanels = this.layout.panels,
+      nPanels = layoutPanels.length,
+      panels = new Array(nPanels)
+    for (let i = 0; i < nPanels; i++) {
+      const p = layoutPanels[i],
+        r = rows[p.row],
+        distance = (HEIGHT - p.z) / maxUp
       const cloud = cloudAt(
         this.field,
         p.x + sun.east * distance - this.dx,
         p.y + sun.north * distance - this.dy,
         c.cover,
       )
-      const trans = Math.exp((-cloud * c.tau) / Math.max(0.04, up)),
+      const trans = Math.exp((-cloud * c.tau) / maxUpCloud),
         dni = sun.dni * trans
       const dhi = sun.dhi * (0.5 + 0.5 * trans) + 0.32 * (sun.dni - dni) * up
       const ghi = dni * up + dhi,
@@ -345,18 +359,19 @@ export class Simulation {
       r.dc += dc
       r.poa += poa / c.columns
       r.cloud += cloud / c.columns
-      return { id: p.id, row: p.row, cloud, trans, dni, dhi, poa, temp, sr: r.sr, clean, dc }
-    })
+      panels[i] = { id: p.id, row: p.row, cloud, trans, dni, dhi, poa, temp, sr: r.sr, clean, dc }
+    }
     let dc = 0,
       power = 0,
       clearAC = 0,
       cleanAC = 0,
       poa = 0,
       cloud = 0
+    const rowCap = c.columns * c.rating
     for (const r of rows) {
-      r.ac = ac(r.dc, c.columns * c.rating)
-      r.cleanAC = ac(r.clean, c.columns * c.rating)
-      r.clearAC = ac(clearDC * r.sr * c.columns, c.columns * c.rating)
+      r.ac = ac(r.dc, rowCap)
+      r.cleanAC = ac(r.clean, rowCap)
+      r.clearAC = ac(clearDC * r.sr * c.columns, rowCap)
       clearAC += r.clearAC
       dc += r.dc
       power += r.ac
@@ -395,16 +410,17 @@ export class Simulation {
     } else if (this.grace > 0) this.grace--
     else {
       const inc = (c.rate / 100 / 86400) * c.soil * (0.5 + c.wind / 4) * (1 - c.moisture / 100)
-      this.loss = this.loss.map((v, i) => Math.min(0.3, v + inc * this.factors[i]))
+      for (let i = 0; i < this.loss.length; i++)
+        this.loss[i] = Math.min(0.3, this.loss[i] + inc * this.factors[i])
     }
     if ((this.start / 1000 + this.t + Math.round(c.offset * 3600)) % 86400 === 0) this.rain = 0
     const s = this.read()
     this.wh = s.wh = this.wh + (prev.ac + s.ac) / 7200
     this.clearWh = s.clearWh = this.clearWh + (prev.clearAC + s.clearAC) / 7200
     this.cleanWh = s.cleanWh = this.cleanWh + (prev.cleanAC + s.cleanAC) / 7200
-    s.rows.forEach((r, i) => {
-      r.wh = this.rowsWh[i] += (prev.rows[i].ac + r.ac) / 7200
-    })
+    for (let i = 0; i < s.rows.length; i++) {
+      s.rows[i].wh = this.rowsWh[i] += (prev.rows[i].ac + s.rows[i].ac) / 7200
+    }
     return (this.current = s)
   }
 }

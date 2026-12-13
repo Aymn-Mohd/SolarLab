@@ -5,18 +5,30 @@ from .bridge import Stage,SENSOR,String,topic,rclpy,Image,Electrical,PointCloud2
 from .run import chunks,check,ROOT
 from .inspect_run import groups
 ALLOWED={'rgb':Image,'depth':Image,'thermal':Image,'lidar':PointCloud2,'imu':Imu,'gnss':NavSatFix,'wheel':Odometry,'electrical':Electrical}
-def observation(m,ns):
+_EVAL_TOPICS={topic(k) for k in ALLOWED}|{topic('environment')}
+def observation(m,ns,keys=None):
     o={'sim_ns':ns}
-    for k in ['rgb','depth','thermal']:
-        a=m[k];o[k]=np.frombuffer(a.data,dtype='u1' if k=='rgb' else '<u2').reshape((a.height,a.width,3) if k=='rgb' else (a.height,a.width))
-    o['lidar']=np.frombuffer(m['lidar'].data,'<f4').reshape(-1,4)
-    a=m['imu'];o['imu']=[getattr(v,k) for v in (a.linear_acceleration,a.angular_velocity) for k in 'xyz']
-    g=m['gnss'];o['gnss']=None if g.status.status<0 else [g.latitude,g.longitude,g.altitude]
-    p=m['wheel'].pose.pose;o['wheel']=[p.position.x,p.position.y,p.position.z,2*math.atan2(p.orientation.z,p.orientation.w)]
-    e=m['electrical'];o['electrical']=list(zip(e.channel,e.volts,e.amps,e.watts,e.irradiance_wm2,e.temperature_c))
+    want=ALLOWED if keys is None else keys
+    for k in want:
+        if k=='rgb':
+            a=m[k];o[k]=np.frombuffer(a.data,dtype='u1').reshape(a.height,a.width,3)
+        elif k in ('depth','thermal'):
+            a=m[k];o[k]=np.frombuffer(a.data,dtype='<u2').reshape(a.height,a.width)
+        elif k=='lidar':
+            o['lidar']=np.frombuffer(m['lidar'].data,'<f4').reshape(-1,4)
+        elif k=='imu':
+            a=m['imu'];la=a.linear_acceleration;av=a.angular_velocity
+            o['imu']=[la.x,la.y,la.z,av.x,av.y,av.z]
+        elif k=='gnss':
+            g=m['gnss'];o['gnss']=None if g.status.status<0 else [g.latitude,g.longitude,g.altitude]
+        elif k=='wheel':
+            p=m['wheel'].pose.pose;o['wheel']=[p.position.x,p.position.y,p.position.z,2*math.atan2(p.orientation.z,p.orientation.w)]
+        elif k=='electrical':
+            e=m['electrical'];o['electrical']=list(zip(e.channel,e.volts,e.amps,e.watts,e.irradiance_wm2,e.temperature_c))
     return o
-def bag_observation(group,ns):
-    return observation({k:group[topic(k)][0] for k in ALLOWED},ns)
+def bag_observation(group,ns,keys=None):
+    want=ALLOWED if keys is None else keys
+    return observation({k:group[topic(k)][0] for k in want},ns,keys=want)
 class Plugin:
     def __init__(self,a):
         self.p=None;self.error=None;self.timeout=a.timeout
@@ -50,7 +62,7 @@ class Plugin:
             if o is not None and 'error' not in resp:
                 pred=resp['output'];kind=pred['type']
                 if kind not in ('pose','row','sr','boxes','ir'):raise ValueError('invalid prediction type')
-                if kind=='pose' and (len(pred['xyz'])!=3 or not np.isfinite(pred['xyz']).all()):raise ValueError('invalid pose')
+                if kind=='pose' and (len(pred['xyz'])!=3 or not all(math.isfinite(v) for v in pred['xyz'])):raise ValueError('invalid pose')
                 if kind=='sr' and not math.isfinite(pred['value']):raise ValueError('invalid SR')
         except Exception as e:
             self.disable(e);resp=dict(error=self.error)
@@ -99,7 +111,7 @@ def evaluate(a):
         with (target/'predictions.jsonl').open('w') as f:
             for ch in chunks(a.data):
                 check(ch)
-                for ns,m in groups(ch):
+                for ns,m in groups(ch,topics=_EVAL_TOPICS):
                     resp=plugin.call(bag_observation(m,ns))
                     count+=1;failed+=int('error' in resp);latency+=resp['latency_ms']
                     print(json.dumps(dict(sim_ns=ns,**resp)),file=f)

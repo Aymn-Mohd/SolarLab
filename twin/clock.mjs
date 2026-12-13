@@ -5,7 +5,6 @@ import {once} from 'node:events'
 const read=p=>JSON.parse(readFileSync(p))
 const cfg=read(process.argv[2]), resume=process.argv[3]?read(process.argv[3]):null
 const a=new Simulation({...defaults,...cfg.studio,seed:cfg.seed})
-const fields=['t','c','loss','dx','dy','rain','grace','wh','cleanWh','clearWh','rowsWh']
 let idx=0,next=0,poa=null,fault=false
 if(resume){
  Object.assign(a,resume.state)
@@ -16,15 +15,17 @@ function readAsset(){
  if(poa!==null||fault){
   s.dc=s.ac=s.cleanAC=s.poa=0
   for(const r of s.rows){r.clean=r.dc=r.poa=0}
+  const heat=Math.exp(-3.47-.0594*c.wind)+.003
   for(const p of s.panels){
    if(poa!==null)p.poa=poa
-   p.temp=c.air+p.poa*(Math.exp(-3.47-.0594*c.wind)+.003)
+   p.temp=c.air+p.poa*heat
    p.clean=c.rating*p.poa/1000*(1-.0029*(p.temp-25))
    p.dc=p.clean*p.sr*(fault&&p.row===1?.5:1)
    const r=s.rows[p.row];r.clean+=p.clean;r.dc+=p.dc;r.poa+=p.poa/c.columns
   }
+  const cap=c.columns*c.rating
   for(const r of s.rows){
-   r.ac=ac(r.dc,c.columns*c.rating);r.cleanAC=ac(r.clean,c.columns*c.rating)
+   r.ac=ac(r.dc,cap);r.cleanAC=ac(r.clean,cap)
    s.dc+=r.dc;s.ac+=r.ac;s.cleanAC+=r.cleanAC;s.poa+=r.poa/c.rows
   }
  }
@@ -36,11 +37,14 @@ function tick(dt){
  a.rain+=dt*c.rain/3600
  if(a.rain>6+1e-10){a.loss.fill(0);a.grace=14*86400}
  else if(a.grace>0)a.grace=Math.max(0,a.grace-dt)
- else a.loss=a.loss.map((v,i)=>Math.min(.30,v+dt*c.rate/8640000*c.soil*(.5+c.wind/4)*(1-c.moisture/100)*a.factors[i]))
+ else{
+  const inc=dt*c.rate/8640000*c.soil*(.5+c.wind/4)*(1-c.moisture/100)
+  for(let i=0;i<a.loss.length;i++)a.loss[i]=Math.min(.30,a.loss[i]+inc*a.factors[i])
+ }
  if((a.start/1000+a.t+Math.round(c.offset*3600))%86400===0)a.rain=0
  const s=readAsset()
  s.wh=a.wh+=dt*(prev.ac+s.ac)/7200;s.cleanWh=a.cleanWh+=dt*(prev.cleanAC+s.cleanAC)/7200
- s.rows.forEach((r,i)=>{r.wh=a.rowsWh[i]+=dt*(prev.rows[i].ac+r.ac)/7200})
+ for(let i=0;i<s.rows.length;i++){s.rows[i].wh=a.rowsWh[i]+=dt*(prev.rows[i].ac+s.rows[i].ac)/7200}
  a.current=s
 }
 a.current=readAsset()
@@ -58,7 +62,7 @@ for(let i=next;i<=Math.ceil(cfg.duration/cfg.period);i++){
   if(a.t>=target)break
   tick(Math.min(1,target-a.t,(cfg.events[idx]?.t??Infinity)-a.t))
  }
- const state=Object.fromEntries(fields.map(k=>[k,a[k]]))
+ const state={t:a.t,c:a.c,loss:a.loss,dx:a.dx,dy:a.dy,rain:a.rain,grace:a.grace,wh:a.wh,cleanWh:a.cleanWh,clearWh:a.clearWh,rowsWh:a.rowsWh}
  const out={s:a.current,log,checkpoint:{state,idx,next:i+1,poa,fault},layout:i===next?a.layout:undefined}
  if(!process.stdout.write(JSON.stringify(out)+'\n'))await once(process.stdout,'drain')
 }

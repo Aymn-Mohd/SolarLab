@@ -22,6 +22,15 @@ HERE=Path(__file__).parent
 STATIC=QoSProfile(depth=1,durability=DurabilityPolicy.TRANSIENT_LOCAL)
 SENSORS={'rgb','depth','semantic','instance','thermal','camera_info','thermal_info','lidar','scan','imu','gnss','wheel','joint_states','electrical'}
 MOUNTS={'camera_link':(.0,0.,.6),'lidar_link':(0.,0.,.65),'imu_link':(.0,0.,.2),'thermal_link':(.0,0.,.6),'gnss_link':(.0,0.,.65)}
+_ENC={'rgb':'rgb8','semantic':'mono8'}
+_WHEEL_NAMES=['wheel_0','wheel_1','wheel_2','wheel_3']
+_CAM_R=[1.,0.,0.,0.,1.,0.,0.,0.,1.]
+_CAM_D=[0.,0.,0.,0.,0.]
+_NAN3=[float('nan'),float('nan'),float('nan')]
+_POINT_FIELDS=[PointField(name=k,offset=i*4,datatype=7,count=1) for i,k in enumerate(['x','y','z','intensity'])]
+_TAN_30_5=math.tan(math.radians(30.5))
+_ANGLE_MAX=math.radians(359)
+_ANGLE_INC=math.pi/180
 def topic(k):return k if k.startswith('/') else '/solarlab/'+k
 def cls(m):return type(m).__module__.split('.')[0]+'/msg/'+type(m).__name__
 def rot(q,yaw):q.z=math.sin(yaw/2);q.w=math.cos(yaw/2)
@@ -42,29 +51,28 @@ def make(ns,s,images,points,scan,obs,label):
         o.pose.pose.position.x=float(v[0]);o.pose.pose.position.y=float(v[1]);rot(o.pose.pose.orientation,v[2])
         o.pose.covariance[0]=o.pose.covariance[7]=.0025;o.pose.covariance[35]=.0001
         out[k]=o
-    j=JointState(header=head('base_link'),name=['wheel_'+str(i) for i in range(4)],position=[r['traveled']/.13]*4)
+    j=JointState(header=head('base_link'),name=_WHEEL_NAMES,position=[r['traveled']/.13]*4)
     out['joint_states']=j
     for k,a in images.items():
         h,w=a.shape[:2]
-        enc={'rgb':'rgb8','semantic':'mono8'}.get(k,'16UC1')
+        enc=_ENC.get(k,'16UC1')
         msg=Image(header=head('thermal_link' if k=='thermal' else 'camera_link'),height=h,width=w,encoding=enc,step=a.nbytes//h)
         msg.data=a.tobytes();out[k]=msg
     for k,frame in [('camera_info','camera_link'),('thermal_info','thermal_link')]:
         img=images['rgb' if k=='camera_info' else 'thermal'];h,w=img.shape[:2]
-        f=math.hypot(w,h)/2/math.tan(math.radians(30.5)) if k=='thermal_info' and w==640 else w/2
+        f=math.hypot(w,h)/2/_TAN_30_5 if k=='thermal_info' and w==640 else w/2
         m=CameraInfo(header=head(frame),height=h,width=w,distortion_model='plumb_bob')
         m.k=[f,0.,w/2,0.,f,h/2,0.,0.,1.];m.p=[f,0.,w/2,0.,0.,f,h/2,0.,0.,0.,1.,0.]
-        m.r=[1.,0.,0.,0.,1.,0.,0.,0.,1.];m.d=[0.]*5;out[k]=m
-    fields=[PointField(name=k,offset=i*4,datatype=7,count=1) for i,k in enumerate(['x','y','z','intensity'])]
-    m=PointCloud2(header=head('lidar_link'),height=1,width=len(points),fields=fields,point_step=16,row_step=points.nbytes,is_dense=True)
+        m.r=_CAM_R;m.d=_CAM_D;out[k]=m
+    m=PointCloud2(header=head('lidar_link'),height=1,width=len(points),fields=_POINT_FIELDS,point_step=16,row_step=points.nbytes,is_dense=True)
     m.data=points.tobytes();out['lidar']=m
-    ls=LaserScan(header=head('lidar_link'),angle_min=0.,angle_max=math.radians(359),angle_increment=math.pi/180,range_min=.05,range_max=35.)
+    ls=LaserScan(header=head('lidar_link'),angle_min=0.,angle_max=_ANGLE_MAX,angle_increment=_ANGLE_INC,range_min=.05,range_max=35.)
     ls.ranges=scan.tolist();out['scan']=ls
     imu=Imu(header=head('imu_link'));imu.orientation_covariance[0]=-1.
     imu.linear_acceleration.x,imu.linear_acceleration.y,imu.linear_acceleration.z,imu.angular_velocity.x,imu.angular_velocity.y,imu.angular_velocity.z=obs['imu']
     imu.angular_velocity_covariance[8]=.000016;out['imu']=imu
     gps=NavSatFix(header=head('gnss_link'));gps.status.status=0 if obs['gnss'] else -1
-    gps.latitude,gps.longitude,gps.altitude=obs['gnss'] or [float('nan')]*3
+    gps.latitude,gps.longitude,gps.altitude=obs['gnss'] or _NAN3
     gps.position_covariance[0]=gps.position_covariance[4]=.09;gps.position_covariance[8]=1.;gps.position_covariance_type=2
     out['gnss']=gps
     m=Electrical(header=head('map'),schema=1)
@@ -144,11 +152,15 @@ class Writer:
         return hashes
     def close(self):del self.w
 
-def readbag(path):
+def readbag(path,topics=None):
     from rosidl_runtime_py.utilities import get_message
     b=bag.SequentialReader()
     b.open(bag.StorageOptions(uri=str(path),storage_id='mcap'),bag.ConverterOptions('cdr','cdr'))
-    kinds={m.name:get_message(m.type) for m in b.get_all_topics_and_types()}
+    want=set(topics) if topics is not None else None
+    kinds={m.name:get_message(m.type) for m in b.get_all_topics_and_types() if want is None or m.name in want}
+    if want is not None and hasattr(bag,'StorageFilter'):
+        b.set_filter(bag.StorageFilter(topics=list(want)))
     for _ in iter(b.has_next,False):
         topic_,data,ns=b.read_next()
+        if want is not None and topic_ not in want:continue
         yield topic_,deserialize_message(data,kinds[topic_]),ns,data

@@ -1,6 +1,40 @@
 import { strToU8, zipSync } from 'fflate'
 import { VERSION, Simulation } from './engine.js'
-const csv = (x) => x.map((v) => (typeof v === 'number' ? Number(v.toFixed(9)) : v)).join(',') + '\n'
+function csv(x) {
+  let out = ''
+  for (let i = 0; i < x.length; i++) {
+    const v = x[i]
+    out += (i ? ',' : '') + (typeof v === 'number' ? Number(v.toFixed(9)) : v)
+  }
+  return out + '\n'
+}
+// Encode short blocks so long exports do not retain every numeric string.
+function table(header) {
+  let block = header
+  const parts = []
+  function flush() {
+    if (block.length) parts.push(strToU8(block))
+    block = ''
+  }
+  return {
+    push(line) {
+      block += line
+      if (block.length >= 65536) flush()
+    },
+    finish() {
+      flush()
+      if (parts.length === 1) return parts.pop()
+      const bytes = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0))
+      let offset = 0
+      for (const part of parts) {
+        bytes.set(part, offset)
+        offset += part.length
+      }
+      parts.length = 0
+      return bytes
+    },
+  }
+}
 const digest = async (bytes) =>
   Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), (x) =>
     x.toString(16).padStart(2, '0'),
@@ -34,12 +68,16 @@ export async function dataset(spec, progress = () => {}) {
   }
   const protocol = { version: VERSION, config, events, duration, interval }
   const run = (await digest(json(protocol))).slice(0, 20)
-  let farm =
-    'run,t_s,utc,solar_elevation_deg,solar_azimuth_deg,clear_dni_wm2,clear_dhi_wm2,cloud_fraction,optical_depth,air_c,wind_mps,wind_to_deg,rain_mm_h,rain_today_mm,mean_poa_wm2,dc_w,ac_w,clean_ac_w,ac_wh,clean_ac_wh,soiling_loss_wh,clear_sky_ac_w,clear_sky_wh,cloud_delta_wh\n'
-  let rows = 'run,t_s,row,sr,mean_cloud,mean_poa_wm2,clean_dc_w,dc_w,clean_ac_w,ac_w,ac_wh\n'
-  let panels =
-    'run,t_s,row,panel_id,cloud,beam_transmittance,dni_wm2,dhi_wm2,poa_wm2,cell_c,sr,clean_dc_w,dc_w\n'
-  let mission = 'run,t_s,x_m,y_m,yaw_rad,corridor,path_m,used_wh,battery_wh,status\n'
+  const farm = table(
+    'run,t_s,utc,solar_elevation_deg,solar_azimuth_deg,clear_dni_wm2,clear_dhi_wm2,cloud_fraction,optical_depth,air_c,wind_mps,wind_to_deg,rain_mm_h,rain_today_mm,mean_poa_wm2,dc_w,ac_w,clean_ac_w,ac_wh,clean_ac_wh,soiling_loss_wh,clear_sky_ac_w,clear_sky_wh,cloud_delta_wh\n',
+  )
+  const rows = table(
+    'run,t_s,row,sr,mean_cloud,mean_poa_wm2,clean_dc_w,dc_w,clean_ac_w,ac_w,ac_wh\n',
+  )
+  const panels = table(
+    'run,t_s,row,panel_id,cloud,beam_transmittance,dni_wm2,dhi_wm2,poa_wm2,cell_c,sr,clean_dc_w,dc_w\n',
+  )
+  const mission = table('run,t_s,x_m,y_m,yaw_rad,corridor,path_m,used_wh,battery_wh,status\n')
   cursor = 0
   for (let t = 0; t <= duration; t++) {
     if (t) sim.step()
@@ -53,72 +91,78 @@ export async function dataset(spec, progress = () => {}) {
     const s = sim.current,
       c = sim.c,
       r = s.rover
-    farm += csv([
-      run,
-      t,
-      new Date(s.ms).toISOString(),
-      s.sun.elevation,
-      s.sun.azimuth,
-      s.sun.dni,
-      s.sun.dhi,
-      c.cover / 100,
-      c.tau,
-      c.air,
-      c.wind,
-      c.bearing,
-      c.rain,
-      sim.rain,
-      s.poa,
-      s.dc,
-      s.ac,
-      s.cleanAC,
-      s.wh,
-      s.cleanWh,
-      s.cleanWh - s.wh,
-      s.clearAC,
-      s.clearWh,
-      s.clearWh - s.wh,
-    ])
-    mission += csv([run, t, r.x, r.y, r.yaw, r.corridor, r.traveled, r.wh, r.remaining, r.state])
+    farm.push(
+      csv([
+        run,
+        t,
+        new Date(s.ms).toISOString(),
+        s.sun.elevation,
+        s.sun.azimuth,
+        s.sun.dni,
+        s.sun.dhi,
+        c.cover / 100,
+        c.tau,
+        c.air,
+        c.wind,
+        c.bearing,
+        c.rain,
+        sim.rain,
+        s.poa,
+        s.dc,
+        s.ac,
+        s.cleanAC,
+        s.wh,
+        s.cleanWh,
+        s.cleanWh - s.wh,
+        s.clearAC,
+        s.clearWh,
+        s.clearWh - s.wh,
+      ]),
+    )
+    mission.push(csv([run, t, r.x, r.y, r.yaw, r.corridor, r.traveled, r.wh, r.remaining, r.state]))
     for (const row of s.rows)
-      rows += csv([
-        run,
-        t,
-        row.row,
-        row.sr,
-        row.cloud,
-        row.poa,
-        row.clean,
-        row.dc,
-        row.cleanAC,
-        row.ac,
-        row.wh,
-      ])
+      rows.push(
+        csv([
+          run,
+          t,
+          row.row,
+          row.sr,
+          row.cloud,
+          row.poa,
+          row.clean,
+          row.dc,
+          row.cleanAC,
+          row.ac,
+          row.wh,
+        ]),
+      )
     for (const p of s.panels)
-      panels += csv([
-        run,
-        t,
-        p.row,
-        p.id,
-        p.cloud,
-        p.trans,
-        p.dni,
-        p.dhi,
-        p.poa,
-        p.temp,
-        p.sr,
-        p.clean,
-        p.dc,
-      ])
+      panels.push(
+        csv([
+          run,
+          t,
+          p.row,
+          p.id,
+          p.cloud,
+          p.trans,
+          p.dni,
+          p.dhi,
+          p.poa,
+          p.temp,
+          p.sr,
+          p.clean,
+          p.dc,
+        ]),
+      )
   }
   progress(0.97)
   const files = {
     'experiment.json': json(protocol),
     'layout.json': json(sim.layout),
-    'farm.csv': strToU8(farm),
-    'rows.csv': strToU8(rows),
-    'panels.csv': strToU8(panels),
-    'mission.csv': strToU8(mission),
+    'farm.csv': farm.finish(),
+    'rows.csv': rows.finish(),
+    'panels.csv': panels.finish(),
+    'mission.csv': mission.finish(),
   }
   const manifest = {
     run,

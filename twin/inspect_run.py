@@ -2,9 +2,9 @@ from .run import *
 from .bridge import topic,cls
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 
-def groups(ch):
+def groups(ch,topics=None):
     last=None;messages={}
-    for key,m,ns,raw in readbag(ch/'bag'):
+    for key,m,ns,raw in readbag(ch/'bag',topics=topics):
         if ns!=last:
             if messages:yield last,messages
             last=ns;messages={}
@@ -17,9 +17,9 @@ def audit(a):
     expected=check(dest);count=total=0;prev=-1;digest=hashlib.sha256()
     for ch in (chunks(dest) or [dest]):
         check(ch)
-        with (ch/'electrical.csv').open() as f:
+        with (ch/'electrical.csv').open() as f, (ch/'frames.jsonl').open() as jf:
             electrical=csv.DictReader(f)
-            records=map(json.loads,(ch/'frames.jsonl').read_text().splitlines())
+            records=map(json.loads,jf)
             for rec,(ns,messages) in zip(records,groups(ch),strict=True):
                 assert ns==rec['sim_ns'] and ns>prev and rec['frame']==count
                 prev=ns

@@ -1,4 +1,5 @@
-import os,json,csv,math,time,shutil,hashlib,subprocess,resource,signal,uuid,fcntl
+from contextlib import nullcontext
+import os,json,csv,math,time,shutil,hashlib,subprocess,resource,signal,uuid,fcntl,base64
 from pathlib import Path
 import numpy as np
 import cv2,rclpy
@@ -14,7 +15,10 @@ def sha(p):
         d=hashlib.sha256()
         for block in iter(lambda:f.read(2**20),b''):d.update(block)
     return d.hexdigest()
-def commit():return subprocess.check_output(['git','rev-parse','HEAD'],text=True,cwd=ROOT).strip()
+def commit():
+    archive=ROOT/'SOURCE_COMMIT'
+    if archive.is_file():return archive.read_text().strip()
+    return subprocess.check_output(['git','rev-parse','HEAD'],text=True,cwd=ROOT).strip()
 def manifest(folder,metadata):
     files={str(p.relative_to(folder)):sha(p) for p in sorted(folder.rglob('*')) if p.is_file() and p!=folder/'manifest.json'}
     write(folder/'manifest.json',dict(metadata,files=files))
@@ -46,23 +50,35 @@ def config(a):
     for e in opts['events']:
         if e['t']<0 or not isinstance(e['t'],int):raise ValueError('event time')
     return opts
-def save_frame(path,i,ns,wall,s,images,points,obs,label,hashes,events):
+class FrameWriter:
+    """Keep chunk text logs open across frames instead of reopening five files per frame."""
+    def __init__(self,path):
+        self.gt=(path/'groundtruth.txt').open('a')
+        self.rgb=(path/'rgb.txt').open('a')
+        self.depth=(path/'depth.txt').open('a')
+        self.elec_f=(path/'electrical.csv').open('a')
+        self.elec=csv.writer(self.elec_f)
+        if not self.elec_f.tell():self.elec.writerow(['frame','sim_ns','wall_ns','channel','volts','amps','watts','poa_wm2','cell_c'])
+        self.frames=(path/'frames.jsonl').open('a')
+    def close(self):
+        for f in (self.gt,self.rgb,self.depth,self.elec_f,self.frames):f.close()
+    def __enter__(self):return self
+    def __exit__(self,*exc):self.close()
+def save_frame(path,i,ns,wall,s,images,points,obs,label,hashes,events,handles=None):
     tag=str(ns//10**9)+'.%09d'%(ns%10**9)
     for k,img in images.items():
         if k=='rgb':img=cv2.cvtColor(img,cv2.COLOR_RGB2BGR)
         if not cv2.imwrite(str(path/k/(tag+'.png')),img):raise OSError('image write failed')
     points.tofile(path/'velodyne'/('%08d.bin'%i))
     r=s['rover']
-    with (path/'groundtruth.txt').open('a') as f:print(tag,r['x'],r['y'],0,0,0,math.sin(r['yaw']/2),math.cos(r['yaw']/2),file=f)
-    for k in ['rgb','depth']:
-        with (path/(k+'.txt')).open('a') as f:print(tag,k+'/'+tag+'.png',file=f)
-    with (path/'electrical.csv').open('a') as f:
-        w=csv.writer(f)
-        if not f.tell():w.writerow(['frame','sim_ns','wall_ns','channel','volts','amps','watts','poa_wm2','cell_c'])
-        w.writerows([i,ns,wall,*row] for row in obs['channels'])
     extra={k:v for k,v in obs.items() if k!='channels'}
     record=dict(frame=i,sim_ns=ns,wall_ns=wall,tag=tag,observations=extra,gt=r,label=label,sun=s['sun'],sr=[row['sr'] for row in s['rows']],cloud=s['cloud'],ac_w=s['ac'],wh=s['wh'],events=events,cdr=hashes)
-    with (path/'frames.jsonl').open('a') as f:print(json.dumps(record,allow_nan=False),file=f)
+    with (nullcontext(handles) if handles is not None else FrameWriter(path)) as logs:
+        print(tag,r['x'],r['y'],0,0,0,math.sin(r['yaw']/2),math.cos(r['yaw']/2),file=logs.gt)
+        print(tag,'rgb/'+tag+'.png',file=logs.rgb)
+        print(tag,'depth/'+tag+'.png',file=logs.depth)
+        logs.elec.writerows([i,ns,wall,*row] for row in obs['channels'])
+        print(json.dumps(record,allow_nan=False),file=logs.frames)
 def dirs(path):
     for name in ['rgb','depth','semantic','instance','thermal','velodyne']:(path/name).mkdir(parents=True)
 def chunks(dest):return sorted(p for p in dest.glob('chunk-*') if p.is_dir())
@@ -89,7 +105,7 @@ def segment(a):
     meta=dict(seed=a.seed,config_hash=sha(fp),commit=commit(),schema=cfg['schema'])
     if ck and check(ck.parent)['config_hash']!=meta['config_hash']:raise ValueError('changed config')
     clock=['node',str(ROOT/'twin/clock.mjs'),str(fp)]+([str(ck)] if ck else [])
-    start=time.monotonic();start_t=None;last_t=0;count=0;tmp=None;w=None;model=None
+    start=time.monotonic();start_t=None;last_t=0;count=0;tmp=None;w=None;fw=None;model=None
     rclpy.init();bridge=Bridge(a.period)
     if a.model:
         from .models import Live
@@ -104,7 +120,7 @@ def segment(a):
             if start_t is None:start_t=s['t'];origin=time.monotonic()
             if tmp is None:
                 if shutil.disk_usage(dest).free<a.reserve_gb*1024**3:raise SystemExit('disk reserve reached before next chunk')
-                tmp=dest/('.pending-%09d'%i);dirs(tmp);w=Writer(tmp/'bag');first=i
+                tmp=dest/('.pending-%09d'%i);dirs(tmp);w=Writer(tmp/'bag');fw=FrameWriter(tmp);first=i
             delay=(s['t']-start_t)/a.speed-(time.monotonic()-origin)
             bridge.wait(time.monotonic()+delay)
             ns=round(s['ms']*1e6);wall=time.time_ns();tic=time.monotonic()
@@ -114,15 +130,14 @@ def segment(a):
             bridge.publish(messages)
             if model:model.predict(messages,ns,tmp)
             hashes=w.write(messages,ns)
-            save_frame(tmp,i,ns,wall,s,images,points,obs,label,hashes,blob['log'])
+            save_frame(tmp,i,ns,wall,s,images,points,obs,label,hashes,blob['log'],handles=fw)
             bridge.latency=(time.monotonic()-tic)*1000
             count+=1;last_t=s['t']
             if time.monotonic()-getattr(bridge,'preview',0)>.5 or last_t>=cfg['duration']:
-                import base64
                 write(dest/'latest.json',dict(frame=i,state=s,clock=state['state'],images={k:base64.b64encode(cv2.imencode('.png',v[:,:,::-1] if k=='rgb' else cv2.convertScaleAbs(v,alpha=.01))[1]).decode() for k,v in images.items() if k in ['rgb','depth','thermal']}))
                 bridge.preview=time.monotonic()
             if bridge.reset or i-first+1>=a.chunk or last_t>=cfg['duration'] or shutil.disk_usage(dest).free<a.reserve_gb*1024**3:
-                w.close();w=None;write(tmp/'checkpoint.json',state)
+                w.close();w=None;fw.close();fw=None;write(tmp/'checkpoint.json',state)
                 manifest(tmp,dict(meta,first=first,last=i))
                 target=dest/('chunk-%09d'%first);tmp.rename(target);tmp=None
                 write(dest/'progress.json',dict(next=i+1,t=last_t,checkpoint=str(target/'checkpoint.json')))
@@ -140,6 +155,7 @@ def segment(a):
     finally:
         if proc.poll() is None:proc.terminate();proc.wait()
         if w:w.close()
+        if fw:fw.close()
         if model:model.close()
         bridge.close()
         if rclpy.ok():rclpy.shutdown()

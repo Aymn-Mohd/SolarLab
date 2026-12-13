@@ -221,14 +221,19 @@ export class View {
     this.ground.receiveShadow = true
     this.faces = []
     const metal = material(0xc3c9cb),
-      post = material(0x68717b)
+      post = material(0x68717b),
+      frameGeo = new T.BoxGeometry(c.width, 0.04, c.length),
+      postGeo = new T.BoxGeometry(0.072, l.panels[0].z, 0.072),
+      faceGeo = new T.PlaneGeometry(c.width - 0.04, c.length - 0.04)
     l.panels.forEach((p, i) => {
       const group = new T.Group()
       s.add(group)
       group.position.set(p.x, p.z, -p.y)
       group.rotation.x = c.tilt * D
-      box(group, metal, 0, 0, 0, c.width, 0.04, c.length)
-      box(s, post, p.x, p.z / 2, -p.y, 0.072, p.z, 0.072)
+      const frame = mesh(group, frameGeo, metal, 0, 0, 0)
+      frame.castShadow = frame.receiveShadow = true
+      const leg = mesh(s, postGeo, post, p.x, p.z / 2, -p.y)
+      leg.castShadow = leg.receiveShadow = true
       const mat = material(0xffffff, 0.52)
       mat.map = cells(c.seed + i * 191)
       const dust = { value: 0 }
@@ -245,14 +250,7 @@ export class View {
       diffuseColor.rgb*=mix(grain.rgb,vec3(.48,.32,.15),mask*(.345+.5*dust));`,
           )
       }
-      const face = mesh(
-        group,
-        new T.PlaneGeometry(c.width - 0.04, c.length - 0.04),
-        mat,
-        0,
-        0.022,
-        0,
-      )
+      const face = mesh(group, faceGeo, mat, 0, 0.022, 0)
       face.rotation.x = -Math.PI / 2
       face.receiveShadow = true
       face.userData = { index: i, dust }
@@ -273,9 +271,10 @@ export class View {
       Math.PI / 2
     box(r, metal, 0, 0.355, 0, 0.44, 0.026, 0.32)
     box(r, dark, 0.35, 0.21, 0, 0.04, 0.08, 0.39)
+    const wheelGeo = new T.CylinderGeometry(0.13, 0.13, 0.095, 24)
     for (let x of [-0.22, 0.22])
       for (let z of [-0.245, 0.245]) {
-        const wheel = mesh(r, new T.CylinderGeometry(0.13, 0.13, 0.095, 24), dark, x, 0.13, z)
+        const wheel = mesh(r, wheelGeo, dark, x, 0.13, z)
         wheel.rotation.x = Math.PI / 2
         wheel.castShadow = true
       }
