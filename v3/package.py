@@ -53,6 +53,7 @@ if label=='full':
     for f in [D/'grid.parquet',R/'grid.csv',R/'grid-cal.json']:copy(f,data/'study'/f.name)
 for f in [Path('v3/DATA_CARD.md'),R/'report.md',Path('v3/baseline.py'),Path('runs/v1/camera.json')]:copy(f,data/f.name)
 linkdir(D/'ros',data/'ros')
+if label=='full':copy(D/'native-example.zip',data/'native-example.zip')
 seal(data)
 pack(data,'SolarLab-0.3-dataset.tar')
 archives=sorted(release.glob('*.tar*'))

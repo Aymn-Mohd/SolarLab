@@ -8,7 +8,7 @@ def gate(k,value,condition,limit,evidence,category='engineering'):
     status='PASS' if condition else 'FAIL'
     checks[k]=dict(observed=value,status=status,threshold=limit,evidence=str(evidence),category=category,previous=prev.get(k,{}).get('status'),next_action='retain' if condition else 'report discrepancy' if category=='research' else 'quarantine and reproduce')
 def runchecks():
-    for name in ['fit','vision','confirm','ros','smoke','controls','archive','sensitivity','clean','tests']+(['extend','grid','native','refresh','recalibration'] if args.full else []):
+    for name in ['fit','vision','confirm','ros','smoke','controls','archive','sensitivity','clean','tests']+(['extend','grid','native','refresh','recalibration','native-ros','sample'] if args.full else []):
         f=R/(name+'.exit');v=f.read_text().strip() if f.exists() else 'missing'
         gate(name,v,v=='0','exit 0',R/(name+'.log'))
     for f in ['v3/freeze.sha256','v3/grid_protocol.sha256']+(['runs/v3/grid.freeze'] if args.full else []):
