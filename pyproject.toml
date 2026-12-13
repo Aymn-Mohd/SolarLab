@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools==78.1.0","wheel"]
+build-backend = "setuptools.build_meta"
+[project]
+name = "solarlab-energy"
+version = "0.3.0"
+requires-python = ">=3.12,<3.13"
+description = "Private synthetic PV power and energy-aware robot mission simulator"
+dependencies = ["numpy==2.3.5","pandas==2.2.3","pvlib==0.16.1","pyarrow==26.0.1","PyYAML==6.0.3","pillow==13.0.0","scipy==1.17.0","h5py==3.16.0"]
+[project.scripts]
+solarlab = "solar.__main__:main"
+[tool.setuptools]
+packages = ["solar","v3","configs"]
+py-modules = ["sim"]
+[tool.setuptools.package-data]
+v3 = ["ensemble.npz","bands.json","farm.yaml","tuning.json","synthetic.csv"]
+configs = ["farm.yaml"]

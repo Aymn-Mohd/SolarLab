@@ -9,3 +9,7 @@ references/
 SolarLab.html
 __pycache__/
 *.tar.gz
+
+build/
+*.egg-info/
+dist/
