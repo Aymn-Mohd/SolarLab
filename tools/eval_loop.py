@@ -47,6 +47,12 @@ def run():
                 gate(tag+'recovery',night.net_kwh.sum(),'>0',night.net_kwh.sum()>0,path)
     for case,metrics in json.loads((R/(group+'.json')).read_text()).items():
         for model,v in metrics['total'].items():gate(case+' '+model,v,'MAE <=2 pp, coverage >=.90',v['mae']<=2 and v['coverage']>=.9,R/(group+'.json'),'report research miss','research')
+    if group=='validation' and (R/'gain-stress.json').exists():
+        for model,v in json.loads((R/'gain-stress.json').read_text())['total'].items():
+            gate('gain shift '+model,v,'MAE <=2 pp, coverage >=.90',v['mae']<=2 and v['coverage']>=.9,R/'gain-stress.json','report systematic bias','research')
+    tests=subprocess.run([sys.executable,'-m','pytest','-q','test_sim.py','tools/test_power.py','tools/test_regression.py'],capture_output=True,text=True)
+    (R/'tests.log').write_text(tests.stdout+tests.stderr)
+    gate('regressions',tests.returncode,0,tests.returncode==0,R/'tests.log')
     visual=R/'visual.json'
     info=json.loads(visual.read_text()) if visual.exists() else {}
     for name in ['mapping','depth','dimensions','stale','joins','repeat','shadow','lighting','contrast','brightness']:
