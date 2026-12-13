@@ -4,11 +4,15 @@ def trajectory(gt,est,mono=False):
     """Nearest unique match within 20 ms, Umeyama translation alignment and 1 m RPE."""
     x=np.atleast_2d(gt);y=np.atleast_2d(est)
     if len(x)<3 or len(y)<3:return dict(status='insufficient poses')
-    ids=np.abs(x[:,None,0]-y[None,:,0]).argmin(1)
+    if (np.diff(y[:,0])<=0).any():raise ValueError('non-monotonic estimates')
+    right=np.searchsorted(y[:,0],x[:,0]).clip(0,len(y)-1)
+    left=np.maximum(right-1,0)
+    ids=np.where(abs(y[right,0]-x[:,0])<abs(y[left,0]-x[:,0]),right,left)
     ok=np.abs(x[:,0]-y[ids,0])<=.02
     if ok.sum()<3:return dict(status='insufficient matches')
     if len(set(ids[ok]))!=ok.sum():raise ValueError('duplicate timestamp association')
-    a,b=x[ok,1:4],y[ids[ok],1:4]
+    matched=x[ok];estimated=y[ids[ok]]
+    a,b=matched[:,1:4],estimated[:,1:4]
     A=a-a.mean(0);B=b-b.mean(0)
     if np.sum(B*B)<1e-14:return dict(status='degenerate trajectory',matched=len(a))
     u,d,v=np.linalg.svd(B.T@A)
@@ -24,7 +28,7 @@ def trajectory(gt,est,mono=False):
         def relative(poses):
             q=poses[i,4:8];yaw=2*np.arctan2(q[2],q[3]);co,si=np.cos(yaw),np.sin(yaw)
             return np.array([[co,si,0],[-si,co,0],[0,0,1]])@(poses[j,1:4]-poses[i,1:4])
-        residuals.append(np.linalg.norm(relative(x[ok])-scale*relative(y[ids[ok]]))/(path[j]-path[i]))
+        residuals.append(np.linalg.norm(relative(matched)-scale*relative(estimated))/(path[j]-path[i]))
     rms=lambda z:float(np.sqrt(np.mean(z**2)))
     return dict(status='ok',matched=len(a),ate_m=rms(np.linalg.norm(diff,axis=1)),along_m=rms(diff[:,0]),across_m=rms(diff[:,1]),rpe_per_m=rms(np.asarray(residuals)) if residuals else None,scale=scale)
 

@@ -26,6 +26,7 @@ def main():
     for name in ['eval','audit','monitor']:q.choices[name].add_argument('--data',type=Path,required=True)
     q.choices['replay'].add_argument('bag',type=Path)
     q.choices['replay'].add_argument('--speed',type=float,default=1)
+    q.choices['eval'].add_argument('--mono',action='store_true')
     b=q.choices['bench']
     b.add_argument('--exp',choices=['e1a','e1b','e2','e3'],required=True)
     b.add_argument('--seeds',required=True)

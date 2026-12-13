@@ -1,0 +1,5 @@
+hours: 0.01
+speed: 2
+period: 0.5
+seed: 100
+out: data/v5/launch

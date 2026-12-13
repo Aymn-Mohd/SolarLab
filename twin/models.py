@@ -83,9 +83,17 @@ class Live:
         with (tmp/'predictions.jsonl').open('a') as f:print(msg.data,file=f)
     def close(self):self.plugin.close();self.node.destroy_node()
 def evaluate(a):
-    check(a.data);plugin=Plugin(a);count=failed=0;err=0.;latency=0.;scored=0
+    meta=check(a.data);plugin=Plugin(a);count=failed=0;err=0.;latency=0.;scored=0
     target=Path(tempfile.mkdtemp(prefix='eval-',dir=a.data.parent))
     try:
+        if 'exp' in meta and (a.data/'bag').is_dir():
+            from .bench import score
+            from .run import write,manifest,commit,sha
+            result=score(a.data,plugin,meta['exp'],target,a.mono)
+            write(target/'score.json',result)
+            manifest(target,dict(model=a.model,commit=commit(),source=sha(a.data/'manifest.json')))
+            print(json.dumps(dict(path=str(target),**result)))
+            return
         with (target/'predictions.jsonl').open('w') as f:
             for ch in chunks(a.data):
                 check(ch)

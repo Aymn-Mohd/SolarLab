@@ -15,7 +15,7 @@ def groups(ch):
 def audit(a):
     dest=a.data
     expected=check(dest);count=total=0;prev=-1;digest=hashlib.sha256()
-    for ch in chunks(dest):
+    for ch in (chunks(dest) or [dest]):
         check(ch)
         with (ch/'electrical.csv').open() as f:
             electrical=csv.DictReader(f)
@@ -53,7 +53,7 @@ def replay(a):
     rclpy.init();node=Stage('solarlab_replay')
     start=None;n=0;digest=hashlib.sha256()
     try:
-        for path in ([ch/'bag' for ch in chunks(a.bag)] or [a.bag]):
+        for path in ([ch/'bag' for ch in chunks(a.bag)] or [a.bag/'bag' if (a.bag/'bag').is_dir() else a.bag]):
             for topic_,m,ns,raw in readbag(path):
                 if start is None:
                     start=ns

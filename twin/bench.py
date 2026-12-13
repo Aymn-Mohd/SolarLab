@@ -100,7 +100,7 @@ def generate(path,exp,case,seed,noise_seed,backend):
         images,points,scan,obs=sense(s,c,l,i,dict(case,noise_seed=noise_seed))
         if exp=='e1a':rtx(images,extra['rtx'])
         if exp=='e1b' and backend=='gazebo':
-            source=ROOT/'data/v5/gazebo'/f"{seed}-{c['pitch']}-{case['geometry']}.npz"
+            source=ROOT/'data/v5/gazebo-sync'/f"{seed}-{c['pitch']}-{case['geometry']}.npz"
             with np.load(source) as series:points=series[str(i)].astype('<f4')
             rng=np.random.default_rng([seed,noise_seed,i])
             points[:,:3]*=1+rng.normal(0,case['noise'],(len(points),1))/np.maximum(.01,np.linalg.norm(points[:,:3],axis=1)[:,None])
