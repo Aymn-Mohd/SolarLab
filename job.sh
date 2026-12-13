@@ -12,6 +12,8 @@ if [ "$2" = worker ]; then
  "$@"
 else
  shift
+ if tmux has-session -t "=solar-$name" 2>/dev/null; then echo "Already running solar-$name"; exit 0; fi
+ if test -e "$log.exit"; then mv "$log.exit" "$log.exit.$(date +%s)"; fi
  printf -v args '%q ' "$@"
  tmux new-session -d -s solar-$name "cd $PWD && bash $PWD/job.sh $name worker $args"
  tmux ls
