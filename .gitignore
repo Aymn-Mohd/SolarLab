@@ -1,0 +1,11 @@
+.local/
+.baseline/
+.cpu/
+.train/
+data/
+runs/
+results/
+references/
+SolarLab.html
+__pycache__/
+*.tar.gz
