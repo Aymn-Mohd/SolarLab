@@ -1,0 +1,84 @@
+from .run import *
+from .bridge import topic,cls
+from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
+
+def groups(ch):
+    last=None;messages={}
+    for key,m,ns,raw in readbag(ch/'bag'):
+        if ns!=last:
+            if messages:yield last,messages
+            last=ns;messages={}
+        if key in messages:raise ValueError('duplicate topic')
+        messages[key]=(m,raw)
+    if messages:yield last,messages
+
+def audit(a):
+    dest=a.data
+    expected=check(dest);count=total=0;prev=-1;digest=hashlib.sha256()
+    for ch in chunks(dest):
+        check(ch)
+        with (ch/'electrical.csv').open() as f:
+            electrical=csv.DictReader(f)
+            records=map(json.loads,(ch/'frames.jsonl').read_text().splitlines())
+            for rec,(ns,messages) in zip(records,groups(ch),strict=True):
+                assert ns==rec['sim_ns'] and ns>prev and rec['frame']==count
+                prev=ns
+                assert set(messages)==set(rec['cdr'])
+                for name,(m,raw) in messages.items():
+                    assert hashlib.sha256(raw).hexdigest()==rec['cdr'][name]
+                    digest.update(raw);total+=1
+                    if hasattr(m,'header'):stamp=m.header.stamp
+                    elif name=='/clock':stamp=m.clock
+                    else:stamp=m.transforms[0].header.stamp if hasattr(m,'transforms') else None
+                    if stamp:assert stamp.sec*10**9+stamp.nanosec==ns
+                    k=name.split('/')[-1]
+                    if k in ('rgb','depth','semantic','instance','thermal'):
+                        v=cv2.imread(str(ch/k/(rec['tag']+'.png')),-1)
+                        if k=='rgb':v=v[:,:,::-1]
+                        assert v.tobytes()==bytes(m.data)
+                    if k=='lidar':assert bytes(m.data)==(ch/'velodyne'/('%08d.bin'%count)).read_bytes()
+                    if k=='electrical':
+                        for j,channel in enumerate(m.channel):
+                            row=next(electrical)
+                            assert int(row['frame'])==count and row['channel']==channel and int(row['sim_ns'])==ns
+                            for col in ['volts','amps','watts','irradiance_wm2','temperature_c']:
+                                assert np.float32(row[dict(irradiance_wm2='poa_wm2',temperature_c='cell_c').get(col,col)])==getattr(m,col)[j]
+                    if name=='/solarlab/gt/odom':assert m.pose.pose.position.x==rec['gt']['x']
+                count+=1
+            assert next(electrical,None) is None
+    assert count==expected['frames']
+    print(json.dumps(dict(frames=count,messages=total,sha256=digest.hexdigest(),status='PASS')))
+def replay(a):
+    if a.speed<=0:raise ValueError('speed')
+    rclpy.init();node=Stage('solarlab_replay')
+    start=None;n=0;digest=hashlib.sha256()
+    try:
+        for path in ([ch/'bag' for ch in chunks(a.bag)] or [a.bag]):
+            for topic_,m,ns,raw in readbag(path):
+                if start is None:
+                    start=ns
+                    from rosidl_runtime_py.utilities import get_message
+                    import rosbag2_py as bag
+                    from .bridge import STATIC,SENSORS,SENSOR
+                    b=bag.SequentialReader();b.open(bag.StorageOptions(uri=str(path),storage_id='mcap'),bag.ConverterOptions('cdr','cdr'))
+                    for info in b.get_all_topics_and_types():
+                        k=info.name
+                        node.pubs[k]=node.create_publisher(get_message(info.type),k,STATIC if k=='/tf_static' else SENSOR if k.removeprefix('/solarlab/') in SENSORS else 10)
+                    del b
+                    time.sleep(.75);t0=time.monotonic()
+                delay=(ns-start)/1e9/a.speed-(time.monotonic()-t0)
+                if delay>0:time.sleep(delay)
+                node.send(topic_,m);digest.update(raw);n+=1
+                if topic_=='/clock':rclpy.spin_once(node,timeout_sec=0)
+        time.sleep(.15);print(json.dumps(dict(messages=n,sha256=digest.hexdigest())))
+    finally:node.destroy_node();rclpy.shutdown()
+def monitor(a):
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            if self.path=='/':file=ROOT/'studio/dist/Twin.html';content='text/html'
+            elif self.path=='/latest.json':file=a.data/'latest.json';content='application/json'
+            else:return self.send_error(404)
+            if not file.exists():return self.send_error(503)
+            buf=file.read_bytes();self.send_response(200);self.send_header('Content-Type',content);self.send_header('Cache-Control','no-store');self.end_headers();self.wfile.write(buf)
+        def log_message(self,*args):pass
+    ThreadingHTTPServer(('127.0.0.1',8765),Handler).serve_forever()

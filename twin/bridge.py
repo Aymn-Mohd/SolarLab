@@ -68,7 +68,7 @@ def make(ns,s,images,points,scan,obs,label):
     out['gnss']=gps
     m=Electrical(header=head('map'),schema=1)
     for k,col in zip(['channel','volts','amps','watts','irradiance_wm2','temperature_c'],zip(*obs['channels'])):
-        setattr(m,k,list(col))
+        setattr(m,k,list(col) if k=='channel' else list(map(float,col)))
     out['electrical']=m
     out['environment']=Environment(header=head('map'),schema=1,elevation_deg=float(s['sun']['elevation']),azimuth_deg=float(s['sun']['azimuth']),cloud=float(s['cloud']),sr=[float(row['sr']) for row in s['rows']],row_id=label['row'],corridor_id=label['corridor'],along_m=float(label['along']),energy_wh=float(s['wh']),battery_wh=float(r['remaining']))
     return out
