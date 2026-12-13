@@ -78,7 +78,9 @@ class Live:
         end=time.monotonic()+1.
         while time.monotonic()<end and len(self.cache.get(ns,{}))<len(ALLOWED):rclpy.spin_once(self.node,timeout_sec=.02)
         if self.node.active() and len(self.cache.get(ns,{}))==len(ALLOWED):msg=self.emit(ns)
-        else:msg=String(data=json.dumps(dict(sim_ns=ns,error='paused or incomplete ROS sample')))
+        else:
+            self.bridge.model_drops+=1
+            msg=String(data=json.dumps(dict(sim_ns=ns,error='paused or incomplete ROS sample')))
         messages[self.topic]=msg
         with (tmp/'predictions.jsonl').open('a') as f:print(msg.data,file=f)
     def close(self):self.plugin.close();self.node.destroy_node()

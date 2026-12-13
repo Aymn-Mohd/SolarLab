@@ -24,7 +24,7 @@ def check(folder):
         if sha(folder/path)!=v:raise ValueError('checksum '+path)
     return m
 def config(a):
-    if a.seed not in range(100,110) or not math.isfinite(a.hours) or a.hours<=0 or a.period<=0 or a.speed<=0 or a.chunk<=0:raise ValueError('Only dev 100–109, positive durations/rates')
+    if not all(map(math.isfinite,[a.hours,a.speed,a.period,a.reserve_gb])) or a.reserve_gb<0 or a.seed not in range(100,110) or not math.isfinite(a.hours) or a.hours<=0 or a.period<=0 or a.speed<=0 or a.chunk<=0:raise ValueError('Only dev 100–109, positive durations/rates')
     opts={'seed':a.seed,'schema':'0.5.0','duration':a.hours*3600,'period':a.period,'chunk':a.chunk,'site':a.site,'studio':{},'events':[],'model':a.model,'backend':'analytic'}
     if a.config:
         cfg=json.loads(a.config.read_text());opts['studio']=cfg.get('config',{});opts['events']=cfg.get('events',[])
@@ -71,6 +71,12 @@ def checkpoint(dest):
     if not done:return None
     last=done[-1];check(last);return last/'checkpoint.json'
 def run(a):
+    while True:
+        target=segment(a)
+        if not target:return
+        a.out=target;a.resume=False
+        print('reset to',target,flush=True)
+def segment(a):
     dest=a.out.resolve();dest.mkdir(exist_ok=True,parents=True)
     lock=(dest/'.lock').open('a');fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
     cfg=config(a);fp=dest/'config.json'
@@ -100,7 +106,7 @@ def run(a):
                 if shutil.disk_usage(dest).free<a.reserve_gb*1024**3:raise SystemExit('disk reserve reached before next chunk')
                 tmp=dest/('.pending-%09d'%i);dirs(tmp);w=Writer(tmp/'bag');first=i
             delay=(s['t']-start_t)/a.speed-(time.monotonic()-origin)
-            if delay>0:time.sleep(delay)
+            bridge.wait(time.monotonic()+delay)
             ns=round(s['ms']*1e6);wall=time.time_ns();tic=time.monotonic()
             images,points,scan,obs=sense(s,c,layout,i,{})
             r=s['rover'];label=dict(row=r['corridor']+1 if r['corridor']>=0 else -1,corridor=r['corridor'],along=r['x'])
@@ -115,12 +121,16 @@ def run(a):
                 import base64
                 write(dest/'latest.json',dict(frame=i,state=s,clock=state['state'],images={k:base64.b64encode(cv2.imencode('.png',v[:,:,::-1] if k=='rgb' else cv2.convertScaleAbs(v,alpha=.01))[1]).decode() for k,v in images.items() if k in ['rgb','depth','thermal']}))
                 bridge.preview=time.monotonic()
-            if i-first+1>=a.chunk or last_t>=cfg['duration'] or shutil.disk_usage(dest).free<a.reserve_gb*1024**3:
+            if bridge.reset or i-first+1>=a.chunk or last_t>=cfg['duration'] or shutil.disk_usage(dest).free<a.reserve_gb*1024**3:
                 w.close();w=None;write(tmp/'checkpoint.json',state)
                 manifest(tmp,dict(meta,first=first,last=i))
                 target=dest/('chunk-%09d'%first);tmp.rename(target);tmp=None
                 write(dest/'progress.json',dict(next=i+1,t=last_t,checkpoint=str(target/'checkpoint.json')))
                 print('commit',i,last_t,resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,flush=True)
+            if bridge.reset:
+                target=dest.with_name(dest.name+'-reset-'+uuid.uuid4().hex[:8])
+                write(dest/'reset.json',dict(next_run=str(target),last=i))
+                return target
         if proc.wait()!=0:raise RuntimeError('clock failed')
         duration=time.monotonic()-start
         result=dict(meta,seconds=cfg['duration'],frames=math.ceil(cfg['duration']/a.period)+1,session_frames=count,wall_s=duration,effective_speed=(last_t-(start_t or 0))/duration,peak_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,child_peak_kib=resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)

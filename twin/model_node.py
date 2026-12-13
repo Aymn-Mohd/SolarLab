@@ -21,7 +21,7 @@ def main():
             rclpy.spin_once(live.node,timeout_sec=.2)
             for ns,m in list(live.cache.items()):
                 if live.node.active() and len(m)==len(ALLOWED):live.emit(ns)
-    except KeyboardInterrupt:pass
+    except (KeyboardInterrupt,rclpy.executors.ExternalShutdownException):pass
     finally:
         live.close()
         if rclpy.ok():rclpy.shutdown()

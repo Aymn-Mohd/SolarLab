@@ -15,6 +15,7 @@ from builtin_interfaces.msg import Time
 from std_msgs.msg import Header,String
 from solarlab_msgs.msg import Environment,Electrical
 import diagnostic_updater
+from std_srvs.srv import Trigger
 from .sensors import F,W,H
 
 HERE=Path(__file__).parent
@@ -88,20 +89,40 @@ class Bridge:
     def __init__(self,period):
         self.node=Stage('solarlab_twin');self.rec=Stage('solarlab_recorder')
         self.period=period;self.n=0;self.skips=0;self.latency=0;self.gpu='unavailable';self.last=0
+        self.reset=False;self.previous_ns=None;self.hz=0.;self.model_drops=0
+        self.node.create_service(Trigger,'~/reset',self.request_reset)
         self.diag=diagnostic_updater.Updater(self.node,period=1.0)
         self.diag.setHardwareID('synthetic');self.diag.add('twin',self.status)
+    def request_reset(self,req,res):
+        self.reset=True
+        res.success=True;res.message='Checkpoint and restart in a new sibling directory'
+        return res
     def status(self,stat):
         if time.monotonic()-self.last>10:
             self.last=time.monotonic()
             try:self.gpu=subprocess.check_output(['nvidia-smi','--query-gpu=memory.used','--format=csv,noheader,nounits'],timeout=1,text=True).strip()
             except Exception:pass
         stat.summary(bytes([0]),'sampling')
-        for k,v in dict(frames=self.n,source_drops=self.skips,sim_hz=1/self.period,latency_ms=self.latency,gpu_mib=self.gpu,disk_bytes=shutil.disk_usage('.').free).items():stat.add(k,str(v))
+        for k,v in dict(frames=self.n,source_drops=self.skips,model_drops=self.model_drops,observed_sim_hz=self.hz,sim_hz=1/self.period,latency_ms=self.latency,gpu_mib=self.gpu,disk_bytes=shutil.disk_usage('.').free).items():stat.add(k,str(v))
         return stat
     def pump(self):
         for node in (self.node,self.rec):rclpy.spin_once(node,timeout_sec=0)
+    def wait(self,deadline):
+        while time.monotonic()<deadline or not (self.node.active() and self.rec.active()):
+            self.pump()
+            if self.reset:return
+            time.sleep(max(.001,min(.05,deadline-time.monotonic())) if self.node.active() and self.rec.active() else .02)
     def publish(self,messages):
-        while not (self.node.active() and self.rec.active()):self.pump();time.sleep(.02)
+        stamp=messages['/clock'].clock
+        ns=stamp.sec*10**9+stamp.nanosec
+        if self.previous_ns is not None:
+            dt=(ns-self.previous_ns)/1e9
+            self.skips+=max(0,round(dt/self.period)-1);self.hz=1/dt
+        self.previous_ns=ns
+        if not self.n:
+            for k,m in messages.items():
+                if k not in self.node.pubs:self.node.pubs[k]=self.node.create_publisher(type(m),topic(k),STATIC if k=='/tf_static' else SENSOR if k in SENSORS else 10)
+            time.sleep(.5)
         for k,m in messages.items():self.node.send(k,m)
         self.pump();self.n+=1
     def close(self):

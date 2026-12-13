@@ -10,7 +10,8 @@ from std_msgs.msg import String
 bag=Path(os.environ['TEST_RECORD']).resolve()
 def generate_test_description():
     model=ExecuteProcess(cmd=['python3','-m','twin.model_node','--model','twin.examples:Ratio'],output='screen')
-    replay=ExecuteProcess(cmd=[str(ROOT/'bin/solarlab'),'replay',str(bag),'--speed','2'],output='screen')
+    args=['twin','--hours','.001','--period','.2','--speed','2','--chunk','8','--seed','100','--out',os.environ['LIVE_OUT']] if 'LIVE_OUT' in os.environ else ['replay',str(bag),'--speed','2']
+    replay=ExecuteProcess(cmd=[str(ROOT/'bin/solarlab'),*args],output='screen')
     return launch.LaunchDescription([robot(),model,TimerAction(period=2.,actions=[replay]),launch_testing.actions.ReadyToTest()]), {"replay":replay}
 def ns(t):return t.sec*10**9+t.nanosec
 class Replay(unittest.TestCase):
