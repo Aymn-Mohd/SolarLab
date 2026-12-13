@@ -1,0 +1,9 @@
+#!/bin/bash
+set -e
+root=$(cd "$(dirname "$(realpath "$0")")/.." && pwd)
+case "$1" in
+ twin|bench|eval|replay|audit|monitor)
+ source "$root/twin/env.sh"
+ exec /usr/bin/python3 -m twin.cli "$@";;
+ *) PYTHONPATH="$root" exec "$root/.cpu/bin/python" -m solar "$@";;
+esac

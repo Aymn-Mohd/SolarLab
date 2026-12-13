@@ -1,0 +1,11 @@
+std_msgs/Header header
+uint32 schema
+float64 elevation_deg
+float64 azimuth_deg
+float32 cloud
+float32[] sr
+int32 row_id
+int32 corridor_id
+float64 along_m
+float64 energy_wh
+float64 battery_wh

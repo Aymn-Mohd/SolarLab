@@ -1,0 +1,12 @@
+<robot name="solarlab">
+<link name="base_link"><visual><origin xyz="0 0 0.23"/><geometry><box size="0.7 0.55 0.22"/></geometry></visual></link>
+<link name="camera_link"/><joint name="camera" type="fixed"><parent link="base_link"/><child link="camera_link"/><origin xyz="0 0 0.6"/></joint>
+<link name="lidar_link"/><joint name="lidar" type="fixed"><parent link="base_link"/><child link="lidar_link"/><origin xyz="0 0 0.65"/></joint>
+<link name="thermal_link"/><joint name="thermal" type="fixed"><parent link="base_link"/><child link="thermal_link"/><origin xyz="0 0 0.6"/></joint>
+<link name="imu_link"/><joint name="imu" type="fixed"><parent link="base_link"/><child link="imu_link"/><origin xyz="0 0 0.2"/></joint>
+<link name="gnss_link"/><joint name="gnss" type="fixed"><parent link="base_link"/><child link="gnss_link"/><origin xyz="0 0 0.65"/></joint>
+<link name="wheel_link_0"><visual><origin rpy="1.570796 0 0"/><geometry><cylinder length=".09" radius=".13"/></geometry></visual></link><joint name="wheel_0" type="continuous"><parent link="base_link"/><child link="wheel_link_0"/><origin xyz="0.22 -0.24 .13"/><axis xyz="0 1 0"/></joint>
+<link name="wheel_link_1"><visual><origin rpy="1.570796 0 0"/><geometry><cylinder length=".09" radius=".13"/></geometry></visual></link><joint name="wheel_1" type="continuous"><parent link="base_link"/><child link="wheel_link_1"/><origin xyz="0.22 0.24 .13"/><axis xyz="0 1 0"/></joint>
+<link name="wheel_link_2"><visual><origin rpy="1.570796 0 0"/><geometry><cylinder length=".09" radius=".13"/></geometry></visual></link><joint name="wheel_2" type="continuous"><parent link="base_link"/><child link="wheel_link_2"/><origin xyz="-0.22 -0.24 .13"/><axis xyz="0 1 0"/></joint>
+<link name="wheel_link_3"><visual><origin rpy="1.570796 0 0"/><geometry><cylinder length=".09" radius=".13"/></geometry></visual></link><joint name="wheel_3" type="continuous"><parent link="base_link"/><child link="wheel_link_3"/><origin xyz="-0.22 0.24 .13"/><axis xyz="0 1 0"/></joint>
+</robot>

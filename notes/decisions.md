@@ -91,3 +91,13 @@ The lab adds 0–25 pp of dust and 0–60 dry days at the seeded row rate × soi
 ## Delivery
 
 Optimized JPEG quality 90 and new renders change embedded HTML from 21524843 to 11289047 bytes. External HTML is 93130 bytes with 8397313 bytes of images. Both use the same 232 JPEGs and comparison PNG.
+
+## 2026-12-13 Dubai · v0.5 work order
+
+Studio gate 9c750b7 passed before v0.5 development. Keep the energy layer. Position the generator and controlled-variation protocol as the contribution. Seeds 100–109 only for development. No MAIN runs or preregistration commit during dev. ROS Humble dependencies were extracted locally to avoid system changes. The first interface build rejected a localhost-only email. Corrected its package metadata and rebuilt.
+
+Ayman superseded the cloud requirement. All compute stays local, including E1a. Target 4 GiB as a conservative RTX 3050 laptop assumption, measure separately on the actual RTX 4070, serialize GPU work and never infer 3050 validation. Use a separate native profile. Preserve full settings within comparisons. No dataset upload or publishing.
+
+After baseline measurements, request exactly one optimization pass with Antigravity Gemini 4 Neon (antigravity / gemini-4-neon) across the simulator, ROS, rendering, export, AI, benchmarks, Studio, tests and maintainability. Inspect orchestrator capabilities first, supply no datasets or secrets, avoid concurrent edits, review and repeat fixed dev measurements. No model substitution if unavailable.
+
+2026-12-13 · Fixed diagnostic status to a single byte as Humble requires. The 7.2-second 1 Hz fixture completed after resuming. The 24 h monitoring profile uses synchronized 10-second snapshots, with Studio integration every second, compressed MCAP and immutable 120-frame chunks. The requested 60× rate is exercised in the pilot. Use 600× for the full day to exercise sustained throughput and 300-second reporting for 168 h. The analytic RGB, lidar and prescribed thermal proxies test the pipeline independently of native RTX. Day and week trials do not establish SLAM sensor rates.

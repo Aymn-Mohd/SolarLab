@@ -1,4 +1,8 @@
-# SolarLab | ECTE498 CPU MVP
+# SolarLab | ROS 2 + Isaac Sim solar-farm benchmark
+
+SolarLab targets an open seeded farm generator and controlled-variation perception benchmark following the MarsLab pattern (2609.34702 and survey 2609.34743). AgriGen (2609.25725) is related work. The contribution is the protocol and generator. E1a tests visual SLAM under surface dust and glare, E1b lidar SLAM in repetitive rows, E2 wrong-row retrieval and E3 thermal hotspot detection. The energy and soiling layer supports inspection and cleaning use cases. Private local development, release licence pending. See [architecture](docs/architecture.md) and [schema](docs/data_schema.md).
+
+## Preserved ECTE498 CPU MVP
 
 Open SolarLab.html for a replay. Select a preset, click a row and scrub the date. The map and chart show the uncleaned reference scenario. Cards show totals over the whole horizon. For new runs launch the Python app from this folder on Ubuntu or macOS with Python 3.12.
 
