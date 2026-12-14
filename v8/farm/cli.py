@@ -46,8 +46,8 @@ def drive(farm, cache, speed=0.4, step_m=0.5, check=True):
     return dict(updates=positions, mismatches=mismatches, invariant=cache.check(), misses=len(cache.misses),
                 update_ms_median=round(1e3 * float(np.median(times)), 4),
                 update_ms_p95=round(1e3 * float(np.percentile(times, 95)), 4),
-                peak_objects=max(r['objects'] for r in cache.log), peak_tiles=max(r['tiles'] for r in cache.log),
-                total_loads=sum(r['loaded'] for r in cache.log), total_unloads=sum(r['unloaded'] for r in cache.log))
+                peak_objects=cache.totals['peak_objects'], peak_tiles=cache.totals['peak_tiles'],
+                total_loads=cache.totals['loaded'], total_unloads=cache.totals['unloaded'])
 
 
 def generate(config, out, tile_m=8.0, radius_m=10.0):
@@ -64,7 +64,7 @@ def generate(config, out, tile_m=8.0, radius_m=10.0):
     x0, y0, x1, y1 = farm._extent
     xs, ys, zs = farm.terrain.grid(x0, y0, x1, y1, 1.0)
     np.savez_compressed(out / 'heightfield_1m.npz', x=xs, y=ys, z=zs.astype('<f4'))
-    cache = TileCache(farm, tile_m=tile_m, radius_m=radius_m)
+    cache = TileCache(farm, tile_m=tile_m, radius_m=radius_m, log_limit=None)  # residency.jsonl keeps every update
     res = drive(farm, cache)
     with (out / 'residency.jsonl').open('w') as f:
         for r in cache.log:

@@ -11,13 +11,14 @@ resident. There is no background loading, no clock and no time jump. Prefetch
 (along velocity plus braking distance) and hysteresis only add residency.
 """
 import math
+from collections import deque
 from .layout import footprint, half_extent
 
 
 class TileCache:
     def __init__(self, farm, tile_m=8.0, radius_m=10.0, *, hysteresis_m=None, prefetch_s=2.0,
                  brake_mps2=0.5, contact_m=1.0, shadow_offset=(0.0, 0.0), persistent_kinds=(),
-                 max_prefetch_tiles=None, strict=True):
+                 max_prefetch_tiles=None, strict=True, log_limit=10000):
         if tile_m <= 0 or radius_m < 0:
             raise ValueError('tile_m must be > 0 and radius_m >= 0')
         self.farm = farm
@@ -45,7 +46,10 @@ class TileCache:
             self.pad = max(self.pad, half_extent(e))
         self.resident = set()
         self.objects = {}
-        self.log = []
+        # Per-update records, newest last; bounded to the last ``log_limit`` updates (None = keep all).
+        # Whole-run aggregates are kept in ``totals`` regardless of the bound.
+        self.log = deque(maxlen=log_limit)
+        self.totals = dict(updates=0, peak_objects=0, peak_tiles=0, loaded=0, unloaded=0)
         self.loaded_ids = []
         self.unloaded_ids = []
         self.misses = []
@@ -142,6 +146,12 @@ class TileCache:
                 raise RuntimeError(f'load barrier missed tiles {sorted(missing)}')
         self.loaded_ids = [e['id'] for e in loaded]
         self.unloaded_ids = unloaded
+        t = self.totals
+        t['updates'] += 1
+        t['peak_objects'] = max(t['peak_objects'], len(self.objects))
+        t['peak_tiles'] = max(t['peak_tiles'], len(self.resident))
+        t['loaded'] += len(loaded)
+        t['unloaded'] += len(unloaded)
         self.log.append(dict(step=self.step, x=round(x, 4), y=round(y, 4), vx=round(vx, 4), vy=round(vy, 4),
                              tiles=len(self.resident), objects=len(self.objects), loaded=len(loaded),
                              unloaded=len(unloaded), tiles_loaded=[list(k) for k in add],
