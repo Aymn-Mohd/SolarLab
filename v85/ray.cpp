@@ -39,7 +39,8 @@ extern "C" void scan(const double* boxes,int n,const double* field,const double*
   }
   auto gap=[&](double d){
    double X=(x+d*dx+16)*8,Y=(y+d*dy+16)*8;
-   int j=int(X),k=int(Y);auto f=field+385*k+j;
+   X=clamp(X,0.,384.);Y=clamp(Y,0.,384.);
+   int j=clamp(int(floor(X)),0,383),k=clamp(int(floor(Y)),0,383);auto f=field+385*k+j;
    double u=X-j,v=Y-k;
    return z+dz*d-((1-u)*f[0]+u*f[1])*(1-v)-((1-u)*f[385]+u*f[386])*v;
   };
