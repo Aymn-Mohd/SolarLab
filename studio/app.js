@@ -543,3 +543,16 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) playingState(false)
 })
 requestAnimationFrame(frame)
+
+if(window.SolarGround){
+ const el=document.createElement('button')
+ el.id='groundMode'
+ el.textContent='Ground · plain'
+ $('layout').after(el)
+ el.onclick=()=>{
+   if(!view)return
+   view.pbr=!view.pbr
+   el.textContent=view.pbr?'Ground · textured':'Ground · plain'
+   view.build(sim);camera('orbit')
+ }
+}

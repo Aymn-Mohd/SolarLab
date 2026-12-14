@@ -143,6 +143,8 @@ export class View {
       this.scene.traverse((o) => {
         o.geometry?.dispose()
         o.material?.map?.dispose()
+        o.material?.normalMap?.dispose()
+        o.material?.roughnessMap?.dispose()
         o.material?.dispose()
         o.shadow?.dispose()
       })
@@ -197,8 +199,21 @@ export class View {
     this.light.shadow.mapSize.set(2048, 2048)
     this.light.shadow.normalBias = 0.025
     const ground = material(0xd9b586, 0.97)
+    if(this.pbr && window.SolarGround){
+      const src=window.SolarGround[c.seed] || window.SolarGround[100]
+      const loader=new T.TextureLoader()
+      for(const k of ['map','normalMap','roughnessMap']){
+        const tex=loader.load(src[k]);tex.wrapS=tex.wrapT=T.MirroredRepeatWrapping
+        if(k==='map')tex.colorSpace=T.SRGBColorSpace
+        ground[k]=tex
+      }
+    }
     ground.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, u)
+      if(ground.map)shader.vertexShader=shader.vertexShader.replace('#include <uv_vertex>',`#include <uv_vertex>
+      vec3 loc=(modelMatrix*vec4(position,1.)).xyz;
+      vMapUv=(vec2(loc.x,-loc.z)+vec2(14.,12.))/44.;
+      vNormalMapUv=vMapUv;vRoughnessMapUv=vMapUv;`)
       shader.vertexShader =
         'varying vec3 site;\n' +
         shader.vertexShader.replace(
@@ -360,7 +375,7 @@ export class View {
     }
     v.needsUpdate=true
     this.ground.material.color
-      .set(c.soil > 1 ? '#bb9066' : c.soil < 1 ? '#a6a39b' : '#d9b586')
+      .set(this.ground.material.map?'#ffffff':c.soil > 1 ? '#bb9066' : c.soil < 1 ? '#a6a39b' : '#d9b586')
       .multiplyScalar(1 - 0.004 * c.moisture-.3*wet)
     this.faces.forEach((o, i) => {
       const p = s.panels[i]
