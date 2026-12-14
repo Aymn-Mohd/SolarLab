@@ -127,7 +127,10 @@ function sample(grid, n, x, y) {
   return lerp(lerp(grid[r0 + u0], grid[r0 + u1], a), lerp(grid[r1 + u0], grid[r1 + u1], a), b)
 }
 // A spatial optical field, generated from seed, never a power or irradiance map.
+// A one-entry cache avoids retaining an unbounded sequence of experimental seeds.
+let cachedCloud
 export function cloudField(seed) {
+  if (cachedCloud?.seed === seed && cachedCloud) return cachedCloud.pixels.slice()
   const rng = random(seed ^ 0x6ec438)
   const pixels = new Uint8Array(SIZE * SIZE),
     raw = new Float32Array(pixels.length)
@@ -144,6 +147,7 @@ export function cloudField(seed) {
   // Quantile transform gives approximately the requested areal cover.
   const order = Uint32Array.from(raw.keys()).sort((a, b) => raw[a] - raw[b])
   order.forEach((i, k) => (pixels[i] = Math.floor((256 * k) / order.length)))
+  cachedCloud = {seed, pixels: pixels.slice()}
   return pixels
 }
 export function cloudAt(field, x, y, cover) {
