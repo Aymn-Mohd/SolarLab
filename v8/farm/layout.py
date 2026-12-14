@@ -221,7 +221,25 @@ class Farm:
         return e
 
     def _panel(self, b, i, j):
-        c, T = self.config, self.terrain
+        g = self._panel_geom(b, i, j)
+        T = self.terrain
+        return self._panel_entry(g, T.height(*g['low']), T.height(*g['high']), T.height_array(g['gx'], g['gy']))
+
+    def _panel_rows(self, b):
+        """All panels of block ``b`` (rows of columns); terrain heights for every panel in one batched query."""
+        geo = [self._panel_geom(b, i, j) for i in range(b['rows']) for j in range(b['columns'])]
+        n = len(geo)
+        xs = np.concatenate([[g['low'][0] for g in geo], [g['high'][0] for g in geo],
+                             np.stack([g['gx'] for g in geo]).ravel()])
+        ys = np.concatenate([[g['low'][1] for g in geo], [g['high'][1] for g in geo],
+                             np.stack([g['gy'] for g in geo]).ravel()])
+        h = self.terrain.height_array(xs, ys)
+        grid = h[2 * n:].reshape(n, 3, 3)
+        flat = [self._panel_entry(g, float(h[k]), float(h[n + k]), grid[k]) for k, g in enumerate(geo)]
+        return [flat[i * b['columns']:(i + 1) * b['columns']] for i in range(b['rows'])]
+
+    def _panel_geom(self, b, i, j):
+        c = self.config
         pid = f"{b['prefix']}r{i:03}_p{j:03}"
         rng = stream(self.seed, 'jitter', pid)
         jit = c['jitter']
@@ -229,17 +247,27 @@ class Farm:
         tilt = c['tilt_deg'] + dtilt
         yaw = b['yaw_deg'] + dyaw
         t = math.radians(tilt)
-        w, L, th = c['width'], c['length'], c['thickness']
+        w, L = c['width'], c['length']
         u, v = self._col_x(b, j) + du, i * b['pitch'] + dv
         x, y = self._world(b, u, v)
         cy, sy = _rot(yaw)
         hl = L / 2 * math.cos(t)
         low = (x + sy * hl, y - cy * hl)
         high = (x - sy * hl, y + cy * hl)
-        g_low = T.height(*low)
+        # Underside clearance grid (3x3 over the module) for the buried-table check.
+        us = np.array([-w / 2, 0, w / 2])[:, None]
+        vs = np.array([-L / 2, 0, L / 2])[None, :]
+        gx = x + cy * us - sy * vs * math.cos(t)
+        gy = y + sy * us + cy * vs * math.cos(t)
+        return dict(b=b, i=i, j=j, pid=pid, tilt=tilt, yaw=yaw, t=t, x=x, y=y, low=low, high=high, vs=vs, gx=gx, gy=gy)
+
+    def _panel_entry(self, g, g_low, g_high, ground):
+        c = self.config
+        b, i, j, pid, tilt, yaw, t, x, y = (g[k] for k in ('b', 'i', 'j', 'pid', 'tilt', 'yaw', 't', 'x', 'y'))
+        low, high, vs = g['low'], g['high'], g['vs']
+        w, L, th = c['width'], c['length'], c['thickness']
         z = g_low + c['low_edge'] + L / 2 * math.sin(t)
         top_high = z + L / 2 * math.sin(t)
-        g_high = T.height(*high)
         supports = [dict(edge='low', xy=_r6(low), ground_z=round(g_low, 6), top_z=round(g_low + c['low_edge'], 6),
                          length=round(c['low_edge'], 6)),
                     dict(edge='high', xy=_r6(high), ground_z=round(g_high, 6), top_z=round(top_high, 6),
@@ -254,13 +282,8 @@ class Farm:
             if not lim['min_support_m'] <= s['length'] <= lim['max_support_m']:
                 self._reject(pid, f"support {s['edge']} length {s['length']:.3f} m outside "
                                   f"[{lim['min_support_m']}, {lim['max_support_m']}]")
-        # Underside clearance over a 3x3 grid of the module (buried-table check).
-        us = np.array([-w / 2, 0, w / 2])[:, None]
-        vs = np.array([-L / 2, 0, L / 2])[None, :]
-        gx = x + cy * us - sy * vs * math.cos(t)
-        gy = y + sy * us + cy * vs * math.cos(t)
         under = z + vs * math.sin(t) - th / 2 * math.cos(t)
-        clear = float((under - T.height_array(gx, gy)).min())
+        clear = float((under - ground).min())
         e['min_clearance_m'] = round(clear, 6)
         if clear < lim['min_clearance_m']:
             self._reject(pid, f'underside clearance {clear:.3f} m < {lim["min_clearance_m"]} (buried table)')
@@ -270,7 +293,7 @@ class Farm:
         c, f = self.config, self.config['features']
         cat = []
         for b in self.blocks:
-            rows = [[self._panel(b, i, j) for j in range(b['columns'])] for i in range(b['rows'])]
+            rows = self._panel_rows(b)
             for r in rows:
                 for e in r:
                     cat.append(e)
