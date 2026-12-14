@@ -1,0 +1,19 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>SolarLab | Park Studio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101c20;color:#f0f7f4;font:14px system-ui}header,section,.row,footer{display:flex;align-items:center;gap:10px}header{height:65px;padding:0 22px;border-bottom:1px solid #385055}b{font-size:21px;letter-spacing:-.8px}small,summary{color:#aac1c1}header span{color:#98e6c4;font-size:12px;letter-spacing:1.6px}header small{margin-left:auto}main{display:grid;grid-template-columns:1fr 306px;height:calc(100dvh - 65px)}article{position:relative;min-width:0;overflow:hidden}canvas{display:block;width:100%;height:100%}aside{padding:20px;background:#15262a;overflow:auto}section,footer{position:absolute;left:18px;flex-wrap:wrap;max-width:95%}section{top:18px}footer{bottom:18px;right:18px;background:#112328ee;border-radius:13px;padding:13px;justify-content:space-around}footer small{display:block}strong{display:block;font-size:23px;font-weight:550;font-variant-numeric:tabular-nums}h2{font-size:11px;font-weight:600;letter-spacing:1.5px;color:#a0ddcc;margin:20px 0 11px}h2:first-child{margin-top:0}select,button{font:inherit;border:1px solid #456063;border-radius:8px;background:#20363b;color:#eef6f4;padding:9px 11px;cursor:pointer}select{width:100%}button:hover,button.active{background:#a3e6c8;color:#10231d}label{display:block;margin:12px 0 6px}output{float:right;color:#ade8d0}input[type=range]{width:100%;accent-color:#87dbb4;margin:6px 0}p{line-height:1.5;font-size:12px;color:#b0c7c7}#export{width:100%;margin-top:14px}.row>*{flex:1}#note{font-size:12px;color:#b2cece}hr{border:0;border-top:1px solid #364b4e;margin-top:18px}
+@media(max-width:780px){main{display:block}article{height:65dvh}header small{display:none}strong{font-size:17px}section{gap:5px}button{padding:7px}footer{gap:7px;left:5px;right:5px}}
+</style>
+<header><b>SolarLab</b><span>PARK STUDIO</span><small>0.8.8-dev &nbsp; / &nbsp; Local synthetic experiment</small></header>
+<main><article id=view><section><button id=orbit>Overview</button><button id=chase>Follow</button><button id=nav>Rover</button><button id=closeup>Glass</button></section>
+<footer><div><small>PV output</small><strong id=dc></strong></div><div><small>AC energy</small><strong id=energy></strong></div><div><small>Glass SR</small><strong id=sr></strong></div><div><small>Deposit</small><strong id=mass></strong></div><div><small>Mission</small><strong id=mission></strong></div></footer></article>
+<aside><h2>01 &nbsp; SITE</h2><select id=park aria-label="Park"></select><div class=row><select id=seed aria-label="Seed"></select><select id=stage aria-label="Growth stage"></select></div>
+<p id=spec></p><label>Local hour <output id=hourV></output></label><input id=hour type=range min=0 max=23 value=12>
+<h2>02 &nbsp; SURFACE &amp; SKY</h2>
+<label>Cloud attenuation <output id=cloudV></output></label><input id=cloud type=range min=0 max=100 value=0>
+<label>Additional aerosol depth <output id=aodV></output></label><input id=aod type=range min=0 max=1 step=.01 value=0>
+<label>Wind along east axis <output id=windV></output></label><input id=wind type=range min=-1 max=1 step=.01 value=.18>
+<div class=row><button id=pulse>Dust pulse</button><button id=wash>Wash</button></div>
+<h2>03 &nbsp; INSPECTION</h2><div class=row><button id=run class=active>Drive</button><button id=reset>Reset</button></div>
+<label>Speed <output id=speedV></output></label><input id=speed type=range min=.1 max=.8 step=.05 value=.4>
+<button id=export>Export observation log</button>
+<p id=note></p><hr><p>Drag to orbit, right-drag to pan and scroll to zoom. WebGL replay uses kinematic motion and synthetic dust. Drive advances mission time at a fixed solar hour. Changing the site or hour resets the trial. Crop light is a geometric proxy, with no yield inference.</p></aside></main><!--app--></html>
