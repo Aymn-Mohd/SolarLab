@@ -8,6 +8,8 @@ ui_test='--ui-check' in sys.argv
 gui='--gui' in sys.argv or ui_test;rocky='--rocks' in sys.argv
 root=Path('data/v8dust').resolve();folder=root/os.environ.get('DUST_PROFILE','synced')
 stagefile=Path('data/v8/stream-100-5-flat/farm.usda').resolve()
+drive_rover=gui and os.environ.get('SL_DUST_ROVER')=='1'
+if drive_rover:stagefile=Path('data/v86/dust/farm.usda').resolve()
 site=json.loads((root/'site.json').read_text());movie=json.loads((folder/'movie.json').read_text())
 assert movie['site']==hashlib.sha256(stagefile.read_bytes()).hexdigest()
 if not gui:
@@ -85,6 +87,7 @@ def main():
  rocks.CreateVisibilityAttr().Set('inherited' if rocky else 'invisible')
  active={}
  def apply(f):
+  if drive_rover:travel(f)
   rows=f['air'];d=movie['displayDiameter']
   dust.GetProtoIndicesAttr().Set([0]*len(rows));dust.GetPositionsAttr().Set([v[1:4] for v in rows]);dust.GetScalesAttr().Set([(d,)*3 for v in rows])
   for key,(tex,obj,mat) in mats.items():
@@ -95,6 +98,19 @@ def main():
     active[key]=value
  eye=[1.72,2.96,1.28];target=[1.72,6,1.]
  if gui:
+  if drive_rover:
+   from v86.ground import rover,bind
+   ground=sys.argv[sys.argv.index('--ground')+1] if '--ground' in sys.argv else 'plain'
+   assert ground in ('plain','textured')
+   if ground=='textured':bind(st)
+   st.GetPrimAtPath('/World/Rover').SetActive(False)
+   move=rover(st)
+   def travel(f):
+    distance=f['tick']/30*.4
+    A=np.eye(4);A[:3,3]=[1+min(distance,26-distance),3,0]
+    if distance>13:A[0,0]=A[1,1]=-1
+    move(A,distance)
+   eye=[4.5,1.1,1.7];target=[2,4.6,.6]
   set_camera_view(eye=eye,target=target)
   import omni.ui as ui
   win=ui.Window('SolarLab | Deposited dust',width=390,height=164)
@@ -117,7 +133,7 @@ def main():
     jump(key);apply(movie['frames'][state['i']]);app.update()
    print('DUST_UI_CHECK_OK',flush=True)
    return
-  while app.is_running():
+  while app.is_running() and not Path('runs/usage-hold/PAUSED').exists():
    if state['play'] and time.monotonic()-last>.1:
     last=time.monotonic();state['i']=(state['i']+1)%len(movie['frames'])
     if state['i']==len(movie['frames'])-1:state['play']=False

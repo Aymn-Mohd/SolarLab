@@ -33,11 +33,25 @@ def rover(stage):
  from pxr import UsdPhysics as P
  ok,c=commands.execute('URDFCreateImportConfig');assert ok
  c.merge_fixed_joints=False;c.fix_base=False;c.import_inertia_tensor=False;c.distance_scale=1.
- ok,path=commands.execute('URDFParseAndImportFile',urdf_path=str(Path('twin/rover.urdf').resolve()),import_config=c)
+ import tempfile
+ directory=Path(tempfile.mkdtemp(prefix='rover-',dir='runs/v86')).resolve()
+ dest=directory/'robot.usd'
+ ok,path=commands.execute('URDFParseAndImportFile',urdf_path=str(Path('twin/rover.urdf').resolve()),import_config=c,dest_path=str(dest))
  assert ok and path
+ path='/World/Imported'
+ stage.DefinePrim(path,'Xform').GetReferences().AddReference(str(dest),'/solarlab')
+ stage.Load(path)
+ for name,color,part in [('Ochre',(.94,.29,.03),'base_link'),('Rubber',(.04,.039,.038),'wheel_link_')]:
+  mat=S.Material.Define(stage,'/World/'+name);s=S.Shader.Define(stage,'/World/'+name+'/surface');s.CreateIdAttr('UsdPreviewSurface')
+  s.CreateInput('diffuseColor',Sdf.ValueTypeNames.Color3f).Set(color)
+  s.CreateInput('roughness',Sdf.ValueTypeNames.Float).Set(.79);mat.CreateSurfaceOutput().ConnectToSource(s.ConnectableAPI(),'surface')
+  for prim in Usd.PrimRange(stage.GetPrimAtPath(path)):
+   if prim.GetName().startswith(part):
+    S.MaterialBindingAPI.Apply(prim).Bind(mat,bindingStrength=S.Tokens.strongerThanDescendants)
+
  robot=stage.GetPrimAtPath(path);wheels=[]
  for p in stage.TraverseAll():
-  if p.IsA(U.Cube) and p.GetPath().HasPrefix('/visuals/base_link'):
+  if p.IsA(U.Cube) and 'base_link' in str(p.GetPath()):
    half=U.Cube(p).GetSizeAttr().Get()/2;U.Cube(p).CreateExtentAttr().Set([Gf.Vec3f(-half),Gf.Vec3f(half)])
    U.Cube(p).CreateDisplayColorAttr([(.94,.33,.045)])
   if p.IsA(U.Cylinder) and 'wheel' in str(p.GetPath()):U.Cylinder(p).CreateDisplayColorAttr([(.04,.04,.04)])
@@ -46,7 +60,7 @@ def rover(stage):
   if p.HasAPI(P.ArticulationRootAPI):p.RemoveAPI(P.ArticulationRootAPI)
   if p.HasAPI(P.RigidBodyAPI):P.RigidBodyAPI(p).CreateRigidBodyEnabledAttr(False)
   if p.GetName().startswith('wheel_link_'):wheels.append(U.Xformable(p).AddRotateYOp(opSuffix='spin'))
- assert len(wheels)==4
+ assert len(wheels)==4,(path,[str(p.GetPath()) for p in Usd.PrimRange(robot)][:30])
  op=U.Xformable(robot).AddTransformOp(opSuffix='replay')
  def move(A,distance):
   op.Set(Gf.Matrix4d(A.T.tolist()))

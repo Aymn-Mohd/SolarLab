@@ -9,7 +9,7 @@ os.environ['LD_LIBRARY_PATH']=str(up.parent/'prefix/lib')+':'+os.getenv('LD_LIBR
 def transform(a):
  return T(Rot.from_quat(a[4:]).as_matrix(),a[1:4])
 scores=[]
-for view,mode in itertools.product(['nav','inspection'],['mono','rgbd']):
+for view,mode in ([('nav','rgbd')] if '--forward-rgbd' in sys.argv else itertools.product(['nav','inspection'],['mono','rgbd'])):
  if Path('runs/usage-hold/PAUSED').exists():raise SystemExit(75)
  seq=root/view;dst=seq/mode;dst.mkdir(exist_ok=True)
  if (dst/'score.json').exists():scores.append(json.loads((dst/'score.json').read_text()));continue

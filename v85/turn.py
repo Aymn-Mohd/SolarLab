@@ -12,11 +12,18 @@ def pilot():
  seed=int(sys.argv[1]);assert seed in [100,101]
  d=Path('data/v8')/f'stream-{seed}-5-flat'
  case=sys.argv[2];assert case in ['plain','service','abrupt','dim']
- out=Path('data/v85')/f'turn-{seed}-{case}'
+ ground=sys.argv[sys.argv.index('--ground')+1] if '--ground' in sys.argv else None
+ assert ground in (None,'plain','textured')
+ out=Path('data/v86')/f'turn-{seed}-{ground}' if ground else Path('data/v85')/f'turn-{seed}-{case}'
  out.mkdir(exist_ok=False)
  assert omni.usd.get_context().open_stage(str((d/'farm.usda').absolute()))
  for _ in range(10):app.update()
  stage=omni.usd.get_context().get_stage()
+ if ground=='textured':
+  stage.SetEditTarget(stage.GetSessionLayer())
+  from v86.ground import bind
+  bind(stage,seed)
+  stage.SetEditTarget(stage.GetRootLayer())
  from v85.turn_scene import add
  count=add(stage,seed) if case!='plain' else 0
  shutter=100. if case=='dim' else 50.
@@ -77,7 +84,7 @@ def pilot():
  for name,(dest,*_) in cams.items():
   (dest/'rgb.txt').write_text(''.join(r['tag']+' rgb/'+r['tag']+'.png\n' for r in frames))
   (dest/'groundtruth.txt').write_text(''.join(r['tag']+' '+' '.join(map(str,r[name]))+'\n' for r in frames))
- (out/'frames.json').write_text(json.dumps(frames));(out/'done.json').write_text(json.dumps(dict(seed=seed,case=case,shutter=shutter,fixtures=count,n=len(frames),wall_s=time.monotonic()-start,source='Isaac RTX compact 20 Hz full USD')))
+ (out/'frames.json').write_text(json.dumps(frames));(out/'done.json').write_text(json.dumps(dict(**({"ground":ground} if ground else {}),seed=seed,case=case,shutter=shutter,fixtures=count,n=len(frames),wall_s=time.monotonic()-start,source='Isaac RTX compact 20 Hz full USD')))
 try:pilot()
 except BaseException:
  import traceback

@@ -1,6 +1,13 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$(realpath "$0")")/.."
+test ! -e runs/usage-hold/PAUSED || exit 75
+if [[ " $* " == *" --ground "* || " $* " == *" --terrain "* ]]; then
+    if [[ " $* " != *" --check "* && -z ${DISPLAY:-} ]];then echo 'Use the ZBOX desktop.';exit 2;fi
+    export PYTHONPATH=$PWD
+    mkdir -p runs/v86 .local
+    exec bash v8/kit.sh v86/show.py "$@"
+fi
 kit=${ISAAC_PYTHON:-$HOME/isaac-sim/isaac-sim-standalone-5.1.0-linux-x86_64/python.sh}
 test -x "$kit" || { echo 'Set ISAAC_PYTHON to the installed Isaac python.sh'; exit 2; }
 export SL_GUI_CHECK=0 SL_GUI_TEST=0
