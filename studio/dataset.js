@@ -1,5 +1,6 @@
 import { strToU8, zipSync } from 'fflate'
 import { VERSION, Simulation } from './engine.js'
+import { law, rainWindow, inGrace, KIMBER } from './kimber.js'
 function csv(x) {
   let out = ''
   for (let i = 0; i < x.length; i++) {
@@ -66,10 +67,12 @@ export async function dataset(spec, progress = () => {}) {
       throw Error('Invalid event sequence')
     cursor = e.t
   }
-  const protocol = { version: VERSION, config, events, duration, interval }
+  // Record the full resolved configuration so the soiling law is explicit in every archive.
+  const protocol = { version: VERSION, config: sim.initial, events, duration, interval }
+  const kimber = law(sim.initial) === 'pvlib-kimber-rolling-24h'
   const run = (await digest(json(protocol))).slice(0, 20)
   const farm = table(
-    'run,t_s,utc,solar_elevation_deg,solar_azimuth_deg,clear_dni_wm2,clear_dhi_wm2,cloud_fraction,optical_depth,air_c,wind_mps,wind_to_deg,rain_mm_h,rain_today_mm,mean_poa_wm2,dc_w,ac_w,clean_ac_w,ac_wh,clean_ac_wh,soiling_loss_wh,clear_sky_ac_w,clear_sky_wh,cloud_delta_wh\n',
+    'run,t_s,utc,solar_elevation_deg,solar_azimuth_deg,clear_dni_wm2,clear_dhi_wm2,cloud_fraction,optical_depth,air_c,wind_mps,wind_to_deg,rain_mm_h,rain_today_mm,mean_poa_wm2,dc_w,ac_w,clean_ac_w,ac_wh,clean_ac_wh,soiling_loss_wh,clear_sky_ac_w,clear_sky_wh,cloud_delta_wh,rain_24h_mm,kimber_grace\n',
   )
   const rows = table(
     'run,t_s,row,sr,mean_cloud,mean_poa_wm2,clean_dc_w,dc_w,clean_ac_w,ac_w,ac_wh\n',
@@ -118,6 +121,8 @@ export async function dataset(spec, progress = () => {}) {
         s.clearAC,
         s.clearWh,
         s.clearWh - s.wh,
+        kimber ? rainWindow(sim.kimber) : '',
+        kimber ? +inGrace(sim.kimber) : '',
       ]),
     )
     if(config.coupled||sim.layout.terrain)extra.push(csv([t,r.z??0,r.pitch??0,r.roll??0,r.terrainWh??0,s.surface?.wet??0,s.surface?.airborne??0,s.surface?.film??1,s.surface?.albedo??c.albedo,sim.loss.join('|'),sim.mud.join('|'),r.wheels?.flat().join('|')??'flat']))
@@ -171,6 +176,19 @@ export async function dataset(spec, progress = () => {}) {
     terrain_sha256:await digest(json(sim.layout.terrain??'flat')),source:'analytic',
     run,
     version: VERSION,
+    soiling_law: law(sim.initial),
+    ...(kimber
+      ? {
+          soiling_reference:
+            'pvlib.soiling.kimber semantics (pvlib 0.16.1): rolling 24 h rain sum > ' +
+            KIMBER.threshold +
+            ' mm cleans, ' +
+            KIMBER.grace / 86400 +
+            ' d grace, max loss ' +
+            KIMBER.max +
+            '. SR is the IEC 61724-1 soiling ratio. Synthetic, not field calibrated.',
+        }
+      : {}),
     layout_sha256: await digest(files['layout.json']),
     seed: config.seed,
     samples: count,
@@ -180,7 +198,7 @@ export async function dataset(spec, progress = () => {}) {
     clean_ac_wh: sim.cleanWh,
     clear_sky_wh: sim.clearWh,
     rover_wh: sim.current.rover.wh,
-    integration: '1 s trapezoids, endpoints at t=0 and duration, events after integration at t',
+    integration: '1 s trapezoids, endpoints at t=0 and duration, events after integration at t. rain_24h_mm and kimber_grace are empty unless soiling_law is pvlib-kimber-rolling-24h.',
     keys: 'run + t_s, then row or panel_id. Local time = UTC + config.offset hours.',
     scope:
       'Synthetic, ideal additive modules, same-row SR, independent row inverters. Simulated truth only. No meter observations, field calibration, camera data or physical dynamics.',

@@ -1,11 +1,13 @@
 // SolarLab Studio: SI, UTC milliseconds, east/north/up, fixed local UTC offset.
 import {ground,contact,advance,surface} from './surface.js'
-export const VERSION = '0.6-dev',
+import {SOILING,kimberInit,kimberStep,kimberAction} from './kimber.js'
+export const VERSION = '0.7-dev',
   D = Math.PI / 180,
   TILE = 512,
   SIZE = 256,
   HEIGHT = 120
 export const defaults = {
+  soiling:'kimber',
   coupled:0, grade:0,cross:0,rollHeight:0,rough:0,rut:0,terrainSeed:100,
   seed: 100,
   date: '2027-02-15',
@@ -99,6 +101,7 @@ export function validate(c) {
     new Date(c.date).toISOString().slice(0, 10) !== c.date
   )
     throw Error('Invalid start date')
+  if (!SOILING.includes(c.soiling)) throw Error('soiling must be ' + SOILING.join(' or '))
   if (c.pitch - c.length * Math.cos(c.tilt * D) < 0.75)
     throw Error('Increase pitch for rover clearance (0.75 m minimum gap).')
 }
@@ -289,6 +292,7 @@ export class Simulation {
     const rng = random(config.seed ^ 0x413bd2)
     this.factors = Array.from({ length: config.rows }, (_, r) => (r ? 0.75 + 0.5 * rng() : 0))
     this.loss = this.factors.map((f) => clamp((f * config.dust) / 100, 0, 0.3))
+    this.kimber = kimberInit(this.loss)
     this.events = []
     this.wh = 0
     this.clearWh = 0
@@ -307,7 +311,8 @@ export class Simulation {
   }
   action(kind) {
     if (!['wash', 'dust'].includes(kind)) throw Error('Unknown intervention')
-    this.loss = this.loss.map((v, r) => (r && kind === 'dust' ? Math.min(0.3, v + 0.05) : 0))
+    if (!this.c.coupled && this.c.soiling === 'kimber') kimberAction(this, kind)
+    else this.loss = this.loss.map((v, r) => (r && kind === 'dust' ? Math.min(0.3, v + 0.05) : 0))
     if(kind==="wash")this.mud.fill(0)
     this.events.push({ t: this.t, action: kind })
     this.current = this.read()
@@ -413,6 +418,7 @@ export class Simulation {
     this.dy += c.wind * Math.cos(c.bearing * D)
     this.rain += c.rain / 3600
     if(c.coupled)advance(this,1)
+    else if (c.soiling === 'kimber') kimberStep(this, 1)
     else if (this.rain > 6 + 1e-10) {
       this.loss.fill(0)
       this.grace = 14 * 86400

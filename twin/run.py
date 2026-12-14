@@ -34,7 +34,10 @@ def config(a):
         n=a.sensor_rate
         if any(abs(x*n-round(x*n))>1e-6 for x in (a.period,opts['duration'])):raise ValueError('period and duration must be whole sensor ticks')
         opts.update(schema='0.6-dev',sensor_rate=n,stamp_unit='integer_ms')
-    if a.render=='isaac':
+    if a.rtx_route:
+        from .route import preset as route_preset
+        route_preset(ROOT,a,opts,sha)
+    elif a.render=='isaac':
         preset=ROOT/'data/v6/paired/preset.json'
         expected=json.loads(preset.read_text())
         if a.config or a.calibration or a.weather or any(opts.get(k)!=expected[k] for k in ['seed','period','sensor_rate']) or opts['duration']>expected['duration']:
@@ -120,7 +123,13 @@ def segment(a):
     from .rates import contract,interleave
     rate=a.sensor_rate
     meta['streams']=contract(rate,a.period) if rate else {k:dict(hz=1/a.period,source='analytic') for k in contract(20,a.period)}
-    if a.render=='isaac':
+    route=None
+    if a.rtx_route:
+        from .route import Route,folder
+        route=Route(folder(ROOT,a))
+        meta['lighting']='fixed E1a reference, nominal flat POA, analytic auxiliary sensors'
+        for k in ['rgb','depth','semantic','instance','camera_info']:meta['streams'][k]['source']='Isaac RTX replay'
+    elif a.render=='isaac':
         rendered=ROOT/'data/v6/paired/live'
         assert (rendered/'render.json').exists()
         for k in ['rgb','depth','semantic','instance','camera_info']:meta['streams'][k]['source']='Isaac RTX replay'
@@ -134,6 +143,7 @@ def segment(a):
     try:
         for line in proc.stdout:
             blob=json.loads(line);s=blob['s'];state=blob['checkpoint'];c=state['state']['c'];i=state['next']-1
+            meta['soiling_law']=state['state']['law']
             if 'layout' in blob:
                 layout=blob['layout']
                 if 'terrain' in layout:
@@ -149,9 +159,11 @@ def segment(a):
             delay=(s['t']-start_t)/a.speed-(time.monotonic()-origin)
             bridge.wait(time.monotonic()+delay)
             ns=int(s['ms'])*1000000 if rate else round(s['ms']*1e6);wall=time.time_ns();tic=time.monotonic()
+            if route:route.apply(s,c,i,ns)
             images,points,scan,obs=sense(s,c,layout,i,{})
             r=s['rover'];label=dict(row=r['corridor']+1 if r['corridor']>=0 else -1,corridor=r['corridor'],along=r['x'])
-            if a.render=='isaac':
+            if route:route.images(images,i)
+            elif a.render=='isaac':
                 from .bench import rtx
                 stem=str(rendered/f'{i:04}')
                 pose=json.loads(Path(stem+'.json').read_text())['pose']

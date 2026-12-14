@@ -1,5 +1,6 @@
 // Stream only one sample at a time. The parent commits the entire state with each bag.
 import {advance} from '../studio/surface.js'
+import {kimberStep,law} from '../studio/kimber.js'
 import {Simulation,defaults,ac,robot} from '../studio/engine.js'
 import {readFileSync} from 'node:fs'
 import {once} from 'node:events'
@@ -9,6 +10,8 @@ const a=new Simulation({...defaults,...cfg.studio,seed:cfg.seed})
 let idx=0,next=0,poa=null,fault=false
 if(resume){
  Object.assign(a,resume.state)
+ // v0.6 checkpoints carry no Kimber state and ran the legacy law: resume them under that name.
+ if(!resume.state.kimber)a.c={...a.c,soiling:'legacy'}
  ;({idx,next,poa,fault}=resume)
 }
 function readAsset(){
@@ -37,6 +40,7 @@ function tick(dt){
  a.t+=dt;a.dx+=dt*c.wind*Math.sin(c.bearing*Math.PI/180);a.dy+=dt*c.wind*Math.cos(c.bearing*Math.PI/180)
  a.rain+=dt*c.rain/3600
  if(c.coupled)advance(a,dt)
+ else if(c.soiling==='kimber')kimberStep(a,dt)
  else if(a.rain>6+1e-10){a.loss.fill(0);a.grace=14*86400}
  else if(a.grace>0)a.grace=Math.max(0,a.grace-dt)
  else{
@@ -66,7 +70,7 @@ for(let i=next;i<=(hz?Math.round(cfg.duration*hz):Math.ceil(cfg.duration/cfg.per
   if(a.t>=target)break
   tick(Math.min(1,target-a.t,(cfg.events[idx]?.t??Infinity)-a.t))
  }
- const state={wet:a.wet,mud:a.mud,t:a.t,c:a.c,loss:a.loss,dx:a.dx,dy:a.dy,rain:a.rain,grace:a.grace,wh:a.wh,cleanWh:a.cleanWh,clearWh:a.clearWh,rowsWh:a.rowsWh}
+ const state={wet:a.wet,mud:a.mud,t:a.t,c:a.c,loss:a.loss,dx:a.dx,dy:a.dy,rain:a.rain,grace:a.grace,wh:a.wh,cleanWh:a.cleanWh,clearWh:a.clearWh,rowsWh:a.rowsWh,kimber:a.kimber,law:law(a.c)}
  const s=hz?{...a.current,t:sample,ms:a.start+1000*sample,rover:robot(a.c,a.layout,sample),plant_t:a.t}:a.current
  const out={s,log,checkpoint:{state,idx,next:i+1,poa,fault},layout:i===next?a.layout:undefined}
  if(!process.stdout.write(JSON.stringify(out)+'\n'))await once(process.stdout,'drain')

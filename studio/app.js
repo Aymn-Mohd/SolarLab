@@ -1,4 +1,5 @@
 import { VERSION, defaults, limits, Simulation } from './engine.js'
+import { upgrade, rainWindow, inGrace, KIMBER } from './kimber.js'
 import { View } from './scene.js'
 const $ = (id) => document.getElementById(id),
   all = (s) => [...document.querySelectorAll(s)]
@@ -29,6 +30,7 @@ const fields = {
     length: 'Length m',
     rating: 'Panel W',
     dust: 'Initial loss %',
+    soiling: 'Soiling law',
     coupled:'Surface physics · 0 off / 1 on',
     grade:'East grade %',cross:'North grade %',rollHeight:'Rolling amplitude m',rough:'Roughness m',rut:'Rut depth m',terrainSeed:'Terrain seed',
   },
@@ -65,7 +67,9 @@ for (const [group, list] of Object.entries(fields)) {
     label.className = 'field'
     const [min, max, step] = limits[k] ?? []
     const input =
-      k === 'soil'
+      k === 'soiling'
+        ? '<select id="f-soiling"><option value="kimber">pvlib Kimber · rolling 24 h (default)</option><option value="legacy">Legacy v0.6 · calendar day</option></select>'
+        : k === 'soil'
         ? '<select id="f-soil"><option value=".35">Gravel</option><option value="1">Sand</option><option value="1.6">Silt</option></select>'
         : '<input id="f-' +
           k +
@@ -304,12 +308,18 @@ function refresh() {
       fmt(c.air) +
       ' °C',
   )
-  set('surfaceLaw',c.coupled?'Synthetic partial wash · wet glass '+fmt(100*sim.wet,1)+'% · airborne index '+fmt(s.surface.airborne,2)+' · mud loss on row 1 '+fmt(100*sim.mud[1],2)+' pp':'Legacy model · cleaning or over 6 mm of rain clears dust.')
+  set('surfaceLaw',c.coupled?'Synthetic partial wash · wet glass '+fmt(100*sim.wet,1)+'% · airborne index '+fmt(s.surface.airborne,2)+' · mud loss on row 1 '+fmt(100*sim.mud[1],2)+' pp':c.soiling==='kimber'?'pvlib Kimber · over '+KIMBER.threshold+' mm in any rolling 24 h or a wash clears dust · '+KIMBER.grace/86400+' days without deposition after rain · SR per IEC 61724-1.':'Legacy v0.6 model · cleaning or over 6 mm of rain in a calendar day clears dust.')
   set(
     'rainState',
-    fmt(sim.rain, 3) +
-      ' mm today · ' +
-      (c.coupled?'Partial wash':sim.grace ? 'Rain reset active' : 'No rain reset') +
+    (!c.coupled && c.soiling === 'kimber'
+      ? fmt(rainWindow(sim.kimber), 3) +
+        ' mm in last 24 h · ' +
+        (inGrace(sim.kimber)
+          ? 'Grace ' + fmt((KIMBER.grace - (sim.kimber.t - sim.kimber.event)) / 86400, 2) + ' d left'
+          : 'Depositing')
+      : fmt(sim.rain, 3) +
+        ' mm today · ' +
+        (c.coupled ? 'Partial wash' : sim.grace ? 'Rain reset active' : 'No rain reset')) +
       ' · ' +
       sim.events.length +
       ' logged changes',
@@ -375,7 +385,7 @@ all('.apply').forEach(
     (b.onclick = () => {
       try {
         const c = Object.fromEntries(
-          Object.keys(defaults).map((k) => [k, k === 'date' ? field(k).value : +field(k).value]),
+          Object.keys(defaults).map((k) => [k, k === 'date' || k === 'soiling' ? field(k).value : +field(k).value]),
         )
         reset(new Simulation(c))
       } catch (e) {
@@ -439,10 +449,10 @@ $('save').onclick = () =>
 $('load').onchange = async (e) => {
   playingState(false)
   try {
-    const obj = JSON.parse(await e.target.files[0].text()),
+    const obj = upgrade(JSON.parse(await e.target.files[0].text())),
       target = obj.elapsed ?? obj.duration
     if (
-      obj.version !== VERSION ||
+      (obj.version !== VERSION && obj.version !== '0.6-dev') ||
       !Number.isInteger(target) ||
       target < 0 ||
       target > 86400 ||

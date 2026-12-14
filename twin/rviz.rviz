@@ -22,6 +22,9 @@ Visualization Manager:
       Topic: {Value: /solarlab/rgb, Reliability Policy: Best Effort}
     - Class: rviz_default_plugins/Image
       Name: Thermal
+      Normalize Range: false
+      Min Value: 28315
+      Max Value: 34715
       Enabled: true
       Topic: {Value: /solarlab/thermal, Reliability Policy: Best Effort}
     - Class: rviz_default_plugins/Odometry

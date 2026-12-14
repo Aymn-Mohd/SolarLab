@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { unzipSync, strFromU8 } from 'fflate'
 import { Simulation, defaults, ac, robot, validate } from './engine.js'
 import { dataset } from './dataset.js'
+import './kimber.test.js'
 const near = (x, y, tol = 1e-8) => assert.ok(Math.abs(x - y) <= tol, x + ' != ' + y)
 const sim = (patch) => new Simulation({ ...defaults, ...patch })
 test('reject sealed seeds, invalid dates and corridors', () => {
@@ -83,10 +84,10 @@ test('no retroactive energy on edits and exact trapezoid accounting', () => {
     for (const p of s.panels) near(p.dc, p.clean * p.sr, 1e-9)
   }
 })
-test('rain threshold, soil, retained deposition and clean reference', () => {
-  const a = sim({ rain: 60 }),
-    b = sim({ soil: 1.6 }),
-    d = sim({ soil: 0.35 })
+test('legacy law: rain threshold, soil, retained deposition and clean reference', () => {
+  const a = sim({ rain: 60, soiling: 'legacy' }),
+    b = sim({ soil: 1.6, soiling: 'legacy' }),
+    d = sim({ soil: 0.35, soiling: 'legacy' })
   for (let i = 0; i < 360; i++) {
     a.step()
     b.step()
