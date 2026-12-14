@@ -74,6 +74,7 @@ class Sensors:
   def rng(channel):return np.random.default_rng([self.seed,int(ns),channel])
   B=m['base'];L=B.copy();L[:3,3]+=B[:3,2]*.65
   di,idx=self.cast(L,self.lidar,near)
+  self.lidar_instances=idx[di>0].copy()
   good=di>0;di[good]+=rng(1).normal(0,.004,good.sum())
   points=np.column_stack([self.lidar[good]*di[good,None],np.full(good.sum(),.5)]).astype('<f4')
   sun=np.array([plant['sun'][k] for k in ['east','north','up']]);sun/=np.linalg.norm(sun)
@@ -86,9 +87,13 @@ class Sensors:
    for i in np.unique(mask):
     if i==0:continue
     ix=np.flatnonzero(mask==i);p=self.items[i]
+    if p['kind']=='crop':
+     rgb[ix]=p.get('rgb8',[87,145,46])
+     if temp is not None:temp[ix]=plant.get('canopy_temp',27.)
+     continue
     if p['kind']!='panel':
      rgb[ix]=[141,139,132];continue
-    loss=1-sr[p['row']];c,b,R=self.objs[p['id']]
+    loss=1-plant.get('transmission',{}).get(p['id'],sr[p['row']]);c,b,R=self.objs[p['id']]
     q=self.camera[ix]@A[:3,:3].T
     local=(A[:3,3]+depth[ix,None]*q-c)@R
     cell=(np.abs((local[:,:2]+b[:2])%.19-.095)>.088).any(1)
