@@ -72,12 +72,13 @@ class Sensors:
   di,idx=self.cast(L,self.lidar,near)
   good=di>0;di[good]+=rng(1).normal(0,.004,good.sum())
   points=np.column_stack([self.lidar[good]*di[good,None],np.full(good.sum(),.5)]).astype('<f4')
+  sun=np.array([plant['sun'][k] for k in ['east','north','up']]);sun/=np.linalg.norm(sun)
   views={};summary={}
   for cam in ('nav','inspection','side'):
    A=m[cam];depth,mask=self.cast(A,self.camera,near)
    ok=depth>0;rgb=np.full((len(depth),3),[120,172,210],'u1');rgb[ok]=[195,159,108]
    temp=np.full(len(depth),30.) if cam=="inspection" or not inspection_thermal_only else None
-   best=181.;sun=np.array([plant['sun'][k] for k in ['east','north','up']]);sun/=np.linalg.norm(sun)
+   best=181.
    for i in np.unique(mask):
     if i==0:continue
     ix=np.flatnonzero(mask==i);p=self.items[i]
@@ -96,7 +97,8 @@ class Sensors:
    shape=(self.h,self.w)
    mask=mask.reshape(shape)
    z=np.where(ok,np.maximum(.001,depth+rng(10+len(views)).normal(0,.001,len(depth))),0)
+   channel=len(views)
    views[cam]=dict(rgb=rgb.reshape(*shape,3),depth=np.rint(z.reshape(shape)*5000).astype('<u2'),instance=mask,semantic=self.kind[mask])
-   if temp is not None:views[cam]["thermal"]=np.rint(100*(273.15+temp.reshape(shape)+rng(19+len(views)).normal(0,.05,shape))).astype('<u2')
+   if temp is not None:views[cam]["thermal"]=np.rint(100*(273.15+temp.reshape(shape)+rng(20+channel).normal(0,.05,shape))).astype('<u2')
    summary[cam]=dict(boxes=boxes(mask,self.kind),specular_deg=float(best) if best<=180 else None)
   return views,points,np.where(di[:360]>0,di[:360],np.inf).astype('f'),summary
