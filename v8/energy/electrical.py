@@ -283,8 +283,15 @@ class Inverter:
         if sum(p_dc) <= 0:
             return 0.0, 0.0
         if self.model == 'sandia':
-            ac = float(pvlib.inverter.sandia_multi(tuple(v_dc), tuple(p_dc), self.params))
-            return max(ac, 0.0), max(_sandia_unclipped(v_dc, p_dc, self.params), ac, 0.0)
+            # Same arithmetic as pvlib.inverter.sandia_multi (King efficiency summed over inputs, then
+            # _sandia_limits), evaluated once: the unclipped value is sandia_multi before its limits.
+            q = self.params
+            un = _sandia_unclipped(v_dc, p_dc, q)
+            ac = q['Paco'] if q['Paco'] < un else un  # np.minimum(Paco, un), NaN propagates
+            if sum(p_dc) < q['Pso']:
+                ac = -1.0 * abs(q['Pnt'])
+            ac = float(ac)
+            return max(ac, 0.0), max(un, ac, 0.0)
         pdc = sum(p_dc)
         z = pdc / self.pdc0  # PVWatts v5 part-load curve without the pac0 clip, then clip explicitly
         un = pdc * self.eta / 0.9637 * (-0.0162 * z - 0.0059 / z + 0.9858)
