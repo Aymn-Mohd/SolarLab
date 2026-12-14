@@ -237,17 +237,29 @@ def mpp(I, V, window=None):
 def local_mpp(I, V, start_v, window=None):
     """Hill-climb on P(V) from ``start_v`` to the nearest local maximum (a perturb-and-observe stand-in)."""
     P = I * V
-    order = np.argsort(V)
+    n = len(V)
+    if n > 1 and np.all(V[1:] < V[:-1]):
+        order = np.arange(n - 1, -1, -1)  # V(I) strictly decreasing: ascending V is the reversal (== argsort)
+    else:
+        order = np.argsort(V)  # ties or other order: keep argsort's ordering
     Vs, Ps = V[order], P[order]
     if window is not None:
         keep = (Vs >= window[0]) & (Vs <= window[1])
         Vs, Ps, order = Vs[keep], Ps[keep], order[keep]
         if not len(Vs):
             return dict(p=0.0, v=float('nan'), i=0.0, k=-1, in_window=False)
-    j = int(np.clip(np.searchsorted(Vs, start_v), 0, len(Vs) - 1))
+    m = len(Vs)
+    j = int(np.clip(np.searchsorted(Vs, start_v), 0, m - 1))
     while True:
-        nb = [x for x in (j - 1, j + 1) if 0 <= x < len(Vs)]
-        best = max(nb, key=lambda x: Ps[x])
+        a, c = j - 1, j + 1
+        if a >= 0 and c < m:
+            best = c if Ps[c] > Ps[a] else a  # same pick as max([a, c], key=Ps)
+        elif a >= 0:
+            best = a
+        elif c < m:
+            best = c
+        else:  # one-point window: v0.8.5 raised here (max() of no neighbours); behaviour kept in Phase A
+            raise ValueError('max() iterable argument is empty')
         if Ps[best] > Ps[j] + 1e-9:
             j = best
         else:
