@@ -1,0 +1,163 @@
+"""Replay the shared particle simulation in Isaac. All stage edits are in memory."""
+import os,sys,json,time,hashlib,traceback
+from pathlib import Path
+import numpy as np
+from PIL import Image
+from isaacsim import SimulationApp
+ui_test='--ui-check' in sys.argv
+gui='--gui' in sys.argv or ui_test;rocky='--rocks' in sys.argv
+root=Path('data/v8dust').resolve();folder=root/os.environ.get('DUST_PROFILE','synced')
+stagefile=Path('data/v8/stream-100-5-flat/farm.usda').resolve()
+site=json.loads((root/'site.json').read_text());movie=json.loads((folder/'movie.json').read_text())
+assert movie['site']==hashlib.sha256(stagefile.read_bytes()).hexdigest()
+if not gui:
+ out=root/sys.argv[1];out.mkdir(exist_ok=False)
+app=SimulationApp(dict(headless=not gui or ui_test,width=960,height=640,renderer='RaytracedLighting',multi_gpu=False,anti_aliasing=1))
+import omni.usd,omni.replicator.core as rep,carb
+from pxr import UsdGeom as U,UsdShade as S,UsdLux as L,Usd,Gf,Sdf,UsdPhysics as P
+from isaacsim.core.utils.viewports import set_camera_view
+def main():
+ assert omni.usd.get_context().open_stage(str(stagefile))
+ for _ in range(12):app.update()
+ st=omni.usd.get_context().get_stage()
+ st.SetEditTarget(st.GetSessionLayer())
+ settings=carb.settings.get_settings();settings.set('/rtx/post/histogram/enabled',False)
+ exposure={k:settings.get('/rtx/post/'+k) for k in ('histogram/enabled','tonemap/op','tonemap/filmIso','tonemap/cameraShutter','tonemap/fNumber','tonemap/whitepoint')}
+ print('FIXED',exposure,flush=True)
+ # Keep the same calibrated glass plane as the generator. No baked image cards.
+ T=Sdf.ValueTypeNames
+ def create(p):
+  key=p['id'];src=st.GetPrimAtPath('/World/'+key)
+  matrix=U.Xformable(src).ComputeLocalToWorldTransform(Usd.TimeCode.Default())
+  w,h,t=p['size']
+  expected=np.array(p['center'])
+  assert np.allclose(matrix.ExtractTranslation(),expected,atol=1e-6)
+  obj=U.Mesh.Define(st,'/World/glass_'+key)
+  # 0.5 mm render offset prevents coplanar z-fighting. Collision uses physical top face.
+  pts=[matrix.Transform(Gf.Vec3d(x,y,.5+.0005/t)) for x,y in [(-.5,-.5),(.5,-.5),(.5,.5),(-.5,.5)]]
+  assert abs((pts[1]-pts[0]).GetLength()-w)<1e-5
+  normal=np.cross(np.subtract(pts[1],pts[0]),np.subtract(pts[3],pts[0]));normal/=np.linalg.norm(normal)
+  assert np.allclose(normal,[0,-np.sin(np.deg2rad(25)),np.cos(np.deg2rad(25))],atol=1e-6)
+  obj.CreatePointsAttr(pts);obj.CreateFaceVertexCountsAttr([4]);obj.CreateFaceVertexIndicesAttr([0,1,2,3]);obj.CreateSubdivisionSchemeAttr('none')
+  U.PrimvarsAPI(obj).CreatePrimvar('st',T.TexCoord2fArray,'vertex').Set([(0,0),(1,0),(1,1),(0,1)])
+  path='/World/DustMat_'+key
+  mat=S.Material.Define(st,path)
+  def shader(name,typ):
+   s=S.Shader.Define(st,path+'/'+name);s.CreateIdAttr(typ);return s
+  uv=shader('uv','UsdPrimvarReader_float2');uv.CreateInput('varname',T.Token).Set('st')
+  image=shader('texture','UsdUVTexture');tex=image.CreateInput('file',T.Asset);tex.Set(Sdf.AssetPath(str(folder/'clean.png')))
+  image.CreateInput('st',T.Float2).ConnectToSource(uv.ConnectableAPI(),'result')
+  surf=shader('shader','UsdPreviewSurface')
+  surf.CreateInput('diffuseColor',T.Color3f).ConnectToSource(image.ConnectableAPI(),'rgb')
+  surf.CreateInput('roughness',T.Float).Set(.52);mat.CreateSurfaceOutput().ConnectToSource(surf.ConnectableAPI(),'surface')
+  S.MaterialBindingAPI.Apply(obj.GetPrim()).Bind(mat)
+  return tex,obj,mat
+ mats={p['id']:create(p) for p in site['panels']}
+ sky=L.DomeLight.Get(st,'/World/Sky')
+ sky.CreateTextureFileAttr(Sdf.AssetPath(str(Path('assets/diffuse.exr').resolve())))
+ sky.CreateTextureFormatAttr(L.Tokens.latlong)
+ sky.AddRotateZOp().Set(180)
+ sun=L.DistantLight.Get(st,'/World/Sun')
+ sun.GetPrim().GetAttribute('xformOp:rotateXYZ').Set((90-movie['config']['elev'],0,180-site['sun']['azimuth']))
+ sun.GetIntensityAttr().Set(2200*movie['frames'][0]['direct']/site['sun']['dni'])
+ L.DomeLight.Get(st,'/World/Sky').GetIntensityAttr().Set(240*movie['frames'][0]['diffuse']/site['sun']['dhi'])
+ def inst(path,color):
+  pi=U.PointInstancer.Define(st,path);proto=U.Sphere.Define(st,path+'/unit')
+  proto.CreateRadiusAttr(.5);proto.CreateDisplayColorAttr([color]);pi.CreatePrototypesRel().SetTargets([proto.GetPath()]);return pi
+ dust=inst('/World/Airborne',(.87,.56,.26))
+ rocks=U.Xform.Define(st,'/World/Rocks')
+ for r in json.loads((root/'rocks-100.json').read_text())['rocks']:
+  rng=np.random.default_rng(100+int(r['id'][-4:]))
+  o=U.Mesh.Define(st,'/World/Rocks/'+r['id']);o.CreateSubdivisionSchemeAttr('none')
+  verts=[];faces=[]
+  for j in range(3):
+   for i in range(16):
+    a=2*np.pi*i/16
+    rad=r['d']*.5*(1 if not j else rng.uniform(.68,.94) if j==1 else rng.uniform(.25,.55))
+    verts.append((r['x']+rad*np.cos(a),r['y']+rad*np.sin(a),r['z']+r['h']*(0 if not j else rng.uniform(.3,.69) if j==1 else rng.uniform(.72,1.))))
+    if j<2:
+     k=16*j+i;l=16*j+(i+1)%16
+     faces.extend([k,l,k+16,l,l+16,k+16])
+    else:faces.extend([32+i,32+(i+1)%16,48])
+  verts.append((r['x'],r['y'],r['z']+r['h']))
+  o.CreatePointsAttr(verts);o.CreateFaceVertexCountsAttr([3]*(len(faces)//3));o.CreateFaceVertexIndicesAttr(faces)
+  tint=rng.uniform(.66,1.25);o.CreateDisplayColorAttr([(.20*tint,.14*tint,.095*tint)])
+ rocks.CreateVisibilityAttr().Set('inherited' if rocky else 'invisible')
+ active={}
+ def apply(f):
+  rows=f['air'];d=movie['displayDiameter']
+  dust.GetProtoIndicesAttr().Set([0]*len(rows));dust.GetPositionsAttr().Set([v[1:4] for v in rows]);dust.GetScalesAttr().Set([(d,)*3 for v in rows])
+  for key,(tex,obj,mat) in mats.items():
+   value=f['textures'].get(key,'clean.png')
+   if active.get(key)!=value:
+    if value!='clean.png':tex.Set(Sdf.AssetPath(str(folder/value)))
+    S.MaterialBindingAPI.Apply(obj.GetPrim()).Bind(mats['r000_p000'][2] if value=='clean.png' else mat)
+    active[key]=value
+ eye=[1.72,2.96,1.28];target=[1.72,6,1.]
+ if gui:
+  set_camera_view(eye=eye,target=target)
+  import omni.ui as ui
+  win=ui.Window('SolarLab | Deposited dust',width=390,height=164)
+  state={'i':0,'play':True}
+  def jump(name):
+   state.update(i=next(i for i,f in enumerate(movie['frames']) if f.get('name')==name),play=False)
+  with win.frame:
+   with ui.VStack():
+    label=ui.Label('Loading')
+    with ui.HStack():
+     ui.Button('Play / pause',clicked_fn=lambda:state.update(play=not state['play']))
+     ui.Button('Clean',clicked_fn=lambda:jump('clean'))
+     ui.Button('Settled',clicked_fn=lambda:jump('settled'))
+     ui.Button('Wash',clicked_fn=lambda:jump('washed'))
+    ui.Button('Toggle rocks',clicked_fn=lambda:rocks.GetVisibilityAttr().Set('inherited' if rocks.GetVisibilityAttr().Get()=='invisible' else 'invisible'))
+  last=0;shown=-1
+  print('DUST_STAGE_READY',flush=True)
+  if ui_test:
+   for key in ['clean','airborne','settled','washed']:
+    jump(key);apply(movie['frames'][state['i']]);app.update()
+   print('DUST_UI_CHECK_OK',flush=True)
+   return
+  while app.is_running():
+   if state['play'] and time.monotonic()-last>.1:
+    last=time.monotonic();state['i']=(state['i']+1)%len(movie['frames'])
+    if state['i']==len(movie['frames'])-1:state['play']=False
+   if shown!=state['i']:
+    shown=state['i'];f=movie['frames'][shown];apply(f)
+    label.text=f"t {f['tick']/30:.1f} s   |   glass {1000*f['retained']:.2f} g   |   P001 {f['dc']:.1f} W"
+   app.update()
+  return
+ cam=U.Camera.Define(st,'/World/DustCamera');cam.CreateHorizontalApertureAttr(20);cam.CreateVerticalApertureAttr(13.3333);cam.CreateFocalLengthAttr(17)
+ mat=Gf.Matrix4d().SetLookAt(Gf.Vec3d(*eye),Gf.Vec3d(*target),Gf.Vec3d(0,0,1)).GetInverse()
+ pose=cam.AddTransformOp();pose.Set(mat)
+ rp=rep.create.render_product('/World/DustCamera',(960,640));ann=rep.AnnotatorRegistry.get_annotator('rgb');ann.attach(rp)
+ for _ in range(10):app.update()
+ def shot(key,f):
+  apply(f)
+  for _ in range(45 if key in ("washed","rocks","sand","clean","settled") else 18):rep.orchestrator.step(rt_subframes=4,delta_time=0,pause_timeline=True)
+  image=ann.get_data()[:,:,:3].copy()
+  Image.fromarray(image).save(out/(key+'.png'));print('CAPTURE',key,image.mean(),flush=True)
+ keys={f['name']:f for f in movie['frames'] if f['name']}
+ shot('clean',keys['clean']);shot('repeat',keys['clean'])
+ for k in ('airborne','moving','deposited','settled'):shot(k,keys[k])
+ # Flush temporal effects after washing using a discarded camera cut.
+ apply(keys['washed'])
+ pose.Set(Gf.Matrix4d().SetLookAt(Gf.Vec3d(0,-5,6),Gf.Vec3d(*target),Gf.Vec3d(0,0,1)).GetInverse())
+ for _ in range(8):rep.orchestrator.step(rt_subframes=3,delta_time=0,pause_timeline=True)
+ pose.Set(mat);shot('washed',keys['washed'])
+ if '--sequence' in sys.argv:
+  seq=out/'motion';seq.mkdir()
+  for j,f in enumerate(movie['frames']):
+   if Path('runs/usage-hold/PAUSED').exists():raise RuntimeError('usage hold')
+   apply(f)
+   for _ in range(1 if not f['name'] else 6):rep.orchestrator.step(rt_subframes=2,delta_time=0,pause_timeline=True)
+   Image.fromarray(ann.get_data()[:,:,:3]).save(seq/f'{j:04d}.jpg',quality=92)
+   if j%50==0:print('MOVIE',j,flush=True)
+ rockeye=[1.9,1.4,1.65];rocktarget=[3.1,4.1,.3]
+ pose.Set(Gf.Matrix4d().SetLookAt(Gf.Vec3d(*rockeye),Gf.Vec3d(*rocktarget),Gf.Vec3d(0,0,1)).GetInverse())
+ rocks.GetVisibilityAttr().Set('invisible');shot('sand',keys['settled'])
+ rocks.GetVisibilityAttr().Set('inherited');shot('rocks',keys['settled'])
+ (out/'capture.json').write_text(json.dumps(dict(eye=eye,target=target,rockeye=rockeye,rocktarget=rocktarget,exposure=exposure,profile=folder.name,counts={k:len(f['air']) for k,f in keys.items()})))
+try:main()
+except BaseException:
+ traceback.print_exc();sys.stderr.flush();os._exit(1)
+app.close()
