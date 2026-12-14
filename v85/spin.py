@@ -25,7 +25,7 @@ grid=np.arange(-16,32.01,.125)
 X,Y=np.meshgrid(grid,grid)
 field=np.ascontiguousarray(np.broadcast_to(farm.height(X,Y),X.shape),dtype='d')
 assert field.shape==(385,385)
-fn=ct.CDLL(str(Path('runs/v85/scan.so').absolute())).scan
+fn=ct.CDLL(str(Path(os.environ.get('SPIN_SO','runs/v85/scan.so')).absolute())).scan
 arr=np.ctypeslib.ndpointer(dtype='d',flags='C_CONTIGUOUS')
 fn.argtypes=[arr,ct.c_int,arr,arr,ct.c_int,arr];fn.restype=None
 rng=np.random.default_rng([seed,851])

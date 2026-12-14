@@ -2,7 +2,7 @@
 set -eo pipefail
 test ! -e runs/usage-hold/PAUSED
 mkdir -p runs/v85
-g++ -std=c++17 -O3 -fPIC -shared v85/ray.cpp -o runs/v85/scan.so
+g++ -std=c++17 -O3 -march=native -ffp-contract=off -fPIC -shared v85/ray.cpp -o runs/v85/scan.so
 source twin/env.sh
 export ROS_DOMAIN_ID=103
 d=$PWD/.local/v6
