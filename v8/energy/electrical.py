@@ -100,6 +100,7 @@ class StringModel:
     def cell_v(self, s, tc):
         """Cell V(I) curves for unique irradiance values ``s`` (W/m2) at cell temperature ``tc``. Shape (k, nI)."""
         s = np.maximum(np.atleast_1d(np.asarray(s, float)), 0.1)
+        tc = round(float(tc), 2)
         keys = [(round(float(x), 2), round(float(tc), 2)) for x in s]
         todo = sorted({k for k in keys if k not in self._cell})
         if todo:
