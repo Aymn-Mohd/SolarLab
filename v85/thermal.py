@@ -38,41 +38,43 @@ def detect(raw):
  return boxes
 
 import time,resource
-def paired(raw):
+def paired(raw,context=None):
  # Estimate exact Celsius medians from the integer order statistics, including half bins.
  def median(a):
   lo=(a.size-1)//2;hi=a.size//2
-  hist=np.bincount(a.ravel()).cumsum() if a.size>40000 else None
-  if hist is not None:x,y=hist.searchsorted([lo+1,hi+1])
-  else:
-   values=np.partition(a.ravel(),[lo,hi]);x,y=values[lo],values[hi]
-  return ((x/100-273.15)+(y/100-273.15))/2
+  mn,mx,_,_=cv2.minMaxLoc(a)
+  hist=cv2.calcHist([a],[0],None,[int(mx-mn)+1],[mn,mx+1]).ravel().cumsum()
+  x,y=hist.searchsorted([lo+1,hi+1])+int(mn)
+  return ((x/100-273.15)+(y/100-273.15))/2,(x+y)/2,mx
  def above(x):
   t=int(round((x+273.15)*100))
   return t-1 if t/100-273.15>x else t
- n,l,stats,_=cv2.connectedComponentsWithStats(cv2.compare(raw,above(median(raw[:5])+3),cv2.CMP_GT))
+ n,l,stats,_=cv2.connectedComponentsWithStats(cv2.compare(raw,above(median(raw[:5])[0]+3),cv2.CMP_GT),connectivity=8,ltype=cv2.CV_16U)
  regions=sorted(stats[1:].tolist());assert len(regions)==5
  crops=[raw[y+3:y+h-3,x+3:x+w-3] for x,y,w,h,_ in regions]
- med=[median(c) for c in crops]
+ med,background,maximum=zip(*(median(c) for c in crops))
+ if context is not None:context.update(r=regions,bg=background)
  out=[]
  for i,c in enumerate(crops):
   v=sorted(med[:i]+med[i+1:]);cut=above((v[1]+v[2])/2+1)
-  if c.max()<=cut:continue
-  n,l,st,_=cv2.connectedComponentsWithStats(cv2.compare(c,cut,cv2.CMP_GT))
+  if maximum[i]<=cut:continue
+  n,l,st,_=cv2.connectedComponentsWithStats(cv2.compare(c,cut,cv2.CMP_GT),connectivity=8,ltype=cv2.CV_16U)
   for x,y,w,h,a in st[1:].tolist():
    if a>=3:out.append([i,regions[i][0]+3+x,regions[i][1]+3+y,w,h,a])
  return out
-def local(raw,boxes):
+def local(raw,boxes,context=None):
  # Reject a uniform whole-panel change using an independent within-module contrast test.
  # No labels or mask input.
  if not boxes:return []
- n,l,stats,_=cv2.connectedComponentsWithStats((raw>np.median(raw[:5])+300).astype('u1'))
- r=sorted(stats[1:].tolist())
+ if context is None:
+  context={}
+  paired(raw,context)
+ r=context['r']
  out=[]
  for b in boxes:
   i,x,y,w,h,area=b
   X,Y,W,H,_=r[i]
-  bg=np.median(raw[Y+3:Y+H-3,X+3:X+W-3])
+  bg=context['bg'][i]
   if area<.25*W*H and np.count_nonzero(raw[y:y+h,x:x+w]>bg+100)>=3:out.append(b)
  return out
 timing=[[],[]]
@@ -80,12 +82,13 @@ results=[]
 for seed,h,p,d,sd in itertools.product(range(100,110),[.6,10,20,30,40],[400,600,800,1000],[0,2,5,10,20,40],[.2,.8]):
  img,label=scene(seed,h,p,d,sd)
  if Path('runs/usage-hold/PAUSED').exists():raise SystemExit(75)
+ context={}
  v=[None,None]
  for k in ([0,1] if len(results)%2 else [1,0]):
   start=time.perf_counter()
-  v[k]=(detect,paired)[k](img);timing[k].append(1000*(time.perf_counter()-start))
+  v[k]=paired(img,context) if k else detect(img);timing[k].append(1000*(time.perf_counter()-start))
  assert v[0]==v[1]
- boxes=v[1];contrast=local(img,boxes)
+ boxes=v[1];contrast=local(img,boxes,context)
  hit=sorted(set(b[0] for b in boxes))
  results.append(dict(seed=seed,height=h,poa=p,delta=d,sigma=sd,hot=label,hit=hit,contrast=sorted(set(b[0] for b in contrast)),boxes=boxes,eligible=p>=600))
  if seed==100 and h==10 and p==800 and d in (0,10) and sd==.2:
