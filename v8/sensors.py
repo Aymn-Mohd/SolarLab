@@ -14,6 +14,7 @@ def boxes(mask,kind):
  return out
 class Sensors:
  def __init__(self,farm,seed,w=160):
+  self.height=farm.height
   self.w=w;self.h=w*3//4;self.seed=seed
   self.parts={p['id']:[dict(id=p['id']+'_'+s['edge'],kind='support',center=[*s['xy'],s['ground_z']+s['length']/2],size=[.07,.07,s['length']]) for s in p.get('supports',[])] for p in farm.catalogue}
   items=sorted(farm.catalogue+[v for a in self.parts.values() for v in a],key=lambda p:p['id'])
@@ -34,7 +35,10 @@ class Sensors:
   x=(p[:,0]+10)*4;y=(p[:,1]+6)*4
   a=x.astype(int).clip(0,self.ht.shape[1]-2);b=y.astype(int).clip(0,self.ht.shape[0]-2)
   u=(x-a).clip(0,1);v=(y-b).clip(0,1)
-  return (1-v)*((1-u)*self.ht[b,a]+u*self.ht[b,a+1])+v*((1-u)*self.ht[b+1,a]+u*self.ht[b+1,a+1])
+  z=(1-v)*((1-u)*self.ht[b,a]+u*self.ht[b,a+1])+v*((1-u)*self.ht[b+1,a]+u*self.ht[b+1,a+1])
+  outside=(x<0)|(y<0)|(x>self.ht.shape[1]-1)|(y>self.ht.shape[0]-1)
+  if outside.any():z[outside]=self.height(p[outside,0],p[outside,1])
+  return z
  def cast(self,A,dirs,near):
   o=A[:3,3];D=dirs@A[:3,:3].T
   norm=np.linalg.norm(D,axis=1);norm2=norm**2;limit=LIMIT/norm
