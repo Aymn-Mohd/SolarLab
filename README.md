@@ -98,6 +98,8 @@ The same particle field drives what the camera sees, what settles on the glass a
 | + shorter exposure, continuous heading | 100 % / 100 %, ATE 0.136 / 0.117 m |
 | Strict full-route gate (32 short trials) | **15 / 32 passed** |
 
+These are short turns (641 timestamps, 32 s, 12.8 m), one run per seed. Plain forward monocular tracked 0 % on seed 100 but 39.6 % on seed 101. No v0.8.2 condition varied soiling, sun elevation or glare.
+
 **Finding:** plain, repetitive PV rows give ORB features almost nothing to track. Adding realistic site infrastructure changed tracking from about 42 % to 100 %. Two trials per condition are not enough for general claims, and the fixtures were varied together as one group.
 
 ### 5.2 Lidar odometry
@@ -112,14 +114,14 @@ The same particle field drives what the camera sees, what settles on the glass a
 
 896 RTX frames, 448 queries per method, two layouts with and without service equipment.
 
-| Method | Mean Recall@1 |
-|---|---:|
-| Thumbnail baseline | 37.7 % |
-| NetVLAD | 43.5 % |
-| MixVPR | 69.0 % |
-| **BoQ** | **70.8 %** |
+| Method | Mean Recall@1 | Mean wrong-row rate (chance 75 %) |
+|---|---:|---:|
+| Thumbnail baseline | 37.7 % | 59.6 % |
+| NetVLAD | 43.5 % | 53.6 % |
+| MixVPR | 69.0 % | 30.6 % |
+| **BoQ** | **70.8 %** | **29.2 %** |
 
-Even the best method picks the wrong place about 3 times in 10. Row aliasing is the core problem SolarLab exists to measure.
+The means pool two very different layouts. On plain rows BoQ reaches only 47.3 % Recall@1, with a 52.7 % wrong-row rate, barely better than the 75 % chance level. With service equipment it reaches 94.2 % (5.8 % wrong-row rate). Row aliasing on bare PV rows is the core problem SolarLab exists to measure.
 
 ### 5.4 Thermal inspection (RQ3)
 
@@ -146,10 +148,10 @@ Same **optical** loss (90 % area-mean transmission), very different **electrical
 
 | Test | Result |
 |---|---|
-| Traction energy | Flat 0.0262 · uphill 0.0323 · downhill 0.0235 Wh/m |
+| Traction energy | v0.8.5 32 s runs: flat 0.0196 · rolling 0.0195 Wh/m (earlier v0.8 15 s lanes: flat 0.0262 · uphill 0.0323 · downhill 0.0235 Wh/m; not directly comparable) |
 | RTX streaming vs full scene | 6 / 6 comparisons passed (masks, depth, RGB within repeat noise) |
 | Active tiles (100 rows) | 501 → 20 peak active tiles; median frame 198.9 → 192.6 ms |
-| VRAM | 2,062 vs 2,066 MiB; **no measured saving** |
+| VRAM | Full scene 2,062 MiB vs streamed 2,066 MiB; **no measured saving** |
 | Wheel contact | Zero force on 373 and 522 of 1,280 samples. Contact forces and motor Wh still need calibration |
 
 ---
@@ -183,6 +185,9 @@ Same **optical** loss (90 % area-mean transmission), very different **electrical
 ---
 
 ## 7. Known limitations
+
+- The dust/glare SLAM question is still open: in v0.7 a truly aligned glare condition exists only at 35° sun elevation (no aligned poses at 15°, 55° or 75°), and 0 of 480 full-route trials passed.
+- Lidar sequences include landmark posts, combiners and inverters, and use a straight 9.75 m path without roll.
 
 - All results are synthetic. There has been no physical rover, solar rig or field data yet.
 - SLAM success depends heavily on added landmarks. Repetitive appearance and ORB run-to-run variability remain open problems.
