@@ -34,11 +34,21 @@ def run():
   if i%100==0 and shutil.disk_usage(dest).free<25*2**30:raise RuntimeError('25 GiB reserve')
   tr.Set((x,y,0.));rot.Set((0.,0.,yaw));mount.Set((110.,0.,-yaw))
   if first:
+   if i:
+    prior=f'{1802678400+poses[i-1][-1]:.9f}.png'
+    prev=np.asarray(Image.open(dest/'rgb'/prior))
+    print('RESUME',i,flush=True)
    for _ in range(6):rep.orchestrator.step(rt_subframes=4,delta_time=0,pause_timeline=True)
    first=False
   rep.orchestrator.step(rt_subframes=1,delta_time=0,pause_timeline=True)
   rgb,depth,ids=[a.get_data() for a in ann]
   rgb=rgb[:,:,:3]
+  for retry in range(3):
+   if prev is None or not np.array_equal(prev,rgb):break
+   print('REACQUIRE',i,retry,flush=True)
+   rep.orchestrator.step(rt_subframes=4,delta_time=0,pause_timeline=True)
+   rgb,depth,ids=[a.get_data() for a in ann]
+   rgb=rgb[:,:,:3]
   if prev is not None and np.array_equal(prev,rgb):raise RuntimeError(f'stale frame {i}')
   prev=rgb.copy()
   if lut is None:
