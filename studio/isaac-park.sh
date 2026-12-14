@@ -7,6 +7,6 @@ case "$p" in dubai|tracker|europe|agrisolar) ;; *) exit 2;; esac
 args=()
 if [[ ${2:-} == --check ]]; then args+=(--check)
 elif [[ -z ${DISPLAY:-} ]]; then echo 'Launch from the ZBOX graphical desktop.';exit 2;fi
-root=${SOLAR_PARK_ROOT:-data/v88/parks}/$p-100-mature
+root=${SOLAR_PARK_ROOT:-data/v88/verified}/$p-100-mature
 sha256sum -c "$root/ready.sha256"
 exec bash v88/gpu.sh "gui-$p-$(date +%s)-$$" "$root" "${args[@]}"

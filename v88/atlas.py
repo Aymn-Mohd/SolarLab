@@ -18,12 +18,13 @@ def bake(layout,out,n=3072):
  rng=np.random.default_rng(seed)
  phase=rng.uniform(0,6.28,8);offset=rng.uniform(0,1024,(3,2,2))
  images=[np.empty((n,n,c),np.uint8) for c in [3,3,1]]
+ route=cv2.approxPolyDP(np.array(layout['route'],'f')[:,:2].copy(),.01,False).reshape(-1,2)
  for i in range(0,n,128):
   if Path('runs/usage-hold/PAUSED').exists():raise SystemExit(75)
   y,x=np.mgrid[i:i+128,:n].astype('f');x=west+(x+.5)*(east-west)/n;y=north-(y+.5)*(north-south)/n
   noise=sum(np.sin(x*a+y*b+f) for a,b,f in zip([.9,-1.5,4,11,21],[.35,1,2,-7,12],phase))*.2
   lane=np.full(x.shape,100.,'f');near=lane.copy()
-  for p,q in zip(layout['route'],layout['route'][1:]):
+  for p,q in zip(route,route[1:]):
    a,b=p[:2];dx,dy=q[0]-a,q[1]-b
    t=np.clip(((x-a)*dx+(y-b)*dy)/max(1e-9,dx*dx+dy*dy),0,1)
    lane=np.minimum(lane,np.hypot(x-a-t*dx,y-b-t*dy))

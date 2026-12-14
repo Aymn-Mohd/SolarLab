@@ -5,10 +5,10 @@ from .site import Site
 from v8.sensors import Sensors
 from v8.poses import Rig,T0,tum,rot,Rot
 site=Site(sys.argv[1]);dst=Path(sys.argv[2]);dst.mkdir(exist_ok=False)
-site.catalogue=[p for p in site.catalogue if p['kind']!='road']
+site.catalogue=[p for p in site.catalogue if p['kind'] not in ('road','lane')]
 for p in site.catalogue:
  p.setdefault('yaw_deg',0);p.setdefault('tilt_deg',0)
- if p['kind']=='crop' and p['species']=='wheat':p['rgb8']=[198,164,64]
+ if p['kind']=='crop' and p.get('crop',p['species'])=='wheat':p['rgb8']=[198,164,64]
 s=Sensors(site,site.seed);rig=Rig(160,120)
 weather=site.weather['dusty'];rows=sorted(weather['rows'],key=int)
 plant=dict(sun=site.weather['sun'],sr={int(k):weather['rows'][k]['sr'] for k in rows},temp=48.,canopy_temp=27.,transmission={k:p['tr'] for k,p in weather['panels'].items()})

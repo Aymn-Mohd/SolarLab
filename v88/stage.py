@@ -82,7 +82,7 @@ def make(site,out,state='dusty'):
  for i,p in enumerate(site.catalogue):
   k=p['kind']
   if k=='crop':crops.append(p);continue
-  if k=='road':continue
+  if k in ('road','lane'):continue
   path='/World/Part%d'%i;w,l,t=p['size'];tilt=p.get('tilt_deg',0);yaw=p.get('yaw_deg',0)
   parent=U.Xform.Define(s,path);parent.AddTranslateOp().Set(tuple(p['center']));parent.AddRotateXYZOp().Set((tilt,0,yaw))
   parent.GetPrim().SetCustomDataByKey('catalogueID',p['id'])
@@ -103,10 +103,10 @@ def make(site,out,state='dusty'):
   glass(key,path,w,l,t);panel_i+=1
   for j,f in enumerate(p.get('supports',[])):
    length=f['length']
-   block('/World/Post%d_%d'%(i,j),[*f['xy'],f['ground_z']+length/2],(.075,.075,length),metal)
+   block('/World/Post%d_%d'%(i,j),[*f['xy'],f['ground_z']+length/2],(f.get('section_m',.075),f.get('section_m',.075),length),metal)
  if crops:
   pi=U.PointInstancer.Define(s,'/World/Crops')
-  species=sorted(set(p['species'] for p in crops));targets=[]
+  species=sorted(set(p.get('crop',p['species']) for p in crops));targets=[]
   for j,name in enumerate(species):
    path='/World/Crops/Type%d'%j;targets.append(Sdf.Path(path));U.Xform.Define(s,path)
    cereal='wheat' in name;vine='vine' in name
@@ -117,7 +117,7 @@ def make(site,out,state='dusty'):
     ang=m*2.4;z=.2 if cereal else .08*math.sin(m)
     block(path+'/leaf%d'%m,(.23*math.cos(ang),.23*math.sin(ang),z),(.15,.15,.65) if cereal else (.54,.34,.58),col,(0,8 if cereal else 37,math.degrees(ang)),True)
   pi.CreatePrototypesRel().SetTargets(targets)
-  pi.CreateProtoIndicesAttr([species.index(p['species']) for p in crops])
+  pi.CreateProtoIndicesAttr([species.index(p.get('crop',p['species'])) for p in crops])
   pi.CreatePositionsAttr([tuple(p['center']) for p in crops]);pi.CreateScalesAttr([tuple(p['size']) for p in crops])
   pi.CreateOrientationsAttr([Gf.Quath(math.cos(math.radians(p.get('yaw_deg',0)/2)),0,0,math.sin(math.radians(p.get('yaw_deg',0)/2))) for p in crops])
  s.GetRootLayer().Save()

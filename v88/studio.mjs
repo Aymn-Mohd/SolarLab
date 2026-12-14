@@ -49,10 +49,10 @@ function setup(){
  }
  for(const p of site.catalogue){
   const [x,y,z]=p.center,[w,h,t]=p.size
-  if(p.kind==='road')continue
+  if(['road','lane'].includes(p.kind))continue
   if(p.kind==='crop'){
-   const wheat=p.species==='wheat',gold=layout.stage==='harvested'||wheat&&layout.stage==='mature'
-   for(let j=0;j<6;j++)add(leaves,[x+.21*w*Math.cos(j*2.4),y+.21*h*Math.sin(j*2.4),z],[w*.46,h*.42,t],gold?0xcda949:p.species==='vine'?0x38612e:0x73a342,j*137,wheat?3:19)
+   const wheat=(p.crop||p.species)==='wheat',gold=layout.stage==='harvested'||wheat&&layout.stage==='mature'
+   for(let j=0;j<6;j++)add(leaves,[x+.21*w*Math.cos(j*2.4),y+.21*h*Math.sin(j*2.4),z],[w*.46,h*.42,t],gold?0xcda949:(p.crop||p.species)==='vine'?0x38612e:0x73a342,j*137,wheat?3:19)
    continue
   }
   if(p.kind==='panel'){

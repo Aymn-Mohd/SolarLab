@@ -18,7 +18,7 @@ for(const root of process.argv.slice(2)){
   d.update({aod:.5});assert(d.read().watts<cloud.watts)
   if(i===12){
    d.update({aod:0,cloud:0})
-   for(let j=0;j<3600;j++){
+   for(let j=0;j<10800;j++){
     if(j%100===0&&fs.existsSync('runs/usage-hold/PAUSED'))process.exit(75)
     d.step();if(j>600&&!d.state.air.length)break
    }
