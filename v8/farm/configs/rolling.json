@@ -1,0 +1,2 @@
+{"seed": 100, "rows": 5, "columns": 12, "pitch": 6.0, "terrain": "rolling",
+ "terrain_params": {"grade": 1.0, "cross": 0.5, "rough": 0.01, "rut": 0.02}}
