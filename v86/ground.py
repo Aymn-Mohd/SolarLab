@@ -2,12 +2,12 @@
 from pathlib import Path
 import numpy as np
 from pxr import UsdGeom as U,UsdShade as S,Usd,Gf,Sdf
-def bind(stage,seed=100,preset='desert',path='/World/Ground'):
+def bind(stage,seed=100,preset='desert',path='/World/Ground',*,atlas=None,bounds=None):
  obj=U.Mesh.Get(stage,path);points=obj.GetPointsAttr().Get()
  # World transform includes the translation of each tile, even on sloping ground.
  A=np.asarray(obj.ComputeLocalToWorldTransform(Usd.TimeCode.Default()))
  xy=np.array(points)@A[:3,:2]+A[3,:2]
- uv=(xy+[14.,12.])/44
+ uv=(xy+[14.,12.])/44 if bounds is None else (xy-bounds[:2])/(np.asarray(bounds[2:])-bounds[:2])
  U.PrimvarsAPI(obj).CreatePrimvar('st',Sdf.ValueTypeNames.TexCoord2fArray,U.Tokens.vertex).Set(uv.astype('f').tolist())
  base='/World/GroundPBR';T=Sdf.ValueTypeNames
  mat=S.Material.Define(stage,base)
@@ -17,7 +17,7 @@ def bind(stage,seed=100,preset='desert',path='/World/Ground'):
  reader=shader('coords','UsdPrimvarReader_float2')
  reader.CreateInput('varname',T.Token).Set('st')
  for name,key,t in [('color','diffuseColor',T.Color3f),('normal','normal',T.Normal3f),('rough','roughness',T.Float)]:
-  file=Path(f'data/v86/{preset}-{seed}/{name}.jpg').resolve();assert file.is_file()
+  file=((Path(atlas) if atlas else Path(f'data/v86/{preset}-{seed}'))/(name+'.jpg')).resolve();assert file.is_file()
   img=shader(name,'UsdUVTexture')
   img.CreateInput('file',T.Asset).Set(Sdf.AssetPath(str(file)))
   img.CreateInput('sourceColorSpace',T.Token).Set('sRGB' if name=='color' else 'raw')
