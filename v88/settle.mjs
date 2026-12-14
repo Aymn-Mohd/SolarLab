@@ -1,9 +1,11 @@
+import path from 'node:path'
 import fs from 'node:fs'
 import {createHash} from 'node:crypto'
 import assert from 'node:assert/strict'
 import {experiment} from './weather.mjs'
 const [file,out,options]=process.argv.slice(2)
 const ref=JSON.parse(fs.readFileSync('data/v8dust/site.json'))
+const sky=JSON.parse(fs.readFileSync(path.join(path.dirname(file),'sky.json')));ref.sun=sky[12];ref.reference_am=ref.sun.am
 const input=fs.readFileSync(file),layout=JSON.parse(input)
 layout.hash=createHash('sha256').update(input).digest('hex')
 const sim=experiment(layout,ref,JSON.parse(options||'{}'))
