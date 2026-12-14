@@ -17,3 +17,7 @@ Cross-check cross1 covers seeds 100 and 101 on flat and rolling ground. Across t
 ## Storage inventory
 
 On 15 December, du -sh reported v1 73G, v7 55G, v3 17G, v6 14G, v5 9.8G, v85 4.1G, v8 1.1G, v8dust 557M, v86 1.9G. These are directory sizes, not safe-to-delete estimates. Review dual loose/MCAP exports, turn mask arrays and repeated texture PNGs for future formats. No cleanup or in-place conversions.
+
+## Additional interface checks
+
+The full API retained every thermal channel, RGB, depth, mask, label, scan and point array on 480 poses across seeds 100 and 101. The interleaved read times were 13.181 s before and 9.518 s after, excluding setup. See runs/v3/v87-full.log. Both seeds also produced byte-identical serialized dust states after changes to wind, cloud, solar elevation, optical depth, partial wash and full wash. Mutating a returned cloud field did not change its cached source. See runs/v3/v87-state.log.
