@@ -2,8 +2,8 @@
 from .site import Site
 from v86.ground import bind
 from pathlib import Path
-from pxr import Usd,UsdGeom as U,UsdLux as L,Gf,Sdf
-import numpy as np,sys,json,math
+from pxr import UsdShade as S,Usd,UsdGeom as U,UsdLux as L,Gf,Sdf
+import numpy as np,sys,json,math,cv2
 from scipy.spatial.transform import Rotation
 def make(site,out,state='dusty'):
  if out.exists():raise FileExistsError(out)
@@ -19,6 +19,24 @@ def make(site,out,state='dusty'):
  g.CreateFaceVertexIndicesAttr(np.stack((a,a+1,a+w+1,a+w),1).ravel().tolist())
  g.CreateFaceVertexCountsAttr([4]*len(a));g.CreateSubdivisionSchemeAttr('none')
  bind(s,site.seed,site.preset,atlas=tex,bounds=bounds)
+ # Extend the visual horizon without altering any near-field sensor geometry.
+ rgb=cv2.imread(str(tex/'color.jpg'))[:,:,::-1].astype(float)/255
+ sides=[(x[0],y[0],rgb[-1]),(x[:,-1],y[:,-1],rgb[::-1,-1]),(x[-1,::-1],y[-1,::-1],rgb[0,::-1]),(x[::-1,0],y[::-1,0],rgb[:,0])]
+ for side,(xx,yy,edge) in enumerate(sides):
+  ring=U.Mesh.Define(s,'/World/Horizon%d'%side)
+  scales=np.r_[np.linspace(1.,1.9,46),2.2,2.6,3.4,5.,9.][:,None]
+  X=(x0+x1)/2+(xx-(x0+x1)/2)*scales
+  Y=(y0+y1)/2+(yy-(y0+y1)/2)*scales
+  pts=np.stack((X,Y,site.height(X,Y)),-1)
+  ring.CreatePointsAttr(pts.reshape(-1,3).astype('f').tolist())
+  count=len(xx);idx=np.arange(X.size).reshape(X.shape)[:-1,:-1].ravel()
+  ring.CreateFaceVertexIndicesAttr(np.stack([idx,idx+count,idx+1+count,idx+1],1).ravel().tolist())
+  ring.CreateFaceVertexCountsAttr([4]*len(idx));ring.CreateSubdivisionSchemeAttr('none')
+  edge=edge[np.linspace(0,len(edge)-1,count).astype(int)]**2.2
+  tint=np.exp(-(scales-1)*60)[...,None]
+  colors=tint*edge[None]+(1-tint)*edge.mean(0)
+  colors*=1+(.07*np.sin(X*.47+Y*.63)+.045*np.sin(X*3.15-Y*4.4)+.06*np.sin(X*11+Y*2.22))[...,None]
+  ring.CreateDisplayColorPrimvar('vertex').Set(colors.reshape(-1,3).astype('f').tolist())
  sun=site.weather['sun'];lighting=site.weather[state]
  light=L.DistantLight.Define(s,'/World/Sun')
  light.CreateIntensityAttr(2200*lighting['direct']/max(sun['dni'],1))
@@ -36,7 +54,31 @@ def make(site,out,state='dusty'):
   obj.AddScaleOp().Set(tuple(map(float,size)));obj.CreateDisplayColorAttr([tuple(map(float,col))])
  metal=(.44,.47,.48)
  colors=dict(irrigation=(.035,.05,.045),gate=(.1,.26,.2),inverter=(.9,.83,.66),cabinet=(.77,.8,.78),combiner=(.91,.86,.74),landmark=(.99,.36,.06))
- crops=[]
+ mats={}
+ def glass(texture,path,w,l,t):
+  if texture not in mats:
+   image=site.root/'glass'/(texture+'.png')
+   raw=np.fromfile(image.with_suffix('.rgba'),dtype='u1').reshape(512,256,4)
+   if not image.exists():assert cv2.imwrite(str(image),cv2.cvtColor(raw,cv2.COLOR_RGBA2BGRA))
+   T=Sdf.ValueTypeNames
+   base='/World/Coating_'+texture
+   mat=S.Material.Define(s,base)
+   def shader(name,typ):
+    a=S.Shader.Define(s,base+'/'+name);a.CreateIdAttr(typ);return a
+   uv=shader('uv','UsdPrimvarReader_float2');uv.CreateInput('varname',T.Token).Set('st')
+   tex=shader('map','UsdUVTexture');tex.CreateInput('file',T.Asset).Set(Sdf.AssetPath(str(image.resolve())))
+   tex.CreateInput('st',T.Float2).ConnectToSource(uv.ConnectableAPI(),'result')
+   surf=shader('surface','UsdPreviewSurface')
+   surf.CreateInput('diffuseColor',T.Color3f).ConnectToSource(tex.ConnectableAPI(),'rgb')
+   surf.CreateInput('roughness',T.Float).Set(.48)
+   mat.CreateSurfaceOutput().ConnectToSource(surf.ConnectableAPI(),'surface')
+   mats[texture]=mat
+  obj=U.Mesh.Define(s,path+'/glass')
+  obj.CreatePointsAttr([(u*w,v*l,t/2+.0005) for u,v in ((-.5,-.5),(.5,-.5),(.5,.5),(-.5,.5))])
+  obj.CreateFaceVertexCountsAttr([4]);obj.CreateFaceVertexIndicesAttr([0,1,2,3]);obj.CreateSubdivisionSchemeAttr('none')
+  U.PrimvarsAPI(obj).CreatePrimvar('st',Sdf.ValueTypeNames.TexCoord2fArray,'vertex').Set([(0,0),(1,0),(1,1),(0,1)])
+  S.MaterialBindingAPI.Apply(obj.GetPrim()).Bind(mats[texture])
+ panel_i=0;crops=[]
  for i,p in enumerate(site.catalogue):
   k=p['kind']
   if k=='crop':crops.append(p);continue
@@ -57,13 +99,8 @@ def make(site,out,state='dusty'):
     for j in range(5):block(path+'/vent%d'%j,(0,-l/2-.005,.1*t+.05*t*j),(.58*w,.01,.018*t),(.09,.11,.12))
    continue
   block(path+'/rim',(0,0,0),(w,l,t),metal)
-  tr=lighting['panels'][p['id']]['tr'];blue=np.array([.018,.052,.103])+np.array([.62,.41,.17])*(1-tr)
-  block(path+'/glass',(0,0,t/2),(w-.032,l-.032,.004),blue)
-  for axis,n in enumerate((6,12)):
-   for j in range(1,n):
-    pos=[0,0,t/2+.0024];pos[axis]=(j/n-.5)*p['size'][axis]
-    size=[w-.032,l-.032,.0006];size[axis]=.004
-    block(path+'/grid%d_%d'%(axis,j),pos,size,(.29,.36,.42))
+  key=str(panel_i) if state=='dusty' and p['id'] in site.weather['maps'] else 'clean'
+  glass(key,path,w,l,t);panel_i+=1
   for j,f in enumerate(p.get('supports',[])):
    length=f['length']
    block('/World/Post%d_%d'%(i,j),[*f['xy'],f['ground_z']+length/2],(.075,.075,length),metal)
