@@ -456,7 +456,7 @@ class Farm:
         if not any(d for _, d in layers):
             return []
         x0, y0, x1, y1 = getattr(self, '_fence_box', self._extent)
-        fps = [footprint(e) for e in cat if e['kind'] != 'fence']
+        fps = [footprint(e) for e in cat]
         cell = 10.0
         grid = {}
         for k, fp in enumerate(fps):
