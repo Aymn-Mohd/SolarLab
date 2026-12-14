@@ -273,6 +273,30 @@ class Plant:
     def __post_init__(self):
         self.sm = el.StringModel(self.module, self.modules_per_string)
         self.kwp = self.modules_per_string * (1 + self.clean_strings) * self.module.pmp_stc / 1000
+        self._hour = {}
+
+    def _invariants(self, h: Hour, shape, beam_factor, tb_ref):
+        """Case-independent part of one hour: clean-cell irradiance, cell temperature, p0..p2 and the clean
+        reference string operating point. Memoised on the full hour state (the cases of one hour share it)."""
+        key = (h.t, h.beam, h.diffuse, h.temp_air, h.wind, h.sun_az, h.sun_el, h.aoi, beam_factor, shape,
+               tb_ref.shape, tb_ref.tobytes())
+        hit = self._hour.get(key)
+        if hit is not None:
+            return hit
+        sm = self.sm
+        ones = np.ones(shape)
+        s0 = cell_irradiance(h, ones, ones, iam=False, beam_factor=beam_factor)
+        s1 = cell_irradiance(h, ones, ones, iam=True, beam_factor=beam_factor)
+        tc = cell_temp(h, float(s1.mean()))
+        p0 = sm.module_mpp_sum(s0, 25.0)
+        p1 = sm.module_mpp_sum(s1, 25.0)
+        p2 = sm.module_mpp_sum(s1, tc)
+        ref = sm.string(cell_irradiance(h, tb_ref, np.ones_like(tb_ref), iam=True, beam_factor=beam_factor), tc)
+        rop = el.operate(sm.I, ref.v, self.inverter)['op']
+        if len(self._hour) >= 1024:
+            self._hour.clear()
+        out = self._hour[key] = (tc, p0, p1, p2, rop)
+        return out
 
     def evaluate(self, h: Hour, tb, tau, beam_factor=1.0, tb_clean=None, mode='detailed', sr=None,
                  order_check=False):
@@ -293,14 +317,9 @@ class Plant:
         else:
             raise ValueError(mode)
         tb_ref = ones if tb_clean is None else tb_clean
-        s0 = cell_irradiance(h, ones, ones, iam=False, beam_factor=beam_factor)
-        s1 = cell_irradiance(h, ones, ones, iam=True, beam_factor=beam_factor)
-        tc = cell_temp(h, float(s1.mean()))
+        tc, p0, p1, p2, rop = self._invariants(h, ones.shape, beam_factor, tb_ref)
         s3 = cell_irradiance(h, tb, ones, iam=True, beam_factor=beam_factor)
         s4 = cell_irradiance(h, tb, tau, iam=True, beam_factor=beam_factor)
-        p0 = sm.module_mpp_sum(s0, 25.0)
-        p1 = sm.module_mpp_sum(s1, 25.0)
-        p2 = sm.module_mpp_sum(s1, tc)
         p3 = sm.module_mpp_sum(s3, tc)
         p4 = sm.module_mpp_sum(s4, tc)
         cur = sm.string(s4, tc)
@@ -310,9 +329,8 @@ class Plant:
         if mode == 'legacy_sr':
             p4 = p3 * sr
             p5, p6 = g['p'] * sr, op['p'] * sr
-        # clean reference strings on MPPT 2 (row shading and temperature as the control, no casters, no dust)
-        ref = sm.string(cell_irradiance(h, tb_ref, ones, iam=True, beam_factor=beam_factor), tc)
-        rop = el.operate(sm.I, ref.v, self.inverter)['op']
+        # clean reference strings on MPPT 2 (row shading and temperature as the control, no casters, no dust):
+        # rop comes from _invariants
         pin = [max(p6, 0.0), max(rop['p'], 0.0) * self.clean_strings]
         vin = [op['v'], rop['v']]
         ac, ac_un = self.inverter.ac(vin, pin)
@@ -398,12 +416,19 @@ def run_paired(df, meta, seed=100, day=None, horizon=7, plant: Plant | None = No
         lo, hi = (x, hi) if dcx < target else (lo, x)
     blind_x = (lo + hi) / 2
 
+    rows_only = {}
+
+    def row_beam(h):  # row-only beam transmission, computed once per hour (read-only downstream)
+        if h.t not in rows_only:
+            rows_only[h.t] = shade.beam(h, casters=False)
+        return rows_only[h.t]
+
     def tb_for(case, h):
         if case == 'structural_shadow':
             return shade.beam(h, casters=True)
         if case == 'moving_rover':
             return shade.beam(h, casters=False, rover=True)
-        base = shade.beam(h, casters=False)
+        base = row_beam(h)
         if case == 'blind_shadow':
             return np.where(half, blind_x * base, base)
         return base
@@ -418,8 +443,7 @@ def run_paired(df, meta, seed=100, day=None, horizon=7, plant: Plant | None = No
             return dict(ZERO)
         tau = taus['clean'] if (washed and case in DUST_CASES) else taus[case]
         bf = bf_for(case, h) if h.t < day + pd.Timedelta(days=1) else 1.0  # cloud only on day 0
-        return plant.evaluate(h, tb_for(case, h), tau, bf, tb_clean=shade.beam(h, casters=False),
-                              order_check=(h is ref))
+        return plant.evaluate(h, tb_for(case, h), tau, bf, tb_clean=row_beam(h), order_check=(h is ref))
 
     cases = {}
     for case, info in CASES.items():
@@ -585,6 +609,7 @@ def run_annual(df, meta, seed=100, plant: Plant | None = None, wash_every_days=N
                 rec[c].append(dict(ZERO))
             continue
         base = shade.beam(h, casters=False)
+        cast = shade.beam(h, casters=True) if {'shadow', 'shadow_uniform'} & set(cases) else None
         for c in cases:
             if c == 'legacy_sr':
                 r = plant.evaluate(h, base, ones, mode='legacy_sr', sr=1 - s, tb_clean=base)
@@ -593,9 +618,9 @@ def run_annual(df, meta, seed=100, plant: Plant | None = None, wash_every_days=N
             elif c == 'edge':
                 r = plant.evaluate(h, base, edge_from_soiling(s, shape, M), tb_clean=base)
             elif c == 'shadow':
-                r = plant.evaluate(h, shade.beam(h, casters=True), ones, tb_clean=base)
+                r = plant.evaluate(h, cast, ones, tb_clean=base)
             elif c == 'shadow_uniform':
-                r = plant.evaluate(h, shade.beam(h, casters=True), np.full_like(ones, 1 - s), tb_clean=base,
+                r = plant.evaluate(h, cast, np.full_like(ones, 1 - s), tb_clean=base,
                                    order_check=True)
             else:
                 raise ValueError(c)
