@@ -155,6 +155,7 @@ class Hour:
     sun_az: float
     sun_el: float
     aoi: float
+    iam: float | None = None  # pvlib.iam.physical(aoi), filled once per hour by hours_for
 
 
 def hours_for(df: pd.DataFrame, meta: dict):
@@ -163,12 +164,13 @@ def hours_for(df: pd.DataFrame, meta: dict):
     sample = pd.DatetimeIndex(df['sample_utc'])
     sp = loc.get_solarposition(sample)
     aoi = pvlib.irradiance.aoi(meta['tilt_deg'], meta['azimuth_deg'], sp['apparent_zenith'], sp['azimuth']).values
-    out = []
-    for k, t in enumerate(df.index):
-        out.append(Hour(t, float(df.beam_poa.iloc[k]), float(df.sky_poa.iloc[k] + df.ground_poa.iloc[k]),
-                        float(df.temp_air.iloc[k]), float(df.wind_speed.iloc[k]), float(sp['azimuth'].iloc[k]),
-                        float(sp['apparent_elevation'].iloc[k]), float(aoi[k])))
-    return out
+    # Column-wise extraction (same element values and dtypes as the former per-row .iloc loop). The IAM is
+    # evaluated per hour with the scalar call: pvlib's array path is not bit-identical to it for every angle.
+    cols = zip(df.index, df.beam_poa.to_numpy(), (df.sky_poa + df.ground_poa).to_numpy(), df.temp_air.to_numpy(),
+               df.wind_speed.to_numpy(), sp['azimuth'].to_numpy(), sp['apparent_elevation'].to_numpy(), aoi)
+    return [Hour(t, float(b), float(d), float(ta), float(w), float(az), float(el_), float(a),
+                 float(pvlib.iam.physical(float(a))))
+            for t, b, d, ta, w, az, el_, a in cols]
 
 
 class Shade:
@@ -212,7 +214,7 @@ def cell_irradiance(h: Hour, tb, tau, iam=True, beam_factor=1.0):
     Dust transmission ``tau`` multiplies every component (optical soiling); geometric shade only removes beam
     (diffuse obstruction by casters is not modelled). ``beam_factor`` is the synthetic passing-cloud perturbation.
     """
-    m = float(pvlib.iam.physical(h.aoi)) if iam else 1.0
+    m = (h.iam if h.iam is not None else float(pvlib.iam.physical(h.aoi))) if iam else 1.0
     if not np.isfinite(m):
         m = 0.0
     return (h.beam * beam_factor * m * tb + h.diffuse) * tau
@@ -274,6 +276,22 @@ class Plant:
         self.sm = el.StringModel(self.module, self.modules_per_string)
         self.kwp = self.modules_per_string * (1 + self.clean_strings) * self.module.pmp_stc / 1000
         self._hour = {}
+        self._tc = {}
+
+    def prepare(self, hrs):
+        """Vectorised SAPM cell temperature for the clean module map of every daylight hour at beam factor 1
+        (the per-hour scalar call gives the same values; other beam factors fall back to it)."""
+        self._tc = {}
+        ones = np.ones((self.modules_per_string,) + self.module.shape)
+        day = [h for h in hrs if h.beam + h.diffuse > 0]
+        if not day:
+            return
+        e = np.array([float(cell_irradiance(h, ones, ones, iam=True, beam_factor=1.0).mean()) for h in day])
+        p = pvlib.temperature.TEMPERATURE_MODEL_PARAMETERS['sapm']['open_rack_glass_polymer']
+        tc = np.asarray(pvlib.temperature.sapm_cell(e, np.array([h.temp_air for h in day]),
+                                                    np.array([h.wind for h in day]), **p), float)
+        for h, x, t in zip(day, e, tc.tolist()):
+            self._tc[(h.t, h.beam, h.diffuse, h.temp_air, h.wind, h.aoi, h.iam, ones.shape)] = (x, t)
 
     def _invariants(self, h: Hour, shape, beam_factor, tb_ref):
         """Case-independent part of one hour: clean-cell irradiance, cell temperature, p0..p2 and the clean
@@ -287,7 +305,9 @@ class Plant:
         ones = np.ones(shape)
         s0 = cell_irradiance(h, ones, ones, iam=False, beam_factor=beam_factor)
         s1 = cell_irradiance(h, ones, ones, iam=True, beam_factor=beam_factor)
-        tc = cell_temp(h, float(s1.mean()))
+        e = float(s1.mean())
+        pre = self._tc.get((h.t, h.beam, h.diffuse, h.temp_air, h.wind, h.aoi, h.iam, shape))
+        tc = pre[1] if pre is not None and pre[0] == e else cell_temp(h, e)
         p0 = sm.module_mpp_sum(s0, 25.0)
         p1 = sm.module_mpp_sum(s1, 25.0)
         p2 = sm.module_mpp_sum(s1, tc)
@@ -398,6 +418,7 @@ def run_paired(df, meta, seed=100, day=None, horizon=7, plant: Plant | None = No
     day = pd.Timestamp(day, tz='UTC') if day is not None else pick_days(df, horizon=horizon)
     sel = df[(df.index >= day) & (df.index < day + pd.Timedelta(days=horizon + 1))]
     hrs = hours_for(sel, meta)
+    plant.prepare(hrs)
     day0 = [h for h in hrs if h.t < day + pd.Timedelta(days=1)]
     ref = max(day0, key=lambda h: h.beam + h.diffuse)  # reference hour: peak POA on day 0
     rng_cloud = rng_for(seed, 31)
@@ -598,6 +619,7 @@ def run_annual(df, meta, seed=100, plant: Plant | None = None, wash_every_days=N
         washes = days + pd.Timedelta(hours=20)  # 00:00 local wash
     soil = _kimber(rain, washes, kimber)
     hrs = hours_for(df, meta)
+    plant.prepare(hrs)
     shape, M = module.shape, plant.modules_per_string
     ones = np.ones((M,) + shape)
     cases = cases or ['legacy_sr', 'uniform', 'edge', 'shadow', 'shadow_uniform']
