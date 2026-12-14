@@ -6,6 +6,7 @@ maps, case labels) is used only for scoring; policies see only their own synthet
 from __future__ import annotations
 
 import datetime as dt
+import functools
 import hashlib
 import json
 import math
@@ -64,14 +65,36 @@ def cell_points(panel, rows, cols):
     return np.asarray(panel['center']) + loc @ R.T
 
 
+@functools.lru_cache(maxsize=4096)
+def _rot_ro(yaw_deg, tilt_deg):
+    R = rot(yaw_deg, tilt_deg)
+    R.setflags(write=False)
+    return R
+
+
 def beam_blocked(points, boxes, sun, skip=()):
-    """Slab test: True where the ray from a point toward the sun hits any oriented box."""
+    """Slab test: True where the ray from a point toward the sun hits any oriented box.
+
+    Boxes whose bounding sphere stays outside the tube swept toward the sun by the bounding sphere of all points
+    (or lies wholly behind it) are skipped as a whole; every other box gets the unchanged slab test on all points.
+    """
     pts = points.reshape(-1, 3)
     hit = np.zeros(len(pts), bool)
+    if not len(pts):
+        return hit.reshape(points.shape[:-1])
+    lo, hi = pts.min(0), pts.max(0)
+    pc, pr = (lo + hi) / 2, float(np.linalg.norm(hi - lo)) / 2
+    su = sun / float(np.linalg.norm(sun))
     for b in boxes:
         if b.get('id') in skip:
             continue
-        R = rot(b.get('yaw_deg', 0), b.get('tilt_deg', 0))
+        c = np.asarray(b['center'], float)
+        v = c - pc
+        t0 = float(v @ su)
+        rr = (pr + float(np.linalg.norm(b['size'])) / 2) * 1.001 + 1e-6  # conservative margin
+        if t0 < -rr or float(v @ v) - t0 * t0 > rr * rr:
+            continue  # no ray from any point can reach this box
+        R = _rot_ro(b.get('yaw_deg', 0), b.get('tilt_deg', 0))
         q = (pts - np.asarray(b['center'])) @ R
         d = sun @ R
         d = np.where(np.abs(d) < 1e-12, 1e-12, d)
