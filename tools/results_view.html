@@ -1,0 +1,135 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SolarLab • Recorded results</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#09141c;color:#e5f1f2;font:15px/1.5 system-ui,sans-serif;--line:#2a404c;--mint:#61e0bd;--gold:#ffb764;--muted:#9eb5c4;color-scheme:dark}
+main{width:min(1140px,94%);margin:32px auto}header,.row,.controls,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between}b{font-weight:650}header b{font-size:21px}header b span,.green{color:var(--mint)}.gold{color:var(--gold)}small,footer,p,.sub{color:var(--muted)}small{font-size:13px}nav{margin:22px 0 30px;border-bottom:1px solid var(--line);gap:4px}
+button,select{cursor:pointer;font:inherit;border:1px solid var(--line);background:#152934;color:#e6f2f8;border-radius:8px;padding:9px 14px;max-width:100%}nav button{border:0;background:none;border-radius:0;border-bottom:3px solid transparent;color:var(--muted)}nav button.active{border-color:var(--mint);color:var(--mint)}button:hover{background:#233e4a}button.active:not(nav button),button.primary{background:var(--mint);color:#092427;border-color:var(--mint)}
+h1{font-size:clamp(23px,3vw,32px);letter-spacing:-.045em;margin:0 0 4px}p{margin:5px 0 16px}.grid,.stats,.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}.stats{grid-template-columns:repeat(4,1fr);margin:18px 0}.box,.stat{background:#10222d;border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}.stat strong{font-size:clamp(17px,2.3vw,26px);font-weight:600;display:block;letter-spacing:-.03em;font-variant-numeric:tabular-nums}.box .row{justify-content:space-between;margin-bottom:12px}.box img{width:100%;display:block;border-radius:8px;object-fit:contain}.pair img{image-rendering:auto}.controls{padding:18px 0}.controls input{flex:1;min-width:90px;accent-color:var(--mint)}output{font-variant-numeric:tabular-nums;min-width:90px;text-align:right}
+canvas{width:100%;height:auto;display:block;border-radius:8px;background:#0a1923}footer{font-size:13px;border-top:1px solid var(--line);padding:14px 0}.sub{margin-top:10px;font-size:14px}table{width:100%;border-collapse:separate;border-spacing:4px;text-align:center;font-variant-numeric:tabular-nums}td,th{padding:8px 4px;font-size:14px;border-radius:5px}th{font-weight:500;color:var(--muted)}th:first-child{text-align:left}.yes{background:#174f49;color:#a0f5db}.no{background:#593925;color:#ffc485}.scale{height:10px;border-radius:6px;background:linear-gradient(90deg,#000004,#420a68,#932667,#dd513a,#fca50a,#fcffa4);margin-top:12px}.legend{display:flex;justify-content:space-between;color:var(--muted);font-size:13px}.bar{height:21px;border-radius:5px;display:flex;overflow:hidden;background:#29414f;margin:7px 0 17px}.bar i{display:block}#irpic{max-width:352px;margin:auto}.controls button{min-width:80px}#plot{touch-action:pan-y}
+@media(max-width:730px){main{margin:14px auto}.grid{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr;gap:8px}.stat,.box{padding:12px}nav{margin:12px 0 18px}nav button,button,select{padding:8px;font-size:14px}th,td{font-size:12px;padding:7px 2px}.controls{gap:6px}output{font-size:13px}.pair{gap:8px}}
+</style>
+<main><header><b><span>☀</span> SolarLab <small> / Results</small></b><small>Dubai · Synthetic development runs · Offline</small></header><nav id="nav"></nav><section id="content"></section><footer>SolarLab v0.5 · Seed 100 examples · Aggregate scores use dev layouts 100 and 101. Each tab is a separate recorded experiment. No field validation or test layouts.</footer></main>
+<script>
+const data=__RESULTS__;
+const $=id=>document.getElementById(id),mint='#61e0bd',gold='#ffb764',blue='#7abaff',gray='#9eb5c4';
+const names=['Visual odometry','Lidar SLAM','IR hotspots','Row matching','Navigation','PV energy'];
+let tab=0,timer,frame=0,limit=0,mode='rgb',view=2,level=3,scene=0,subset=2,renderFrame;
+const fix=(n,k=2)=>Number(n).toFixed(k),pct=(a,b)=>fix(a*100/b,1)+'%';
+const box=(title,id='plot')=>'<div class="box"><div class="row"><b>'+title+'</b></div><canvas width="800" height="560" id="'+id+'"></canvas></div>';
+const option=(items,i)=>items.map((s,j)=>'<option value="'+j+'" '+(i===j?'selected':'')+'>'+s+'</option>').join('');
+function stats(...items){$('stats').innerHTML=items.map(([k,v,c=''])=>'<div class="stat"><small>'+k+'</small><strong class="'+c+'">'+v+'</strong></div>').join('')}
+function page(title,intro,body,desc){$('content').innerHTML='<h1>'+title+'</h1><p>'+intro+'</p><div id="options" class="row"></div><div class="stats" id="stats"></div>'+body+'<div id="controls"></div><p>'+desc+'</p>'}
+function stop(){clearInterval(timer);timer=null;if($('play'))$('play').textContent='▶ Play'}
+function scrub(n,start,fn,ms=175,step=1){
+ stop();limit=n-1;renderFrame=fn;
+ $('controls').innerHTML='<div class="controls"><button id="play" class="primary">▶ Play</button><input aria-label="Recorded sample" type="range" min="0" max="'+limit+'" id="seek"><output id="where"></output></div>';
+ $('seek').oninput=e=>{stop();go(+e.target.value)};
+ $('play').onclick=()=>{if(timer)return stop();if(frame===limit)go(0);$('play').textContent='Ⅱ Pause';timer=setInterval(()=>{go(Math.min(frame+step,limit));if(frame===limit)stop()},ms)};
+ go(start)
+}
+function go(i){frame=i;$('seek').value=i;$('where').textContent=(i+1)+' / '+(limit+1);renderFrame(i)}
+function canvas(id='plot'){const c=$(id),g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);g.font='21px system-ui';g.lineJoin='round';g.lineCap='round';return g}
+function line(g,points,color,width=4,dash=[]){g.beginPath();points.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.strokeStyle=color;g.lineWidth=width;g.setLineDash(dash);g.stroke();g.setLineDash([])}
+function dot(g,p,color,r=9){g.beginPath();g.arc(...p,r,0,Math.PI*2);g.fillStyle=color;g.fill();g.lineWidth=3;g.strokeStyle='#09141c';g.stroke()}
+function text(g,s,x,y,c=gray){g.fillStyle=c;g.fillText(s,x,y)}
+function pathchart(gt,est,i,labels=['Ground truth','Estimate'],id='plot',j=i){
+ const g=canvas(id),all=gt.concat(est),xs=all.map(p=>p[0]),ys=all.map(p=>p[1]),lo=Math.min(...xs),hi=Math.max(...xs),a=Math.min(...ys),b=Math.max(...ys);
+ const scale=Math.min(630/(hi-lo||1),365/(b-a||1)),map=([x,y])=>[423+(x-(lo+hi)/2)*scale,270-(y-(a+b)/2)*scale];
+ for(let x=Math.ceil(lo-0.3);x<=hi+.3;x++){let u=map([x,0])[0];line(g,[[u,58],[u,480]],'#243b47',1);text(g,x,u-9,513)}
+ for(let y=Math.floor((b+a)/2-205/scale)+1;y<=(b+a)/2+205/scale;y++){let v=map([0,y])[1];line(g,[[70,v],[770,v]],'#243b47',1);text(g,y,32,v+7)}
+ text(g,'North (m)',24,34);text(g,'East (m)',666,548);
+ const q=gt.map(map),r=est.map(map);
+ line(g,q,mint+'55',5);line(g,r,gold+'66',5,[9,9]);line(g,q.slice(0,i+1),mint,7);line(g,r.slice(0,j+1),gold,5,[12,8]);
+ dot(g,q[i],mint,11);dot(g,r[j],gold,8);
+ text(g,'● '+labels[0],275,34,mint);text(g,'● '+labels[1],528,34,gold)
+}
+function odometry(laser){
+ const s=laser?data.lidar:data.vision;
+ page(laser?'The lidar tracker barely moved':'Where the camera lost the route',
+ laser?'KISS-ICP · Gazebo rays · 6 m pitch · 2 cm range noise · 40 scans':'Isaac RTX · Native RGB-D · Clean glass · 55° sun elevation · 40 poses',
+ '<div class="grid">'+(laser?box('Lidar scan · top view','cloud'):'<div class="box"><div class="row"><b>Rover camera</b><select aria-label="Camera stream" id="stream"><option value="rgb">RGB</option><option value="depth">Depth</option><option value="mask">Panel instances</option></select></div><img id="camera" alt="Recorded rover observation"><div class="sub" id="cameraNote"></div></div>')+box('Trajectory · rigid alignment')+'</div>',
+ laser?'The rover traveled 9.75 m. KISS-ICP estimated '+fix(s.displacement,3)+' m of net motion. Alignment centers the nearly stationary estimate on the route. The reference tracker failed, so a relative score near 1 does not indicate good tracking.':'The dashed path is median RGB-D optical flow, a development baseline. It underestimates the first straight segment. ORB-SLAM3 was not run. ATE is the whole-sequence root mean square position error after rigid alignment.');
+ if(!laser){$('stream').value=mode;$('stream').onchange=e=>{mode=e.target.value;go(frame)}}
+ scrub(40,laser?39:9,i=>{
+  pathchart(s.gt,s.est,i,['Ground truth',laser?'KISS-ICP':'RGB-D flow']);
+  stats(['Elapsed',fix(s.time[i])+' s'],['Position error',fix(s.err[i])+' m','gold'],['Sequence ATE',fix(s.ate,3)+' m'],['1 m relative error',fix(s.rpe,3)+' m/m']);
+  if(!laser){$('camera').src=s[mode][i];$('cameraNote').textContent={rgb:'Recorded RGB · 640 × 480 source',depth:'Near red → far blue · 0–13 m · black is invalid',mask:'Colors identify panels. Black marks other surfaces.'}[mode]}
+  else{
+   const g=canvas('cloud');for(let k=-5;k<=5;k++)line(g,[[400+70*k,60],[400+70*k,500]],'#243b47',1);
+   for(let k=-3;k<=3;k++)line(g,[[50,280+70*k],[750,280+70*k]],'#243b47',1);
+   for(const [x,y,z] of s.scan[i]){const u=400+x*35,v=280-y*35;if(u<45||u>755||v<55||v>505)continue;g.fillStyle=z<-.45?'#527189':z<0?mint:gold;g.fillRect(u-2,v-2,4,4)}
+   dot(g,[400,280],'#fff');text(g,'Forward →',425,285,'white');text(g,'2 m grid · robot frame',25,34);text(g,s.scan[i].length+' returns',598,34);text(g,'Low returns',40,542,blue);text(g,'Near sensor height',290,542,mint);text(g,'High returns',610,542,gold)
+  }
+ });
+}
+function thermal(){
+ const ir=data.ir,d=ir.views[view],k=d.items[level];
+ page('Can the camera see the hotspot?','Prescribed IR · 640 × 512 sensor · 192 × 192 center crop · Seed 100',
+ '<div class="grid"><div class="box"><div class="row"><b>Temperature above reference</b><b class="'+(k.hit||!k.delta?'green':'gold')+'">'+(k.hit?'Detected':k.delta?'Missed':'No alarm')+'</b></div><img id="irpic" alt="Thermal contrast crop" src="'+k.img+'"><div class="scale"></div><div class="legend"><span>−1 K</span><span>+3 K</span><span>≥7 K</span></div><div class="sub">Fixed display scale · Peak '+fix(k.peak)+' °C · Reference '+fix(k.base)+' °C</div></div><div class="box"><b>Detection counts by view</b><p>Two layouts × four irradiances per cell</p><table><thead><tr><th>ΔT (K)</th>'+[2,5,10,20,40].map(v=>'<th>'+v+'</th>').join('')+'</tr></thead><tbody>'+ir.hits.map((r,i)=>'<tr><th>'+['10 m','20 m','30 m','40 m','Rover'][i]+'</th>'+r.slice(1).map(n=>'<td class="'+(n?'yes':'no')+'">'+n+'/8</td>').join('')+'</tr>').join('')+'</tbody></table><p>The 2 K hotspot was missed in every 30 m and 40 m trial. No alarms in 40 negative controls.</p><button id="miss">See a missed 2 K spot</button></div></div>',
+ 'The detector flags a frame when its hottest pixel exceeds the central reference patch median by more than 1 K. This provisional threshold has not been validated on hardware. The colors show measured temperature differences, not model localization.');
+ $('options').innerHTML='<select id="height" aria-label="View">'+option(['UAV 10 m','UAV 20 m','UAV 30 m','UAV 40 m','Rover 0.6 m'],Math.floor(view/4))+'</select><select id="poa" aria-label="Irradiance">'+option([400,600,800,1000].map(n=>n+' W/m²'),view%4)+'</select>'+d.items.map((p,i)=>'<button data-level="'+i+'" class="'+(i===level?'active':'')+'">'+(p.delta?'+'+p.delta+' K':'Control')+'</button>').join('');
+ $('height').onchange=$('poa').onchange=()=>{view=4*Number($('height').value)+Number($('poa').value);thermal()};
+ document.querySelectorAll('[data-level]').forEach(b=>b.onclick=()=>{level=+b.dataset.level;thermal()});
+ $('miss').onclick=()=>{level=1;view=14;thermal()};
+ stats(['Injected ΔT',k.delta+' K'],['Measured contrast',fix(k.contrast,2)+' K',k.hit?'green':'gold'],['Detection threshold','> 1 K'],['All positive trials','184 / 200'])
+}
+function retrieval(){
+ const v=data.vpr,run=v.scenes[scene],pairs=run.pairs.filter(x=>x[5]===subset||subset===3);
+ page('Did the rover recognize the right row?','Thumbnail nearest neighbor · Synthetic camera · Query offset 0.25 m',
+ '<div class="grid"><div class="box"><div class="pair"><div><b>Query</b><img id="query" alt="Query frame"><div class="sub" id="qpos"></div></div><div><b>Top match</b><img id="match" alt="Matched gallery frame"><div class="sub" id="mpos"></div></div></div><p id="verdict"></p></div><div class="box"><b>Wrong-row rate across both layouts</b><p>1,400 queries per scene type · Chance 80%</p>'+v.summary.map((r,i)=>'<div class="row"><span>'+(i?'With landmarks':'Repetitive rows')+'</span><b class="gold">'+pct(r[2],1400)+' wrong row</b></div><div class="bar">'+r.map((n,j)=>'<i style="width:'+n/14+'%;background:'+[mint,blue,gold][j]+'"></i>').join('')+'</div>').join('')+'<small><span class="green">● Correct</span>　<span style="color:'+blue+'">● Same row, off by &gt;2 m</span>　<span class="gold">● Wrong row</span></small></div></div>',
+ 'A correct match must be in the same corridor and within 2 m. The added landmarks are simplified visual cues. These results describe the thumbnail baseline only.');
+ $('options').innerHTML='<select id="pitch" aria-label="Pitch">'+option([5,6,7,8,10].map(x=>x+' m pitch'),scene>>1)+'</select><select id="landmarks" aria-label="Scene">'+option(['Pure rows','With landmarks'],scene%2)+'</select><select id="subset" aria-label="Outcome">'+option(['Correct','Wrong position','Wrong row','All matches'],subset)+'</select>';
+ $('pitch').onchange=$('landmarks').onchange=$('subset').onchange=()=>{stop();scene=2*Number($('pitch').value)+Number($('landmarks').value);subset=+$('subset').value;retrieval()};
+ if(!pairs.length){$('stats').innerHTML='<b>No matches in this category.</b>';$('query').closest('.box').innerHTML='Choose another outcome or pitch.';return}
+ scrub(pairs.length,Math.min(5,pairs.length-1),i=>{
+ const [f,g,a,b,dist,kind]=pairs[i];$('query').src=run.imgs[f];$('match').src=run.imgs[g];
+ const label=x=>'Corridor '+x[0]+' · '+fix(x[1],1)+' m east';
+ $('qpos').textContent=label(a);$('mpos').textContent=label(b);
+ $('verdict').textContent=['Correct match','Right corridor, wrong position','Wrong corridor'][kind];$('verdict').className=kind?'gold':'green';
+ stats(['Separation',fix(dist)+' m'],['Selected category',pairs.length+' / 140'],['Overall wrong row','41.18%','gold'],['Recall at 2 m','55.46%'])},450)
+}
+function navigation(){
+ const n=data.nav,xy=a=>a.map(p=>p.slice(1)),gt=xy(n.gt),ekf=xy(n.ekf);
+ page('A headland turn under Nav2 control','Three goals · Two corridors · Lidar costmap · Kinematic feedback',
+ '<div class="grid">'+box('Route · world coordinates')+box('Localization error · centimeters','error')+'</div>',
+ 'The EKF uses wheel odometry, IMU and noisy satellite fixes. This separate closed-loop run issued '+n.commands+' velocity commands and recorded '+n.costmaps+' costmaps. The curves overlap at this scale. Energy uses assumed loads.');
+ const errors=n.ekf.map(([t,x,y])=>{const p=gt[Math.round(t*20)];return [t,100*Math.hypot(p[0]-x,p[1]-y)]});
+ scrub(gt.length,gt.length-1,i=>{
+ let t=n.gt[i][0],j=n.ekf.findLastIndex(p=>p[0]<=t);
+ pathchart(gt,ekf,i,['Ground truth','EKF'],'plot',Math.max(j,0));
+ const g=canvas('error'),max=Math.ceil(Math.max(...errors.map(p=>p[1]))),x=t=>65+680*t/n.seconds,y=e=>482-413*e/max;
+ for(let k=0;k<=4;k++){let v=max*k/4;line(g,[[65,y(v)],[745,y(v)]],'#29404d',1);text(g,fix(v,1),12,y(v)+6)}
+ for(let k=0;k<=35;k+=5)text(g,k+'s',x(k)-10,520);
+ const pts=errors.map(([u,v])=>[x(u),y(v)]);line(g,pts,gold+'66',3);
+ if(j>=0){line(g,pts.slice(0,j+1),gold);dot(g,pts[j],gold)}
+ text(g,'Position difference at EKF stamps',65,37);
+ stats(['Elapsed',fix(t)+' s'],['Goals reached',n.goals+' / 3','green'],['Wrong entries',n.wrong_entries],['Whole mission',fix(n.wh,3)+' Wh'])
+ },50,3)
+}
+function power(){
+ const a=data.power;
+ page('One day of solar production','Dubai · 15–16 February 2027 · 8,641 readings, 10 seconds apart',
+ '<div class="box"><div class="row"><b>Farm AC power and accumulated energy</b><small>Local time · 24 hours from noon</small></div><canvas width="1200" height="400" id="plot"></canvas><div class="sub" id="details"></div></div>',
+ 'The day includes changing clouds, a dust pulse, a temporary row fault, a night wash and rain. Row DC is a noisy string reading. The farm energy curve integrates simulated AC power. This clock is separate from the fixed-lighting camera run.');
+ $('options').innerHTML=[[6,'Clouds'],[720,'Dust pulse'],[900,'Fault'],[930,'Restored'],[3240,'Wash'],[5760,'Rain'],[8640,'Next noon']].map(([i,s])=>'<button data-t="'+i+'">'+s+'</button>').join('');
+ document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{stop();go(Number(b.dataset.t))});
+ const x=i=>68+1060*i/8640,y=(e,k)=>340-e*300/k;
+ scrub(a.length,720,i=>{
+ const [w,wh,sr,c,dc,el]=a[i],g=canvas(),clock=new Date(10000*i+43200000).toISOString().slice(11,19);
+ for(let k=0;k<=4;k++){const h=340-k*75;line(g,[[68,h],[1128,h]],'#28414f',1);text(g,k*10,20,h+6,mint);text(g,k*55,1140,h+6,gold)}
+ for(let k=0;k<=24;k+=3)text(g,String((12+k)%24).padStart(2,'0')+':00',x(360*k)-26,379);
+ text(g,'AC · kW',68,24,mint);text(g,'Energy · kWh',996,24,gold);
+ for(const [j,max,col] of [[0,40,mint],[1,220,gold]]){line(g,a.map((r,q)=>[x(q),y(r[j],max)]),col,3);dot(g,[x(i),y(a[i][j],max)],col)}
+ line(g,[[x(i),34],[x(i),340]],'#ebfaff',2,[4,5]);
+ stats([['15 Feb ','16 Feb '][+(i>=4320)]+'GST',clock],['Farm AC',fix(w)+' kW','green'],['Energy',fix(wh)+' kWh','gold'],['Row 1 SR',fix(sr)+'%']);
+ $('where').textContent=clock;
+ $('details').textContent='Row 1 measured DC '+fix(dc,0)+' W　/　Mean cloud '+fix(c,1)+'%　/　Solar elevation '+fix(el,1)+'°';
+ },70,30)
+}
+function show(i){
+ stop();tab=i;
+ $('nav').innerHTML=names.map((n,k)=>'<button data-tab="'+k+'" class="'+(i===k?'active':'')+'">'+n+'</button>').join('');
+ document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>show(+b.dataset.tab));
+ [()=>odometry(false),()=>odometry(true),thermal,retrieval,navigation,power][i]()
+}
+show(0)
+</script></html>
