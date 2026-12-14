@@ -426,9 +426,18 @@ class Farm:
                     if obb_overlap(fp, footprint(o)):
                         self._reject(e['id'], f"overlaps {o['id']}")
                 grid.setdefault(k, []).append(idx)
+        # Roads against everything else: candidates from the same grid (every non-road object is registered in
+        # each cell its bounding circle touches, so any overlapping object shares a cell with the road's circle),
+        # visited in catalogue order so recorded rejections keep their order.
         for rd in (e for e in cat if e['kind'] == 'road'):
             fp = footprint(rd)
-            for o in cat:
+            r = half_extent(rd)
+            near = set()
+            for gx in range(int(math.floor((fp[0] - r) / cell)), int(math.floor((fp[0] + r) / cell)) + 1):
+                for gy in range(int(math.floor((fp[1] - r) / cell)), int(math.floor((fp[1] + r) / cell)) + 1):
+                    near.update(grid.get((gx, gy), ()))
+            for jdx in sorted(near):
+                o = cat[jdx]
                 if o['kind'] not in ('road', 'fence') and abs(o['center'][0] - fp[0]) < 6 + half_extent(o) \
                         and abs(o['center'][1] - fp[1]) < 6 + half_extent(o) and obb_overlap(fp, footprint(o)):
                     self._reject(rd['id'], f"overlaps {o['id']}")
