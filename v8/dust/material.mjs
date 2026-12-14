@@ -6,15 +6,22 @@ export function paint(tr,index=0,w=256,h=512){
  let seed=(5788+index*741)>>>0
  const axis=Array.from({length:w},(_,x)=>{
   const u=(x+.5)/w
-  return {u,X:u*W-.5}
+  const X=u*W-.5,i=Math.floor(X)
+  return {u,left:Math.max(0,i),right:Math.min(W-1,i+1),a:1-Math.abs(i-X),b:1-Math.abs(i+1-X)}
  })
  for(let y=0;y<h;y++){
   const v=1-(y+.5)/h,Y=v*H-.5
+  const j=Math.floor(Y),lo=Math.max(j,0)*W,hi=Math.min(j+1,H-1)*W
+  const c=1-Math.abs(j-Y),d=1-Math.abs(j+1-Y)
   for(let x=0;x<w;x++){
-  const {u,X}=axis[x],k=4*(y*w+x)
+  const {u,left,right,a:wa,b:wb}=axis[x],k=4*(y*w+x)
   let tau=0
-  if(tr)for(let i=Math.floor(X);i<=Math.floor(X)+1;i++)for(let j=Math.floor(Y);j<=Math.floor(Y)+1;j++)
-    tau+=(1-Math.abs(i-X))*(1-Math.abs(j-Y))*(1-tr[Math.min(H-1,Math.max(0,j))*W+Math.min(W-1,Math.max(0,i))])
+  if(tr){
+   tau+=wa*c*(1-tr[lo+left])
+   tau+=wa*d*(1-tr[hi+left])
+   tau+=wb*c*(1-tr[lo+right])
+   tau+=wb*d*(1-tr[hi+right])
+  }
   seed=(Math.imul(1664525,seed)+1013904223)>>>0
   const noise=seed/4294967296
   const cover=Math.min(.85,tau*2.4*(.46+.9*noise)+(noise<tau*.65?.29:0))
