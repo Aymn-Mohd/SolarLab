@@ -27,6 +27,7 @@ class Sensors:
   self.camera=np.stack([(x+.5-w/2)*2/w,(y+.5-self.h/2)*2/w,np.ones_like(x)],-1).reshape(-1,3)
   a,b=np.meshgrid(np.deg2rad(np.arange(360)),np.deg2rad([0,-10,-22,8,18]))
   self.lidar=np.stack([np.cos(a)*np.cos(b),np.sin(a)*np.cos(b),np.sin(b)],-1).reshape(-1,3)
+  self.extent=np.max(abs(self.camera[:,:2]/self.camera[:,2:]),axis=0)
   X,Y=np.meshgrid(np.arange(-10,25.25,.25),np.arange(-6,17.25,.25))
   self.ht=np.broadcast_to(farm.height(X,Y),X.shape).astype("f")
  def ground(self,p):
@@ -36,7 +37,7 @@ class Sensors:
   return (1-v)*((1-u)*self.ht[b,a]+u*self.ht[b,a+1])+v*((1-u)*self.ht[b+1,a]+u*self.ht[b+1,a+1])
  def cast(self,A,dirs,near):
   o=A[:3,3];D=dirs@A[:3,:3].T
-  norm=np.linalg.norm(D,axis=1);limit=LIMIT/norm
+  norm=np.linalg.norm(D,axis=1);norm2=norm**2;limit=LIMIT/norm
   dist=limit.copy();mask=np.zeros(len(D),'uint16')
   for i in range(3):
    if i==0:p=o[None]
@@ -46,8 +47,13 @@ class Sensors:
   for k in near:
    c,b,R=self.objs[k];delta=c-o
    # Reject rays outside the enclosing sphere before testing box slabs.
-   t=D@delta;radius=b@b
-   ix=np.flatnonzero((t>0)&(t*t>=(delta@delta-radius)*norm**2))
+   radius=b@b
+   if dirs is self.camera:
+    z=delta@A[:3,2];r=np.sqrt(radius)
+    if z+r<0 or z-r>LIMIT:continue
+    if any(abs(delta@A[:3,j])>max(0,z+r)*self.extent[j]+r for j in (0,1)):continue
+   t=D@delta
+   ix=np.flatnonzero((t>0)&(t*t>=(delta@delta-radius)*norm2))
    if not len(ix):continue
    q=delta@R;u=D[ix]@R
    u[abs(u)<1e-10]=1e-10
@@ -57,7 +63,7 @@ class Sensors:
    mask[ix[keep]]=self.ids[k];dist[ix[keep]]=entry[keep]
   dist[dist>=limit]=0
   return dist,mask
- def read(self,m,loaded,ns,plant):
+ def read(self,m,loaded,ns,plant,inspection_thermal_only=False):
   sr=plant['sr']
   near=sorted(p['id'] for p in loaded if sum((x-y)**2 for x,y in zip(p['center'][:2],m['base'][:2,3]))<(LIMIT+max(p['size'])+1)**2)
   near=sorted(near+[v['id'] for k in near for v in self.parts[k]])
@@ -70,7 +76,7 @@ class Sensors:
   for cam in ('nav','inspection','side'):
    A=m[cam];depth,mask=self.cast(A,self.camera,near)
    ok=depth>0;rgb=np.full((len(depth),3),[120,172,210],'u1');rgb[ok]=[195,159,108]
-   temp=np.full(len(depth),30.)
+   temp=np.full(len(depth),30.) if cam=="inspection" or not inspection_thermal_only else None
    best=181.;sun=np.array([plant['sun'][k] for k in ['east','north','up']]);sun/=np.linalg.norm(sun)
    for i in np.unique(mask):
     if i==0:continue
@@ -82,7 +88,7 @@ class Sensors:
     local=(A[:3,3]+depth[ix,None]*q-c)@R
     cell=(np.abs((local[:,:2]+b[:2])%.19-.095)>.088).any(1)
     rgb[ix]=np.array([28,53,86])+cell[:,None]*60+loss*np.array([180,110,60])
-    temp[ix]=plant['temp']+4*loss
+    if temp is not None:temp[ix]=plant['temp']+4*loss
     n=R[:,2]
     if n@sun>0:
      v=sun-2*(n@sun)*n
@@ -90,6 +96,7 @@ class Sensors:
    shape=(self.h,self.w)
    mask=mask.reshape(shape)
    z=np.where(ok,np.maximum(.001,depth+rng(10+len(views)).normal(0,.001,len(depth))),0)
-   views[cam]=dict(rgb=rgb.reshape(*shape,3),depth=np.rint(z.reshape(shape)*5000).astype('<u2'),instance=mask,semantic=self.kind[mask],thermal=np.rint(100*(273.15+temp.reshape(shape)+rng(20+len(views)).normal(0,.05,shape))).astype('<u2'))
+   views[cam]=dict(rgb=rgb.reshape(*shape,3),depth=np.rint(z.reshape(shape)*5000).astype('<u2'),instance=mask,semantic=self.kind[mask])
+   if temp is not None:views[cam]["thermal"]=np.rint(100*(273.15+temp.reshape(shape)+rng(19+len(views)).normal(0,.05,shape))).astype('<u2')
    summary[cam]=dict(boxes=boxes(mask,self.kind),specular_deg=float(best) if best<=180 else None)
   return views,points,np.where(di[:360]>0,di[:360],np.inf).astype('f'),summary

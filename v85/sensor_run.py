@@ -64,7 +64,7 @@ def main(a):
    with np.load(fn) as saved:r=json.loads(str(saved['meta']))
    assert r['ns']==ns and r['resident']==len(ids)
   else:
-   views,points,scan,labels=model.read(m,loaded,ns,p)
+   views,points,scan,labels=model.read(m,loaded,ns,p,inspection_thermal_only=True)
    rng=np.random.default_rng([a.seed,ns,77])
    obs=dict(imu=(np.r_[acc,gyro]+rng.normal(0,.002,6)).tolist(),gnss=(np.array([25.2+y/111320,55.3+x/100730,B[2,3]+.65])+rng.normal(0,[1e-6,1e-6,.1])).tolist(),odom=odom.tolist(),rad_s=rad,dc=(np.array(p['dc'])*(1+rng.normal(0,.003,a.rows))).tolist())
    arrays={name+'_'+k:v for name,images in views.items() for k,v in images.items() if name=='inspection' or k!='thermal'}

@@ -17,7 +17,7 @@ for site in ['flat','rolling']:
   from v8.poses import route,basepose,Rig
   if not i:seq=route(1);rig=Rig(160,120)
   _,x,y,yaw,_=seq[i];m=rig.measure(basepose(x,y,yaw,farm),yaw)
-  t=time.perf_counter();views,lidar,scan,labels=s.read(m,farm.catalogue,row['ns'],plant[i]);sec+=time.perf_counter()-t
+  t=time.perf_counter();views,lidar,scan,labels=s.read(m,farm.catalogue,row['ns'],plant[i],inspection_thermal_only=True);sec+=time.perf_counter()-t
   arrays={cam+'_'+k:a for cam,v in views.items() for k,a in v.items() if cam=='inspection' or k!='thermal'}
   arrays.update(lidar=lidar,scan=scan)
   with np.load(d/f'{i:05}.npz') as b:
