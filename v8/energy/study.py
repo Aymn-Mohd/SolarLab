@@ -321,8 +321,8 @@ class Plant:
         s3 = cell_irradiance(h, tb, ones, iam=True, beam_factor=beam_factor)
         s4 = cell_irradiance(h, tb, tau, iam=True, beam_factor=beam_factor)
         p3 = sm.module_mpp_sum(s3, tc)
-        p4 = sm.module_mpp_sum(s4, tc)
         cur = sm.string(s4, tc)
+        p4 = sm.curve_mpp_sum(cur)  # == sm.module_mpp_sum(s4, tc), same module curves
         g = el.mpp(sm.I, cur.v)
         op = el.operate(sm.I, cur.v, self.inverter)['op']
         p5, p6 = g['p'], op['p']
@@ -342,7 +342,7 @@ class Plant:
         if mode == 'detailed' and op['k'] >= 0:
             b = cur.bypass[op['k']]
             out['bypass'] = [[int(m), int(s)] for m, s in zip(*np.nonzero(b))]
-            mv = np.array([sm.module(x, tc)[0][op['k']] for x in s4])
+            mv = np.array([v[op['k']] for v in cur.modules])  # == sm.module(x, tc)[0][k] for x in s4
             out['module_w'] = (mv * op['i']).round(2).tolist()
         else:
             out['bypass'], out['module_w'] = [], []

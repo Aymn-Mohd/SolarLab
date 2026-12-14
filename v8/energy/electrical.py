@@ -77,6 +77,8 @@ class Curve:
     """Monotone V(I) on the shared current grid; ``bypass`` is a boolean per grid point and substring."""
     v: np.ndarray
     bypass: np.ndarray | None = None
+    modules: list | None = None  # per-module V(I), module order (string() only)
+    unique: tuple | None = None  # (unique module V(I) curves in np.unique row order, counts) (string() only)
 
 
 class StringModel:
@@ -165,12 +167,17 @@ class StringModel:
         maps = np.asarray(maps, float)
         if maps.shape[0] != self.n:
             raise ValueError('one map per module')
-        u, inv, _ = unique_rows(maps)
+        u, inv, cnt = unique_rows(maps)
         curves = [self.module(x.reshape(self.m.shape), tc) for x in u]
         v = np.zeros_like(self.I)
         for j in np.ravel(inv):
             v += curves[j][0]
-        return Curve(v, np.stack([curves[j][1] for j in np.ravel(inv)], 1))
+        return Curve(v, np.stack([curves[j][1] for j in np.ravel(inv)], 1), modules=[curves[j][0] for j in inv],
+                     unique=([c[0] for c in curves], cnt))
+
+    def curve_mpp_sum(self, curve: Curve):
+        """``module_mpp_sum`` of the maps a ``string()`` curve was built from, reusing its module curves."""
+        return float(sum(c * mpp(self.I, v)['p'] for v, c in zip(*curve.unique)))
 
     def module_mpp_sum(self, maps, tc):
         """Sum of per-module maxima (module-level MPPT reference: excludes string mismatch)."""
