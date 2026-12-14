@@ -14,7 +14,7 @@ def groups(ch,topics=None):
 
 def audit(a):
     dest=a.data
-    expected=check(dest);count=total=0;prev=-1;digest=hashlib.sha256()
+    expected=check(dest);first=expected.get('first',0);count=first;total=0;prev=-1;digest=hashlib.sha256()
     for ch in (chunks(dest) or [dest]):
         check(ch)
         with (ch/'electrical.csv').open() as f, (ch/'frames.jsonl').open() as jf:
@@ -49,7 +49,8 @@ def audit(a):
                     imu=messages['/solarlab/imu'][0]
                     assert rec['imu']==[getattr(v,k) for v in (imu.linear_acceleration,imu.angular_velocity) for k in 'xyz']
             assert next(electrical,None) is None
-    assert count==expected['frames']
+    count-=first
+    assert count==(expected['frames'] if 'frames' in expected else expected['last']-first+1)
     print(json.dumps(dict(frames=count,messages=total,sha256=digest.hexdigest(),status='PASS')))
 def replay(a):
     if a.speed<=0:raise ValueError('speed')
