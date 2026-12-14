@@ -469,7 +469,8 @@ def run_paired(df, meta, seed=100, day=None, horizon=7, plant: Plant | None = No
     cases = {}
     for case, info in CASES.items():
         rows0 = [run(case, h) for h in hrs]
-        rows1 = [run(case, h, washed=True) for h in hrs]
+        # washing only changes the dust map, so non-dust cases are unchanged by it (copies, not re-evaluations)
+        rows1 = [run(case, h, washed=True) for h in hrs] if case in DUST_CASES else [dict(r) for r in rows0]
         cases[case] = dict(info=info, before=rows0, after=rows1)
     clean0 = np.array([r['dc'] for r, h in zip(cases['clean']['before'], hrs) if h in day0])
     # ---- summaries
