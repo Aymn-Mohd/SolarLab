@@ -142,7 +142,7 @@ export function cloudField(seed) {
       raw[i] += w * sample(layer, n, ((i % SIZE) * n) / SIZE, (Math.floor(i / SIZE) * n) / SIZE)
   }
   // Quantile transform gives approximately the requested areal cover.
-  const order = Array.from(raw.keys()).sort((a, b) => raw[a] - raw[b])
+  const order = Uint32Array.from(raw.keys()).sort((a, b) => raw[a] - raw[b])
   order.forEach((i, k) => (pixels[i] = Math.floor((256 * k) / order.length)))
   return pixels
 }
@@ -317,7 +317,7 @@ export class Simulation {
     this.events.push({ t: this.t, action: kind })
     this.current = this.read()
   }
-  read() {
+  read(light = false) {
     const c = this.c,
       ms = this.start + this.t * 1000,
       sun = sunAt(ms, c),
@@ -348,7 +348,7 @@ export class Simulation {
       maxUpCloud = Math.max(0.04, up),
       layoutPanels = this.layout.panels,
       nPanels = layoutPanels.length,
-      panels = new Array(nPanels)
+      panels = light ? null : new Array(nPanels)
     for (let i = 0; i < nPanels; i++) {
       const p = layoutPanels[i],
         r = rows[p.row],
@@ -371,7 +371,7 @@ export class Simulation {
       r.dc += dc
       r.poa += poa / c.columns
       r.cloud += cloud / c.columns
-      panels[i] = { id: p.id, row: p.row, cloud, trans, dni, dhi, poa, temp, sr: r.sr, clean, dc }
+      if (!light) panels[i] = { id: p.id, row: p.row, cloud, trans, dni, dhi, poa, temp, sr: r.sr, clean, dc }
     }
     let dc = 0,
       power = 0,
@@ -410,7 +410,7 @@ export class Simulation {
       rover: robot(c, this.layout, this.t),
     }
   }
-  step() {
+  step({light = false} = {}) {
     const c = this.c,
       prev = this.current
     this.t++
@@ -429,7 +429,7 @@ export class Simulation {
         this.loss[i] = Math.min(0.3, this.loss[i] + inc * this.factors[i])
     }
     if ((this.start / 1000 + this.t + Math.round(c.offset * 3600)) % 86400 === 0) this.rain = 0
-    const s = this.read()
+    const s = this.read(light)
     this.wh = s.wh = this.wh + (prev.ac + s.ac) / 7200
     this.clearWh = s.clearWh = this.clearWh + (prev.clearAC + s.clearAC) / 7200
     this.cleanWh = s.cleanWh = this.cleanWh + (prev.cleanAC + s.cleanAC) / 7200

@@ -84,7 +84,7 @@ export async function dataset(spec, progress = () => {}) {
   const mission = table('run,t_s,x_m,y_m,yaw_rad,corridor,path_m,used_wh,battery_wh,status\n')
   cursor = 0
   for (let t = 0; t <= duration; t++) {
-    if (t) sim.step()
+    if (t) sim.step({light: t % interval !== 0 && t !== duration})
     while (events[cursor]?.t === t) {
       const e = events[cursor++]
       if (e.action) sim.action(e.action)
