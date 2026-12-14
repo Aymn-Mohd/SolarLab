@@ -318,6 +318,13 @@ class Plant:
         out = self._hour[key] = (tc, p0, p1, p2, rop)
         return out
 
+    def dc(self, h: Hour, tb, tau, beam_factor=1.0, tb_clean=None):
+        """``evaluate(...)['dc']`` in detailed mode without the rest of the ledger (same string and MPPT)."""
+        ones = np.ones_like(tb)
+        tc = self._invariants(h, ones.shape, beam_factor, ones if tb_clean is None else tb_clean)[0]
+        cur = self.sm.string(cell_irradiance(h, tb, tau, iam=True, beam_factor=beam_factor), tc)
+        return el.operating_point(self.sm.I, cur.v, self.inverter)['p']
+
     def evaluate(self, h: Hour, tb, tau, beam_factor=1.0, tb_clean=None, mode='detailed', sr=None,
                  order_check=False):
         """Hourly ledger for the affected string (string 0). Returns dict of W values for this hour.
@@ -433,7 +440,7 @@ def run_paired(df, meta, seed=100, day=None, horizon=7, plant: Plant | None = No
     half[:, shape[0] // 2:, :] = True
     for _ in range(40):
         x = (lo + hi) / 2
-        dcx = plant.evaluate(ref, np.where(half, x * tb_ref_rows, tb_ref_rows), taus['clean'])['dc']
+        dcx = plant.dc(ref, np.where(half, x * tb_ref_rows, tb_ref_rows), taus['clean'])  # 40 exact steps
         lo, hi = (x, hi) if dcx < target else (lo, x)
     blind_x = (lo + hi) / 2
 
