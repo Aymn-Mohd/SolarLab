@@ -92,6 +92,7 @@ class StringModel:
         self.I = np.linspace(0.0, self.imax, n_current)
         self._cell = {}
         self._sub = {}
+        self._vb = -bypass_v(self.I)  # bypass-diode clamp on the current grid (constant per model)
 
     # -------- cell level
     def cell_v(self, s, tc):
@@ -123,23 +124,22 @@ class StringModel:
     def substring(self, cells, tc):
         """Substring V(I) with bypass. ``cells`` is (24,) for full72 or (2, 24) [upper, lower] for half144."""
         cells = np.asarray(cells, float)
+        # Rounding is monotone, so round(sort(x)) == sort(round(x)): the sorted rounded cells are both the cache
+        # key and the input to the per-value counts (+ 0.0 folds -0.0 into 0.0 for the byte key).
         if self.m.topology == 'full72':
-            key = ('f', tuple(np.round(np.sort(cells.ravel()), 2)), round(float(tc), 2))
+            parts = [np.round(np.sort(cells.ravel()), 2) + 0.0]
         else:
-            key = ('h', tuple(np.round(np.sort(cells[0]), 2)), tuple(np.round(np.sort(cells[1]), 2)), round(float(tc), 2))
+            parts = [np.round(np.sort(cells[0]), 2) + 0.0, np.round(np.sort(cells[1]), 2) + 0.0]
+        key = (self.m.topology[0], *(x.tobytes() for x in parts), round(float(tc), 2))
         hit = self._sub.get(key)
         if hit is not None:
             return hit
-        if self.m.topology == 'full72':
-            u, cnt = np.unique(np.round(cells.ravel(), 2), return_counts=True)
-            v = (self.cell_v(u, tc) * cnt[:, None]).sum(0)
-        else:
-            halves = []
-            for h in cells:
-                u, cnt = np.unique(np.round(h, 2), return_counts=True)
-                halves.append((self.cell_v(u, tc) * cnt[:, None]).sum(0))
-            v = parallel([halves[0], halves[1]], self.I)
-        vb = -bypass_v(self.I)
+        halves = []
+        for x in parts:
+            u, cnt = np.unique(x, return_counts=True)
+            halves.append((self.cell_v(u, tc) * cnt[:, None]).sum(0))
+        v = halves[0] if len(halves) == 1 else parallel([halves[0], halves[1]], self.I)
+        vb = self._vb
         out = (np.maximum(v, vb), v < vb)
         if len(self._sub) > 200000:
             self._sub.clear()
@@ -165,7 +165,7 @@ class StringModel:
         maps = np.asarray(maps, float)
         if maps.shape[0] != self.n:
             raise ValueError('one map per module')
-        u, inv = np.unique(np.round(maps, 2).reshape(len(maps), -1), axis=0, return_inverse=True)
+        u, inv, _ = unique_rows(maps)
         curves = [self.module(x.reshape(self.m.shape), tc) for x in u]
         v = np.zeros_like(self.I)
         for j in np.ravel(inv):
@@ -175,8 +175,26 @@ class StringModel:
     def module_mpp_sum(self, maps, tc):
         """Sum of per-module maxima (module-level MPPT reference: excludes string mismatch)."""
         maps = np.asarray(maps, float)
-        u, cnt = np.unique(np.round(maps, 2).reshape(len(maps), -1), axis=0, return_counts=True)
+        u, _, cnt = unique_rows(maps)
         return float(sum(c * mpp(self.I, self.module(x.reshape(self.m.shape), tc)[0])['p'] for x, c in zip(u, cnt)))
+
+
+def unique_rows(maps):
+    """Same result as ``np.unique(np.round(maps, 2).reshape(len(maps), -1), axis=0, return_inverse=True,
+    return_counts=True)`` (rows in lexicographic order) without NumPy's structured-dtype row sort, which dominated
+    the hourly runtime. Rows are deduplicated by their bytes, then the few unique rows are sorted as tuples."""
+    r = np.round(np.asarray(maps, float), 2).reshape(len(maps), -1) + 0.0
+    first, rows, inv = {}, [], np.empty(len(r), np.intp)
+    for m, row in enumerate(r):
+        j = first.setdefault(row.tobytes(), len(rows))
+        if j == len(rows):
+            rows.append(row)
+        inv[m] = j
+    order = sorted(range(len(rows)), key=lambda j: tuple(rows[j].tolist()))
+    rank = np.empty(len(rows), np.intp)
+    rank[order] = np.arange(len(rows))
+    inv = rank[inv]
+    return np.stack([rows[j] for j in order]), inv, np.bincount(inv, minlength=len(rows))
 
 
 def parallel(vcurves, I, nv=3000):
