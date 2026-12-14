@@ -16,6 +16,7 @@ npm --prefix studio run build
 bash twin/messages.sh
 bash v8/run.sh export data/v8/fresh data/v8/fresh-ros
 bin/solarlab replay data/v8/fresh-ros --speed 60
-bin/solarlab eval --data data/v8/fresh-ros --model twin.examples:Ratio
+bin/solarlab eval --data data/v8/fresh-ros --model twin.examples:Ratio |tee evaluation.json
+python3 -c "import json;v=json.loads(open('evaluation.json').read().splitlines()[-1]);assert v['frames']==120 and not v['failed']"
 bash v8/run.sh studio
 echo CLEAN_PASS

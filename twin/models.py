@@ -112,7 +112,7 @@ def evaluate(a):
             print(json.dumps(dict(path=str(target),**result)))
             return
         with (target/'predictions.jsonl').open('w') as f:
-            for ch in chunks(a.data):
+            for ch in (chunks(a.data) or [a.data]):
                 check(ch)
                 for ns,m in groups(ch,topics=_EVAL_TOPICS):
                     if topic('environment') not in m:continue
@@ -121,5 +121,6 @@ def evaluate(a):
                     print(json.dumps(dict(sim_ns=ns,**resp)),file=f)
                     if resp.get('output',{}).get('type')=='sr':
                         err+=abs(m[topic('environment')][0].sr[1]-resp['output']['value']);scored+=1
+        if not count:raise ValueError('No timestamped environment observations in the recording')
         print(json.dumps(dict(path=str(target),frames=count,failed=failed,mean_ms=latency/count,mae_pp=100*err/scored if scored else None)))
     finally:plugin.close()
