@@ -499,6 +499,20 @@ def run_paired(df, meta, seed=100, day=None, horizon=7, plant: Plant | None = No
                 cases=out_cases, policies=pol, notes=NOTES)
 
 
+def decide(mode, **obs):
+    """Only normalized synthetic observations cross this interface."""
+    fields = {'power': {'power_ratio'}, 'image': {'image_ratio'},
+              'fusion': {'power_ratio', 'ochre_fraction'}}
+    if mode not in fields or set(obs) != fields[mode] or not all(np.isfinite(list(obs.values()))):
+        raise ValueError('unexpected policy inputs')
+    if mode == 'fusion':
+        ratio = obs['power_ratio'] if obs['ochre_fraction'] > .03 else 1.
+    else:
+        ratio = obs[mode + '_ratio']
+    estimate = float(min(1., max(0., ratio)))
+    return estimate, estimate < .95
+
+
 def policies(seed, cases, hrs, day0, ref, taus, summary, tb_for):
     """Power-only, image-only and fused cleaning decisions from synthetic observations (truth only for scoring)."""
     rng = rng_for(seed, 41)
@@ -521,14 +535,9 @@ def policies(seed, cases, hrs, day0, ref, taus, summary, tb_for):
         truth = summary[case]['electrical_ratio_day0']
         later = [k for k, h in enumerate(hrs) if h not in day0]
         for mode in ('power', 'image', 'fusion'):
-            if mode == 'power':
-                est = sr_power
-            elif mode == 'image':
-                est = sr_image
-            else:
-                est = sr_power if color_cue > 0.03 else 1.0
-            est = float(min(1.0, max(0.0, est)))
-            act = est < 0.95
+            inputs = {'power': dict(power_ratio=sr_power), 'image': dict(image_ratio=sr_image),
+                      'fusion': dict(power_ratio=sr_power, ochre_fraction=color_cue)}
+            est, act = decide(mode, **inputs[mode])
             dust = case in DUST_CASES
             gross = sum((c['after'][k]['ac'] if act else c['before'][k]['ac']) - c['before'][k]['ac'] for k in later) / 1000
             inspect_wh = 0.0 if mode == 'power' else ROBOT['rover_w'] * ROBOT['inspect_s'] / 3600

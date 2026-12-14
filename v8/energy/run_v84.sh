@@ -11,7 +11,7 @@ what=${1:-all}
 step $PY -m pytest v8/energy/tests -q -p no:cacheprovider
 step $PY -m v8.energy fetch --years 2022 2023 --offline
 mkdir -p $R
-for f in $W/*.csv; do step bash -c "$PY -m v8.energy qa '$f' > '$R/qa-$(basename "$f" .csv).json'" || true; done
+for f in $W/*.csv; do step bash -c "$PY -m v8.energy qa '$f' > '$R/qa-$(basename "$f" .csv).json'"; done
 if [[ $what == all || $what == paired ]]; then
   for s in 100 101; do step $PY -m v8.energy paired $W/dubai_sarah3_2023.csv --seed $s --out $R/paired-2023-seed$s.json; done
   step $PY -m v8.energy paired $W/dubai_sarah3_2023.csv --seed 100 --topology half144 --out $R/paired-2023-seed100-half144.json
