@@ -3,6 +3,12 @@ import {ac} from '../../studio/engine.js'
 export const defaults={seed:100,count:4096,weight:220000,wind:.18,cross:0,retention:.88,aod:0,cloud:0,min_um:20,max_um:44}
 const pi=Math.PI,rad=pi/180,mu=1.81e-5,rho=2650,g=9.80665,dt=1/30
 export const W=16,H=32,diameter_m=.012
+// Derived drag is excluded from checkpoint JSON and recomputed on restore.
+const drag=Symbol('drag')
+function constants(tau){
+ const e=Math.exp(-dt/tau)
+ return {e,k:tau*(1-e),vz:-g*(1-1.2/rho)*tau}
+}
 const sum=a=>a.reduce((v,x)=>v+x,0)
 function plane(p){
  const [w,h,t]=p.size,a=p.yaw_deg*rad,b=p.tilt_deg*rad,co=Math.cos(a),si=Math.sin(a),c=Math.cos(b),s=Math.sin(b)
@@ -19,6 +25,7 @@ export class Dust{
   const c={...this.c,...p}
   for(const [k,v] of Object.entries(p))if(!['wind','cross','retention','aod','cloud','elev'].includes(k)||!Number.isFinite(v))throw Error('new run required')
   if(Math.abs(c.wind)>2||Math.abs(c.cross)>2||c.retention<0||c.retention>1||c.aod<0||c.aod>2||c.cloud<0||c.cloud>1||c.elev< -90||c.elev>90)throw Error('invalid weather')
+  this.previousAC=undefined
   this.c=c
   if(Object.keys(p).length)this.state.events.push({tick:this.state.tick,patch:p})
  }
@@ -44,7 +51,7 @@ export class Dust{
  advance(b){
   const s=this.state,c=this.c,oldX=b.x,oldY=b.y,oldZ=b.z
   // Exact velocity and position integral under constant wind and linear Stokes drag.
-  const e=Math.exp(-dt/b.tau),k=b.tau*(1-e),vz=-g*(1-1.2/rho)*b.tau
+  const {e,k,vz}=b[drag]??=constants(b.tau)
   b.x+=c.wind*dt+(b.vx-c.wind)*k;b.vx=c.wind+(b.vx-c.wind)*e
   b.y+=c.cross*dt+(b.vy-c.cross)*k;b.vy=c.cross+(b.vy-c.cross)*e
   b.z+=vz*dt+(b.vz-vz)*k;b.vz=vz+(b.vz-vz)*e
@@ -70,6 +77,7 @@ export class Dust{
   return true
  }
  wash(fraction=1){
+  this.previousAC=undefined
   if(!(fraction>=0&&fraction<=1))throw Error('invalid wash')
   const s=this.state
   for(const b of Object.values(s.bins)){
@@ -79,10 +87,14 @@ export class Dust{
   s.events.push({tick:s.tick,wash:fraction})
  }
  step(){
-  const s=this.state,pre=this.read().ac
+  const s=this.state,pre=this.previousAC??this.read().ac
   while(s.issued<Math.floor(this.c.count*Math.min(1,(s.tick+1)/180)))this.emit()
-  s.tick++;s.air=s.air.filter(b=>this.advance(b))
-  s.wh+=(pre+this.read().ac)*dt/7200
+  s.tick++
+  let live=0
+  for(const b of s.air)if(this.advance(b))s.air[live++]=b
+  s.air.length=live
+  this.previousAC=this.read().ac
+  s.wh+=(pre+this.previousAC)*dt/7200
  }
  transmission(p){
   const b=this.state.bins[p.id];if(!b)return null
