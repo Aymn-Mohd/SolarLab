@@ -8,3 +8,17 @@ The linear RGB panorama is peak-limited to 0.65 per pixel preserving chromaticit
 ## Local benchmark dependencies
 
 Isaac Sim 5.1, RTX runtime and NVIDIA resources remain in the local installation under the user home directory. No NVIDIA assets are redistributed. The farms, rover geometry and synthetic dust are procedural. The preset thermal projection uses parameters inspired by [DJI Mavic 3 Enterprise series specifications](https://enterprise.dji.com/mavic-3-enterprise/specs). No DJI images, SDK or thermal calibration files are included. ROS, Gazebo, KISS-ICP, PyTorch, ONNX Runtime and Studio packages remain separate dependencies under their respective licences. Package installation records are under twin/ and studio/package-lock.json. There are no bundled SLAM vocabularies, VPR weights or required Ultralytics dependency. Review code, data and third-party distribution rights before public release.
+
+## 0.8.6 • Ground surfaces, 14 December 2026
+
+Poly Haven 1k JPEG sources. Seeded blend and ripple masks generated locally.
+
+- [sand_01 Diffuse](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/sand_01/sand_01_diff_1k.jpg) · [CC0](https://polyhaven.com/license) · SHA-256 `a73b90eaa6d675ef57e7d48a8cf23e1f412e353ab2e29cf73930b8ecd4e76875`
+- [sand_01 nor_gl](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/sand_01/sand_01_nor_gl_1k.jpg) · [CC0](https://polyhaven.com/license) · SHA-256 `73984aecdc35b1ffbc322d64b7f8d8165b06970d11f37dd47010609fcb532704`
+- [sand_01 Rough](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/sand_01/sand_01_rough_1k.jpg) · [CC0](https://polyhaven.com/license) · SHA-256 `ccb179b12c56a9032d60e4f4e2da690b3612a58e1784eb14576372690cdcd1cb`
+- [dirt Diffuse](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/dirt/dirt_diff_1k.jpg) · [CC0](https://polyhaven.com/license) · SHA-256 `6ce6ca7e28ed046f7f93fa60dcb29f8cf42cd5a539adc5676675acccfa34efd3`
+- [dirt nor_gl](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/dirt/dirt_nor_gl_1k.jpg) · [CC0](https://polyhaven.com/license) · SHA-256 `5a5f97d920fdcdf352b350b95558bf48bb306be1fe61a47418aadc60b7deb0ce`
+- [dirt Rough](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/dirt/dirt_rough_1k.jpg) · [CC0](https://polyhaven.com/license) · SHA-256 `eff62d5ae7bf0c46b84173bc46f07528dd164aa39f5d550c93a805b36f54b704`
+- [gravel_ground_01 Diffuse](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/gravel_ground_01/gravel_ground_01_diff_1k.jpg) · [CC0](https://polyhaven.com/license) · SHA-256 `c3a12b0e3a9399913158dd5cfa1d67ede066970acd1f99e5b89969ac13f89089`
+- [gravel_ground_01 nor_gl](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/gravel_ground_01/gravel_ground_01_nor_gl_1k.jpg) · [CC0](https://polyhaven.com/license) · SHA-256 `3a832b27276d1457031b164147434558bd245469dc27fd1ff6ae075bde0b12b2`
+- [gravel_ground_01 Rough](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/gravel_ground_01/gravel_ground_01_rough_1k.jpg) · [CC0](https://polyhaven.com/license) · SHA-256 `49030879da62c9fe5def030e33be2262c8b68c7c50cd189c4bab0f16c229e410`

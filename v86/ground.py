@@ -1,0 +1,55 @@
+"""No collision API edits. Ground remains loaded while equipment tiles cycle."""
+from pathlib import Path
+import numpy as np
+from pxr import UsdGeom as U,UsdShade as S,Usd,Gf,Sdf
+def bind(stage,seed=100,preset='desert',path='/World/Ground'):
+ obj=U.Mesh.Get(stage,path);points=obj.GetPointsAttr().Get()
+ # World transform includes the translation of each tile, even on sloping ground.
+ A=np.asarray(obj.ComputeLocalToWorldTransform(Usd.TimeCode.Default()))
+ xy=np.array(points)@A[:3,:2]+A[3,:2]
+ uv=(xy+[14.,12.])/44
+ U.PrimvarsAPI(obj).CreatePrimvar('st',Sdf.ValueTypeNames.TexCoord2fArray,U.Tokens.vertex).Set(uv.astype('f').tolist())
+ base='/World/GroundPBR';T=Sdf.ValueTypeNames
+ mat=S.Material.Define(stage,base)
+ def shader(name,id):
+  s=S.Shader.Define(stage,base+'/'+name);s.CreateIdAttr(id);return s
+ surface=shader('surface','UsdPreviewSurface')
+ reader=shader('coords','UsdPrimvarReader_float2')
+ reader.CreateInput('varname',T.Token).Set('st')
+ for name,key,t in [('color','diffuseColor',T.Color3f),('normal','normal',T.Normal3f),('rough','roughness',T.Float)]:
+  file=Path(f'data/v86/{preset}-{seed}/{name}.jpg').resolve();assert file.is_file()
+  img=shader(name,'UsdUVTexture')
+  img.CreateInput('file',T.Asset).Set(Sdf.AssetPath(str(file)))
+  img.CreateInput('sourceColorSpace',T.Token).Set('sRGB' if name=='color' else 'raw')
+  img.CreateInput('st',T.Float2).ConnectToSource(reader.ConnectableAPI(),'result')
+  if name=='normal':
+   img.CreateInput('scale',T.Float4).Set((2.,2.,2.,1.));img.CreateInput('bias',T.Float4).Set((-1.,-1.,-1.,0.))
+  surface.CreateInput(key,t).ConnectToSource(img.ConnectableAPI(),'r' if name=='rough' else 'rgb')
+ mat.CreateSurfaceOutput().ConnectToSource(surface.ConnectableAPI(),'surface')
+ S.MaterialBindingAPI.Apply(obj.GetPrim()).Bind(mat)
+ print('GROUND_PBR',len(points),seed,preset,flush=True)
+def rover(stage):
+ import omni.kit.commands as commands
+ from pxr import UsdPhysics as P
+ ok,c=commands.execute('URDFCreateImportConfig');assert ok
+ c.merge_fixed_joints=False;c.fix_base=False;c.import_inertia_tensor=False;c.distance_scale=1.
+ ok,path=commands.execute('URDFParseAndImportFile',urdf_path=str(Path('twin/rover.urdf').resolve()),import_config=c)
+ assert ok and path
+ robot=stage.GetPrimAtPath(path);wheels=[]
+ for p in stage.TraverseAll():
+  if p.IsA(U.Cube) and p.GetPath().HasPrefix('/visuals/base_link'):
+   half=U.Cube(p).GetSizeAttr().Get()/2;U.Cube(p).CreateExtentAttr().Set([Gf.Vec3f(-half),Gf.Vec3f(half)])
+   U.Cube(p).CreateDisplayColorAttr([(.94,.33,.045)])
+  if p.IsA(U.Cylinder) and 'wheel' in str(p.GetPath()):U.Cylinder(p).CreateDisplayColorAttr([(.04,.04,.04)])
+ for p in Usd.PrimRange(robot):
+  if p.IsA(P.Joint):P.Joint(p).CreateJointEnabledAttr(False)
+  if p.HasAPI(P.ArticulationRootAPI):p.RemoveAPI(P.ArticulationRootAPI)
+  if p.HasAPI(P.RigidBodyAPI):P.RigidBodyAPI(p).CreateRigidBodyEnabledAttr(False)
+  if p.GetName().startswith('wheel_link_'):wheels.append(U.Xformable(p).AddRotateYOp(opSuffix='spin'))
+ assert len(wheels)==4
+ op=U.Xformable(robot).AddTransformOp(opSuffix='replay')
+ def move(A,distance):
+  op.Set(Gf.Matrix4d(A.T.tolist()))
+  for w in wheels:w.Set(float(np.rad2deg(distance/.13)))
+ print('URDF',path,len(wheels),flush=True)
+ return move
