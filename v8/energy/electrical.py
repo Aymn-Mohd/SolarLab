@@ -259,8 +259,8 @@ def local_mpp(I, V, start_v, window=None):
             best = a
         elif c < m:
             best = c
-        else:  # one-point window: v0.8.5 raised here (max() of no neighbours); behaviour kept in Phase A
-            raise ValueError('max() iterable argument is empty')
+        else:  # The only feasible sample is also the local maximum.
+            break
         if Ps[best] > Ps[j] + 1e-9:
             j = best
         else:
