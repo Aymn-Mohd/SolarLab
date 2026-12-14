@@ -21,3 +21,18 @@ On 15 December, du -sh reported v1 73G, v7 55G, v3 17G, v6 14G, v5 9.8G, v85 4.1
 ## Additional interface checks
 
 The full API retained every thermal channel, RGB, depth, mask, label, scan and point array on 480 poses across seeds 100 and 101. The interleaved read times were 13.181 s before and 9.518 s after, excluding setup. See runs/v3/v87-full.log. Both seeds also produced byte-identical serialized dust states after changes to wind, cloud, solar elevation, optical depth, partial wash and full wash. Mutating a returned cloud field did not change its cached source. See runs/v3/v87-state.log.
+
+## Phase B • 15 December, ZBOX
+
+|Item|Commit|Before → after|Evidence|
+|---|---|---|---|
+|B1 bounds|73fb093|Invalid grid read → 30 sanitizer cases pass|v87-b1-before/after|
+|B2 scatter|087b5d8|444 objects including 15 fence hits → 429, zero hits|v87-b2-before/after, 22 farm tests|
+|B3 cache temperature|309c1d2|0.000038144 V order effect → 0|v87-b3-after, 22 tests and 6 PySAM cases, worst 0.024538%|
+|B4 large farms|1528123|Edge extrapolation → evaluated heights including y=590 m|v87-b4 and v87-b4-regression, 480 arrays sets and 25,204 ROS messages unchanged|
+|B5 GPU contention|3b116d5|Stub CSV → exit 75 without CSV|bash v87/lock_test.sh|
+|B6 capacity|e10b5f9|Constant 480 → config fallback 480, 375 and 620 tested|v87/battery_test.py and v87-b6, 120 ROS frames|
+|B7 singleton MPPT|see git log|March half144 local previously aborted → completed|v87-b7 and v87/singleton.py|
+
+Annual AC changes in Wh from temperature rounding, seed 100 Dubai 2023, are +0.083 legacy, +0.108 uniform, −0.049 edge, +0.091 shadow and −0.362 shadow_uniform. See data/v87/b/energy.4Yc1bz/annual.json against data/v87/energyfarm/final-energy. The previous site-101 manifest under data/v8/farm is preserved. Regeneration changes 650 objects to 648 and digest dc350e48 to 4c7d2929. The sensor baselines do not enable this scatter. No old outputs converted.
+B7 8271376
