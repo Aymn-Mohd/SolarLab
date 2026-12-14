@@ -146,7 +146,14 @@ class Farm:
 
     @property
     def digest(self):
-        return hashlib.sha256(self.to_json(separators=(',', ':')).encode()).hexdigest()
+        """SHA-256 of the canonical catalogue JSON. Cached: the catalogue is treated as immutable once built; the
+        cache is dropped if the list is replaced or changes length (in-place edits of entries are not tracked)."""
+        key = (id(self.catalogue), len(self.catalogue))
+        cached = getattr(self, '_digest', None)
+        if cached is None or cached[0] != key:
+            cached = (key, hashlib.sha256(self.to_json(separators=(',', ':')).encode()).hexdigest())
+            self._digest = cached
+        return cached[1]
 
     def manifest(self):
         kinds = {}
