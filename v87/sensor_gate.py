@@ -1,13 +1,16 @@
+import os
 import time,numpy as np,json
 from pathlib import Path
 from v8.sensors import Sensors
 from v8.poses import T,Rot
 from v8.farm import Farm
 def load(p):return json.loads(p.read_text())
+seed=int(os.environ.get('DEV_SEED',100))
+assert seed in (100,101)
 for site in ['flat','rolling']:
- d=Path(f'data/v8/stream-100-5-{site}')
+ d=Path(f'data/v8/stream-{seed}-5-{site}')
  farm=Farm(load(d/'run.json')['config']);history=load(d/'history.json');plant=load(d/'plant.json')
- start=time.perf_counter();s=Sensors(farm,100);setup=time.perf_counter()-start
+ start=time.perf_counter();s=Sensors(farm,seed);setup=time.perf_counter()-start
  assert np.array_equal(s.ht,load(d/'ground.json'))
  sec=0
  for i,row in enumerate(history):
