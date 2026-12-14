@@ -24,20 +24,25 @@ def stream(seed, layer, *key):
 
 
 def _mix(z):
-    with np.errstate(over='ignore'):
-        z = (z ^ (z >> np.uint64(30))) * _M1
-        z = (z ^ (z >> np.uint64(27))) * _M2
-        return z ^ (z >> np.uint64(31))
+    # Wrapping uint64 arithmetic; callers hold np.errstate(over='ignore') (entering it per call dominated
+    # scalar terrain queries).
+    z = (z ^ (z >> np.uint64(30))) * _M1
+    z = (z ^ (z >> np.uint64(27))) * _M2
+    return z ^ (z >> np.uint64(31))
+
+
+def _lattice(salt, ix, iy):
+    ix = np.asarray(ix, np.int64).astype(np.uint64)
+    iy = np.asarray(iy, np.int64).astype(np.uint64)
+    z = _mix(np.uint64(salt) ^ (ix * _GOLD)) ^ (iy * _M2)
+    z = _mix(z + _GOLD)
+    return (z >> np.uint64(11)).astype(np.float64) * (1.0 / 9007199254740992.0)
 
 
 def lattice(salt, ix, iy):
     """Uniform [0,1) value for each integer lattice point; pure function of (salt, ix, iy)."""
-    ix = np.asarray(ix, np.int64).astype(np.uint64)
-    iy = np.asarray(iy, np.int64).astype(np.uint64)
     with np.errstate(over='ignore'):
-        z = _mix(np.uint64(salt) ^ (ix * _GOLD)) ^ (iy * _M2)
-        z = _mix(z + _GOLD)
-    return (z >> np.uint64(11)).astype(np.float64) * (1.0 / 9007199254740992.0)
+        return _lattice(salt, ix, iy)
 
 
 def value_noise(salt, x, y):
@@ -49,8 +54,9 @@ def value_noise(salt, x, y):
     ix, iy = fx.astype(np.int64), fy.astype(np.int64)
     u = tx * tx * tx * (tx * (tx * 6 - 15) + 10)
     v = ty * ty * ty * (ty * (ty * 6 - 15) + 10)
-    a = lattice(salt, ix, iy)
-    b = lattice(salt, ix + 1, iy)
-    c = lattice(salt, ix, iy + 1)
-    d = lattice(salt, ix + 1, iy + 1)
+    with np.errstate(over='ignore'):
+        a = _lattice(salt, ix, iy)
+        b = _lattice(salt, ix + 1, iy)
+        c = _lattice(salt, ix, iy + 1)
+        d = _lattice(salt, ix + 1, iy + 1)
     return 2 * (a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v) - 1
