@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
+import {paint} from '../v8/dust/material.mjs'
 import {experiment} from './weather.mjs'
 const $=id=>document.getElementById(id),{parks,textures,ref}=window.inputs
 const labels={dubai:'Dubai · Fixed south',tracker:'Desert · Tracking',europe:'Grassland · 2P',agrisolar:'Agrisolar · Crops'}
@@ -9,6 +10,7 @@ renderer.setPixelRatio(Math.min(1.5,devicePixelRatio));$('view').append(renderer
 const cam=new T.PerspectiveCamera(57,1,.025,280);cam.up.set(0,0,1)
 const controls=new OrbitControls(cam,renderer.domElement);controls.maxDistance=95;controls.maxPolarAngle=1.56
 new ResizeObserver(()=>{const w=$('view').clientWidth,h=$('view').clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}).observe($('view'))
+let dirty=[],lastTick=-1
 let scene,site,layout,sim,robot,sun,points,modules,hour,route,mode='orbit',running=false,time=0,d=0,wh=0,energy=0,log=[],pulse=false,rate=0
 const select=(id,values,names={})=>{let prior=$(id).value;$(id).replaceChildren(...values.map(v=>new Option(names[v]||v,v)));if(values.map(String).includes(prior))$(id).value=prior}
 const unique=a=>Array.from(new Set(a))
@@ -67,6 +69,15 @@ function setup(){
   scene.add(m);return m
  }
  group(parts,new T.BoxGeometry());group(leaves,new T.SphereGeometry(.5,7,5))
+ dirty=[];lastTick=-1
+ for(const i of sim.site.injection){
+  const canvas=document.createElement('canvas')
+  canvas.width=128;canvas.height=256
+  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace
+  const coating=new T.Mesh(new T.PlaneGeometry(),new T.MeshStandardMaterial({map,roughness:.48}))
+  coating.applyMatrix4(panels[i][0]);coating.translateZ(sim.panels[i].t/2+.0005)
+  scene.add(coating);dirty.push({i,canvas,map})
+ }
  const grid=document.createElement('canvas');grid.width=256;grid.height=512
  const g=grid.getContext('2d');g.fillStyle='white';g.fillRect(0,0,256,512);g.fillStyle='#678599'
  for(let j=0;j<12;j++){g.fillRect(0,j*512/12,256,2);g.fillRect(j*256/6,0,2,512)}
@@ -120,6 +131,16 @@ function sample(){
  for(const [id,v] of Object.entries({dc:(dc/1000).toFixed(2)+' kW',energy:energy.toFixed(2)+' Wh',mass:(1000*r.retained).toFixed(2)+' g',sr:(sr*100).toFixed(2)+'%',mission:wh.toFixed(3)+' Wh'}))$(id).textContent=v
  const sun=sim.site.sun;sunlight(sun,beam)
  sim.panels.forEach((p,i)=>modules.setColorAt(i,new T.Color(.018,.052,.103).lerp(new T.Color(.73,.52,.3),1-r.panels[p.id].tr)))
+ if(lastTick<0||sim.state.tick-lastTick>=6||sim.state.tick===lastTick||!pulse){
+  for(const {i,canvas,map} of dirty){
+   const p=sim.panels[i],bin=sim.state.bins[p.id]
+   if(lastTick>=0&&map.userData.mass===r.panels[p.id].kg)continue
+   const bytes=paint(sim.transmission(p),i,128,256)
+   canvas.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(bytes.buffer),128,256),0,0)
+   map.userData.mass=r.panels[p.id].kg;map.needsUpdate=true
+  }
+  lastTick=sim.state.tick
+ }
  if(modules.instanceColor)modules.instanceColor.needsUpdate=true
  const a=points.geometry.attributes.position
  sim.state.air.forEach((b,i)=>a.setXYZ(i,b.x,b.y,b.z));a.needsUpdate=true;points.geometry.setDrawRange(0,sim.state.air.length)
@@ -138,7 +159,7 @@ for(const k of ['cloud','aod','wind','speed'])$(k).oninput=()=>{weather();sample
 for(const k of ['orbit','chase','nav','closeup'])$(k).onclick=()=>view(k)
 $('hour').oninput=load;$('reset').onclick=load
 $('pulse').onclick=()=>{if(sim.state.issued>=sim.c.count){if(sim.state.air.length)return;sim.state.issued=0}pulse=true;view('closeup')}
-$('wash').onclick=()=>{sim.wash();sample()}
+$('wash').onclick=()=>{sim.wash();lastTick=-1;sample()}
 $('run').onclick=()=>{if(d>=layout.length)d=0;running=!running;$('run').textContent=running?'Pause':'Drive';if(running)view('chase')}
 $('export').onclick=()=>{const el=document.createElement('a');el.download=layout.preset+'-observations.json';el.href=URL.createObjectURL(new Blob([JSON.stringify({profile:'0.8.8-dev',layout:layout.hash,log,events:sim.state.events})],{type:'application/json'}));el.click();setTimeout(()=>URL.revokeObjectURL(el.href),2000)}
 let last=performance.now(),acc=0
@@ -150,7 +171,7 @@ function frame(now){
    const previous=rate
    if(pulse){sim.step();pulse=sim.state.issued<sim.c.count||sim.state.air.length>0}
    if(running){const dt=Math.min(1/30,(layout.length-d)/+$('speed').value);d+=dt*+$('speed').value;wh+=85*dt/3600;if(d>=layout.length-1e-8){running=false;$('run').textContent='Drive'}}
-   time+=1/30;sample();energy+=(previous+rate)/216000
+   time+=1/30;sample();energy+=(previous+rate)/216000;log.at(-1).ac_wh=energy
   }
  }
  const i=Math.min(99,Math.floor(d/layout.length*100)),f=d/layout.length*100-i

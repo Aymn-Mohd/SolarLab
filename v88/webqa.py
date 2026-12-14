@@ -14,6 +14,9 @@ with sync_playwright() as pw:
  for park in choices:
   p.select_option('#park',park);p.wait_for_timeout(1000)
   p.screenshot(path=root/(park+'.png'))
+  p.eval_on_selector('#hour','e=>{e.value=0;e.dispatchEvent(new Event("input"))}')
+  assert float(p.inner_text('#dc').split()[0])==0
+  p.eval_on_selector('#hour','e=>{e.value=12;e.dispatchEvent(new Event("input"))}')
   before=p.inner_text('#dc');p.eval_on_selector('#cloud','e=>{e.value=60;e.dispatchEvent(new Event("input"))}')
   assert float(p.inner_text('#dc').split()[0])<float(before.split()[0])
   p.eval_on_selector('#cloud','e=>{e.value=0;e.dispatchEvent(new Event("input"))}')

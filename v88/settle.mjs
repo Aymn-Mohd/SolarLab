@@ -1,3 +1,4 @@
+import {paint} from '../v8/dust/material.mjs'
 import path from 'node:path'
 import fs from 'node:fs'
 import {createHash} from 'node:crypto'
@@ -22,3 +23,10 @@ assert(dusty.alive===0&&Math.abs(dusty.error)<1e-10&&clean.watts===washed.watts)
 if(sim.c.count&&sim.c.retention&&sim.c.wind===.18)assert(dusty.retained>0)
 fs.writeFileSync(out,JSON.stringify({layout:layout.hash,config:sim.c,clean,dusty,washed,maps,sun:ref.sun}),{flag:'wx'})
 console.log(layout.preset,sim.state.hits,dusty.retained,clean.watts,dusty.watts,washed.watts)
+
+const folder=path.join(path.dirname(out),'glass')
+fs.mkdirSync(folder)
+for(const [i,p] of sim.panels.entries()){
+ if(maps[p.id])fs.writeFileSync(path.join(folder,i+'.rgba'),paint(maps[p.id],i))
+}
+fs.writeFileSync(path.join(folder,'clean.rgba'),paint(null))

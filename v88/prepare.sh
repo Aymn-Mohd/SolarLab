@@ -9,6 +9,7 @@ cp "$src/layout.json" "$out/"
 .cpu/bin/python v88/solar.py "$out/layout.json" "$out/sky.json"
 guard
 node v88/settle.mjs "$out/layout.json" "$out/weather.json" "${WEATHER:-}"
+node v88/weather_test.mjs "$out"
 guard
 python3 v88/atlas.py "$out/layout.json" "$out/atlas"
 guard
