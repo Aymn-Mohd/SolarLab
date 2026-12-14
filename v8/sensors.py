@@ -27,7 +27,8 @@ class Sensors:
   self.camera=np.stack([(x+.5-w/2)*2/w,(y+.5-self.h/2)*2/w,np.ones_like(x)],-1).reshape(-1,3)
   a,b=np.meshgrid(np.deg2rad(np.arange(360)),np.deg2rad([0,-10,-22,8,18]))
   self.lidar=np.stack([np.cos(a)*np.cos(b),np.sin(a)*np.cos(b),np.sin(b)],-1).reshape(-1,3)
-  self.ht=np.array([[farm.height(x,y) for x in np.arange(-10,25.25,.25)] for y in np.arange(-6,17.25,.25)],'f')
+  X,Y=np.meshgrid(np.arange(-10,25.25,.25),np.arange(-6,17.25,.25))
+  self.ht=np.broadcast_to(farm.height(X,Y),X.shape).astype("f")
  def ground(self,p):
   x=(p[:,0]+10)*4;y=(p[:,1]+6)*4
   a=x.astype(int).clip(0,self.ht.shape[1]-2);b=y.astype(int).clip(0,self.ht.shape[0]-2)
