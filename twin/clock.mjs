@@ -1,4 +1,5 @@
 // Stream only one sample at a time. The parent commits the entire state with each bag.
+import {advance} from '../studio/surface.js'
 import {Simulation,defaults,ac,robot} from '../studio/engine.js'
 import {readFileSync} from 'node:fs'
 import {once} from 'node:events'
@@ -18,8 +19,8 @@ function readAsset(){
   const heat=Math.exp(-3.47-.0594*c.wind)+.003
   for(const p of s.panels){
    if(poa!==null)p.poa=poa
-   p.temp=c.air+p.poa*heat
-   p.clean=c.rating*p.poa/1000*(1-.0029*(p.temp-25))
+   p.temp=c.air+p.poa*heat*(1-.23*(s.surface?.wet??0))
+   p.clean=(s.surface?.film??1)*c.rating*p.poa/1000*(1-.0029*(p.temp-25))
    p.dc=p.clean*p.sr*(fault&&p.row===1?.5:1)
    const r=s.rows[p.row];r.clean+=p.clean;r.dc+=p.dc;r.poa+=p.poa/c.columns
   }
@@ -35,7 +36,8 @@ function tick(dt){
  const c=a.c,prev=a.current
  a.t+=dt;a.dx+=dt*c.wind*Math.sin(c.bearing*Math.PI/180);a.dy+=dt*c.wind*Math.cos(c.bearing*Math.PI/180)
  a.rain+=dt*c.rain/3600
- if(a.rain>6+1e-10){a.loss.fill(0);a.grace=14*86400}
+ if(c.coupled)advance(a,dt)
+ else if(a.rain>6+1e-10){a.loss.fill(0);a.grace=14*86400}
  else if(a.grace>0)a.grace=Math.max(0,a.grace-dt)
  else{
   const inc=dt*c.rate/8640000*c.soil*(.5+c.wind/4)*(1-c.moisture/100)
@@ -48,8 +50,10 @@ function tick(dt){
  a.current=s
 }
 a.current=readAsset()
-for(let i=next;i<=Math.ceil(cfg.duration/cfg.period);i++){
- const target=Math.min(cfg.duration,i*cfg.period),log=[]
+const hz=cfg.sensor_rate
+for(let i=next;i<=(hz?Math.round(cfg.duration*hz):Math.ceil(cfg.duration/cfg.period));i++){
+ const sample=hz?i/hz:Math.min(cfg.duration,i*cfg.period),log=[]
+ const target=hz?Math.floor(i/Math.round(hz*cfg.period))*cfg.period:sample
  while(true){
   while(idx<cfg.events.length&&cfg.events[idx].t<=a.t){
    const e=cfg.events[idx++];log.push(e)
@@ -62,7 +66,8 @@ for(let i=next;i<=Math.ceil(cfg.duration/cfg.period);i++){
   if(a.t>=target)break
   tick(Math.min(1,target-a.t,(cfg.events[idx]?.t??Infinity)-a.t))
  }
- const state={t:a.t,c:a.c,loss:a.loss,dx:a.dx,dy:a.dy,rain:a.rain,grace:a.grace,wh:a.wh,cleanWh:a.cleanWh,clearWh:a.clearWh,rowsWh:a.rowsWh}
- const out={s:a.current,log,checkpoint:{state,idx,next:i+1,poa,fault},layout:i===next?a.layout:undefined}
+ const state={wet:a.wet,mud:a.mud,t:a.t,c:a.c,loss:a.loss,dx:a.dx,dy:a.dy,rain:a.rain,grace:a.grace,wh:a.wh,cleanWh:a.cleanWh,clearWh:a.clearWh,rowsWh:a.rowsWh}
+ const s=hz?{...a.current,t:sample,ms:a.start+1000*sample,rover:robot(a.c,a.layout,sample),plant_t:a.t}:a.current
+ const out={s,log,checkpoint:{state,idx,next:i+1,poa,fault},layout:i===next?a.layout:undefined}
  if(!process.stdout.write(JSON.stringify(out)+'\n'))await once(process.stdout,'drain')
 }

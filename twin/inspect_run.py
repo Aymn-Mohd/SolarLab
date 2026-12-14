@@ -21,7 +21,7 @@ def audit(a):
             electrical=csv.DictReader(f)
             records=map(json.loads,jf)
             for rec,(ns,messages) in zip(records,groups(ch),strict=True):
-                assert ns==rec['sim_ns'] and ns>prev and rec['frame']==count
+                assert ns==rec['sim_ns'] and ns>prev and rec.get('frame',count)==count
                 prev=ns
                 assert set(messages)==set(rec['cdr'])
                 for name,(m,raw) in messages.items():
@@ -44,7 +44,10 @@ def audit(a):
                             for col in ['volts','amps','watts','irradiance_wm2','temperature_c']:
                                 assert np.float32(row[dict(irradiance_wm2='poa_wm2',temperature_c='cell_c').get(col,col)])==getattr(m,col)[j]
                     if name=='/solarlab/gt/odom':assert m.pose.pose.position.x==rec['gt']['x']
-                count+=1
+                if 'frame' in rec:count+=1
+                else:
+                    imu=messages['/solarlab/imu'][0]
+                    assert rec['imu']==[getattr(v,k) for v in (imu.linear_acceleration,imu.angular_velocity) for k in 'xyz']
             assert next(electrical,None) is None
     assert count==expected['frames']
     print(json.dumps(dict(frames=count,messages=total,sha256=digest.hexdigest(),status='PASS')))

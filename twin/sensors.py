@@ -60,6 +60,9 @@ def camera(s,c,layout,condition,rng):
             local_flat[idx]=y[sub]
     floor=_GROUND&(_GROUND_DIST<depth)
     depth[floor]=_GROUND_DIST[floor];hit[floor]=0
+    if 'terrain' in layout:
+        from .terrain import rays
+        depth,hit,local,floor=rays(c,r,layout,X,_NORTH,_VERTICAL,.6,13.)
     sem=np.where(hit,2,np.where(floor,1,0)).astype('u1')
     light=max(0,math.sin(math.radians(condition.get('elevation',s['sun']['elevation']))))
     rgb=np.empty((H,W,3),float)
@@ -87,6 +90,22 @@ def camera(s,c,layout,condition,rng):
             if dist<1:continue
             u=int(W/2+F*((j*1.71)%span-rx)/dist)
             cv2.rectangle(rgb,(u-4,60),(u+4,74),(60+30*j,90,28*j),-1)
+    if 'surface' in s:
+        e=s['surface'];wet=e['wet']
+        rgb[floor]*=1-.32*wet
+        if has_hit:
+            mud=np.asarray(e['mud'])[ix//cols]
+            edge=np.clip(.5-loc_k/c['length'],0,1)
+            wind=np.sin(np.deg2rad(e['bearing']))
+            streak=np.abs(np.sin(xx*38+loc_k*wind))**24
+            tint=np.clip((1-sr)*(.5*edge+.4*wind*(xx%step_w/step_w-.5))+mud*streak,0,1)
+            rgb[k]=rgb[k]*(1-tint[:,None])+_DUST_RGB*tint[:,None]
+            rgb[k]+=wet*(streak[:,None]*26+7+28*(np.sin(xx*109+loc_k*21)[:,None]>.95))
+        haze=np.exp(-np.minimum(depth,40)*(.002*e['turbidity']+.052*e['airborne']))
+        rgb=rgb*haze[...,None]+np.array([212,196,166])*(1-haze[...,None])
+        rg=np.random.default_rng([c['seed'],int(s['t']*1000),611])
+        for x,y in rg.integers([0,0],[W,H],size=(int(e['rain']*3),2)):
+            cv2.line(rgb,(x,y),(x+int(e['wind']*math.sin(math.radians(e['bearing']))/3),y+4),(184,190,201),1)
     rgb=np.clip(rgb*(.03+light)+rng.normal(0,1.2,rgb.shape),0,255).astype('u1')
     temp=np.full((H,W),c['air'],float)
     if has_hit:
@@ -96,6 +115,9 @@ def camera(s,c,layout,condition,rng):
 
 def lidar(r,c,layout,noise,rng):
     # Observer at 0.65 m. Intersect rays with support posts and tilted tables.
+    if 'terrain' in layout:
+        from .terrain import cloud
+        return cloud(r,c,layout,noise,rng,A,_LIDAR_DZ)
     a=A+r['yaw'];dx=np.cos(a);dy=np.sin(a)
     x,y=r['x'],r['y']
     panels=layout['panels']
@@ -142,6 +164,10 @@ def sense(s,c,layout,idx,case):
     under=0<=r['x']<=layout['span'] and min(abs(r['y']-j*c['pitch']) for j in range(c['rows']))<c['length']*math.cos(math.radians(c['tilt']))/2
     gnss=None if under else [25.2+(r['y']+rng.normal(0,.3))/111320,55.3+(r['x']+rng.normal(0,.3))/_COS_LAT_252,.65]
     imu=(rng.normal(0,.004,6)+_IMU_GRAVITY).tolist()
+    if 'terrain' in layout:
+        b,g=r['pitch'],r['roll']
+        imu[0]+=9.81*math.sin(b);imu[1]+=9.81*math.cos(b)*math.sin(g);imu[2]+=9.81*(math.cos(b)*math.cos(g)-1)
+        if gnss:gnss[2]+=r['z']
     odom=[r['x']*1.002+rng.normal(0,.003),r['y']*.999+rng.normal(0,.003),r['yaw']+rng.normal(0,.001)]
     channels=[]
     for p in s['panels']:

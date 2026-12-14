@@ -29,6 +29,8 @@ const fields = {
     length: 'Length m',
     rating: 'Panel W',
     dust: 'Initial loss %',
+    coupled:'Surface physics · 0 off / 1 on',
+    grade:'East grade %',cross:'North grade %',rollHeight:'Rolling amplitude m',rough:'Roughness m',rut:'Rut depth m',terrainSeed:'Terrain seed',
   },
   missionFields: {
     speed: 'Speed m/s',
@@ -302,11 +304,12 @@ function refresh() {
       fmt(c.air) +
       ' °C',
   )
+  set('surfaceLaw',c.coupled?'Synthetic partial wash · wet glass '+fmt(100*sim.wet,1)+'% · airborne index '+fmt(s.surface.airborne,2)+' · mud loss on row 1 '+fmt(100*sim.mud[1],2)+' pp':'Legacy model · cleaning or over 6 mm of rain clears dust.')
   set(
     'rainState',
     fmt(sim.rain, 3) +
       ' mm today · ' +
-      (sim.grace ? 'Rain reset active' : 'No rain reset') +
+      (c.coupled?'Partial wash':sim.grace ? 'Rain reset active' : 'No rain reset') +
       ' · ' +
       sim.events.length +
       ' logged changes',
@@ -380,6 +383,10 @@ all('.apply').forEach(
       }
     }),
 )
+$('dunes').onclick=()=>{
+  reset(new Simulation({...defaults,seed:100,coupled:1,grade:3,cross:1.5,rollHeight:.14,rough:.014,rut:.026,terrainSeed:103,wind:8,rain:3,dust:16,cover:30}))
+  camera('follow')
+}
 $('restart').onclick = () => reset(new Simulation(sim.initial))
 $('run').onclick = () => playingState(!playing)
 $('step').onclick = () => {

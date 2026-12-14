@@ -77,6 +77,7 @@ export async function dataset(spec, progress = () => {}) {
   const panels = table(
     'run,t_s,row,panel_id,cloud,beam_transmittance,dni_wm2,dhi_wm2,poa_wm2,cell_c,sr,clean_dc_w,dc_w\n',
   )
+  const extra=table('t_s,z_m,pitch_rad,roll_rad,terrain_wh,wet_fraction,airborne,film_transmission,wet_albedo,loose_by_row,mud_by_row,wheel_xyz_m\n')
   const mission = table('run,t_s,x_m,y_m,yaw_rad,corridor,path_m,used_wh,battery_wh,status\n')
   cursor = 0
   for (let t = 0; t <= duration; t++) {
@@ -119,6 +120,7 @@ export async function dataset(spec, progress = () => {}) {
         s.clearWh - s.wh,
       ]),
     )
+    if(config.coupled||sim.layout.terrain)extra.push(csv([t,r.z??0,r.pitch??0,r.roll??0,r.terrainWh??0,s.surface?.wet??0,s.surface?.airborne??0,s.surface?.film??1,s.surface?.albedo??c.albedo,sim.loss.join('|'),sim.mud.join('|'),r.wheels?.flat().join('|')??'flat']))
     mission.push(csv([run, t, r.x, r.y, r.yaw, r.corridor, r.traveled, r.wh, r.remaining, r.state]))
     for (const row of s.rows)
       rows.push(
@@ -164,7 +166,9 @@ export async function dataset(spec, progress = () => {}) {
     'panels.csv': panels.finish(),
     'mission.csv': mission.finish(),
   }
+  if(config.coupled||sim.layout.terrain)files['surface.csv']=extra.finish()
   const manifest = {
+    terrain_sha256:await digest(json(sim.layout.terrain??'flat')),source:'analytic',
     run,
     version: VERSION,
     layout_sha256: await digest(files['layout.json']),

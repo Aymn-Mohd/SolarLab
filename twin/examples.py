@@ -96,6 +96,7 @@ class Onnx(Base):
         p='CUDAExecutionProvider' if c['device'].startswith('cuda') else 'CPUExecutionProvider'
         if p not in ort.get_available_providers():raise RuntimeError('provider unavailable')
         self.net=ort.InferenceSession(c['weights'],providers=[p])
+        if self.net.get_providers()[0]!=p:raise RuntimeError("provider fallback")
         self.input_name=self.net.get_inputs()[0].name
     def predict(self,o):
         x=o['rgb'].transpose(2,0,1)[None].astype('f4')/255

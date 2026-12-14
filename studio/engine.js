@@ -1,10 +1,12 @@
 // SolarLab Studio: SI, UTC milliseconds, east/north/up, fixed local UTC offset.
-export const VERSION = '0.4.0',
+import {ground,contact,advance,surface} from './surface.js'
+export const VERSION = '0.6-dev',
   D = Math.PI / 180,
   TILE = 512,
   SIZE = 256,
   HEIGHT = 120
 export const defaults = {
+  coupled:0, grade:0,cross:0,rollHeight:0,rough:0,rut:0,terrainSeed:100,
   seed: 100,
   date: '2027-02-15',
   hour: 12,
@@ -39,6 +41,7 @@ export const defaults = {
   rain: 0,
 }
 export const limits = {
+  coupled:[0,1,1],grade:[-8,8,.1],cross:[-8,8,.1],rollHeight:[0,.25,.01],rough:[0,.025,.001],rut:[0,.05,.001],terrainSeed:[100,109,1],
   seed: [5, 2147483647, 1],
   hour: [0, 23.99, 0.01],
   latitude: [-80, 80, 0.01],
@@ -221,7 +224,7 @@ export function layout(c) {
     segments.push({ x, y, dx, dy, len, start: distance })
     distance += len
   }
-  return { panels, span, depth, route, segments, distance }
+  const l={ panels, span, depth, route, segments, distance };ground(c,l);return l
 }
 export function robot(c, l, t) {
   const duration = (l.distance * c.passes) / c.speed,
@@ -256,7 +259,7 @@ export function robot(c, l, t) {
           ? 'Waiting'
           : 'Inspecting'
   const need = (duration * watts + c.startDelay * idle) / 3600
-  return {
+  return contact(c,l,{
     x,
     y,
     yaw: Math.atan2(s.dy, s.dx) + (reverse ? Math.PI : 0),
@@ -267,10 +270,11 @@ export function robot(c, l, t) {
     need,
     duration: duration + c.startDelay,
     state,
-  }
+  })
 }
 export class Simulation {
   constructor(config = defaults) {
+    config={...defaults,...config}
     validate(config)
     this.initial = { ...config }
     this.c = { ...config }
@@ -281,7 +285,7 @@ export class Simulation {
     this.dx = 0
     this.dy = 0
     this.rain = 0
-    this.grace = 0
+    this.grace = 0;this.wet=0;this.mud=Array(config.rows).fill(0)
     const rng = random(config.seed ^ 0x413bd2)
     this.factors = Array.from({ length: config.rows }, (_, r) => (r ? 0.75 + 0.5 * rng() : 0))
     this.loss = this.factors.map((f) => clamp((f * config.dust) / 100, 0, 0.3))
@@ -304,6 +308,7 @@ export class Simulation {
   action(kind) {
     if (!['wash', 'dust'].includes(kind)) throw Error('Unknown intervention')
     this.loss = this.loss.map((v, r) => (r && kind === 'dust' ? Math.min(0.3, v + 0.05) : 0))
+    if(kind==="wash")this.mud.fill(0)
     this.events.push({ t: this.t, action: kind })
     this.current = this.read()
   }
@@ -312,6 +317,8 @@ export class Simulation {
       ms = this.start + this.t * 1000,
       sun = sunAt(ms, c),
       a = c.tilt * D
+    const env=c.coupled?surface(this):null
+    if(env)sun.dni*=Math.exp(-.25*env.airborne)
     const up = Math.max(0, sun.up),
       inc = Math.max(0, sun.up * Math.cos(a) - sun.north * Math.sin(a))
     const sky = (1 + Math.cos(a)) / 2,
@@ -324,7 +331,7 @@ export class Simulation {
     for (let row = 0; row < nRows; row++) {
       rows[row] = {
         row,
-        sr: 1 - this.loss[row],
+        sr: 1 - this.loss[row] - (env?.mud[row]??0),
         clean: 0,
         dc: 0,
         poa: 0,
@@ -351,9 +358,9 @@ export class Simulation {
         dni = sun.dni * trans
       const dhi = sun.dhi * (0.5 + 0.5 * trans) + 0.32 * (sun.dni - dni) * up
       const ghi = dni * up + dhi,
-        poa = dni * inc + dhi * sky + ghi * c.albedo * ground
-      const temp = c.air + poa * heat
-      const clean = ((c.rating * poa) / 1000) * (1 - 0.0029 * (temp - 25)),
+        poa = dni * inc + dhi * sky + ghi * (env?.albedo??c.albedo) * ground
+      const temp = c.air + poa * heat*(1-.23*(env?.wet??0))
+      const clean = (env?.film??1)*((c.rating * poa) / 1000) * (1 - 0.0029 * (temp - 25)),
         dc = clean * r.sr
       r.clean += clean
       r.dc += dc
@@ -394,6 +401,7 @@ export class Simulation {
       cloud,
       wh: this.wh,
       cleanWh: this.cleanWh,
+      ...(env?{surface:env}:{}),
       rover: robot(c, this.layout, this.t),
     }
   }
@@ -404,7 +412,8 @@ export class Simulation {
     this.dx += c.wind * Math.sin(c.bearing * D)
     this.dy += c.wind * Math.cos(c.bearing * D)
     this.rain += c.rain / 3600
-    if (this.rain > 6 + 1e-10) {
+    if(c.coupled)advance(this,1)
+    else if (this.rain > 6 + 1e-10) {
       this.loss.fill(0)
       this.grace = 14 * 86400
     } else if (this.grace > 0) this.grace--

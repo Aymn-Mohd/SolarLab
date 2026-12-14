@@ -51,6 +51,13 @@ def make(ns,s,images,points,scan,obs,label):
         o.pose.pose.position.x=float(v[0]);o.pose.pose.position.y=float(v[1]);rot(o.pose.pose.orientation,v[2])
         o.pose.covariance[0]=o.pose.covariance[7]=.0025;o.pose.covariance[35]=.0001
         out[k]=o
+    if 'pitch' in r:
+        from .terrain import quat
+        q=quat(r)
+        t=out['/tf'].transforms[2].transform;pose=out['gt/odom'].pose.pose
+        t.translation.z=pose.position.z=r['z']
+        for rot3 in [t.rotation,pose.orientation]:
+            rot3.x,rot3.y,rot3.z,rot3.w=q
     j=JointState(header=head('base_link'),name=_WHEEL_NAMES,position=[r['traveled']/.13]*4)
     out['joint_states']=j
     for k,a in images.items():

@@ -18,7 +18,7 @@ async function poll(){
    for(const [k,src] of Object.entries(packet.images))$('latest-'+k).src='data:image/png;base64,'+src
    previous=packet.frame;refresh()
   }
-  set('linkstate','Frame '+previous+' · last received '+new Date().toLocaleTimeString())
+  set('linkstate',(packet.streams?.rgb.source??'analytic')+' RGB · analytic lidar & IR · Frame '+previous+' · last received '+new Date().toLocaleTimeString())
  }catch(e){set('linkstate','Waiting for twin · '+e.message)}
  setTimeout(poll,500)
 }

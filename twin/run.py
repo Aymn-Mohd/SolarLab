@@ -30,6 +30,16 @@ def check(folder):
 def config(a):
     if not all(map(math.isfinite,[a.hours,a.speed,a.period,a.reserve_gb])) or a.reserve_gb<0 or a.seed not in range(100,110) or not math.isfinite(a.hours) or a.hours<=0 or a.period<=0 or a.speed<=0 or a.chunk<=0:raise ValueError('Only dev 100–109, positive durations/rates')
     opts={'seed':a.seed,'schema':'0.5.0','duration':a.hours*3600,'period':a.period,'chunk':a.chunk,'site':a.site,'studio':{},'events':[],'model':a.model,'backend':'analytic'}
+    if a.sensor_rate:
+        n=a.sensor_rate
+        if any(abs(x*n-round(x*n))>1e-6 for x in (a.period,opts['duration'])):raise ValueError('period and duration must be whole sensor ticks')
+        opts.update(schema='0.6-dev',sensor_rate=n,stamp_unit='integer_ms')
+    if a.render=='isaac':
+        preset=ROOT/'data/v6/paired/preset.json'
+        expected=json.loads(preset.read_text())
+        if a.config or a.calibration or a.weather or any(opts.get(k)!=expected[k] for k in ['seed','period','sensor_rate']) or opts['duration']>expected['duration']:
+            raise ValueError('Isaac replay requires the baked 20 Hz seed 100 preset, period 10 and <=5 s')
+        opts.update(studio=expected['studio'],backend='isaac-replay',render_hash=sha(preset.with_name('live')/'snapshot.json'))
     if a.config:
         cfg=json.loads(a.config.read_text());opts['studio']=cfg.get('config',{});opts['events']=cfg.get('events',[])
         if opts['studio'].get('seed',a.seed)!=a.seed:raise ValueError('seed mismatch')
@@ -73,8 +83,11 @@ def save_frame(path,i,ns,wall,s,images,points,obs,label,hashes,events,handles=No
     r=s['rover']
     extra={k:v for k,v in obs.items() if k!='channels'}
     record=dict(frame=i,sim_ns=ns,wall_ns=wall,tag=tag,observations=extra,gt=r,label=label,sun=s['sun'],sr=[row['sr'] for row in s['rows']],cloud=s['cloud'],ac_w=s['ac'],wh=s['wh'],events=events,cdr=hashes)
+    if 'surface' in s:record['surface']=s['surface']
+    if 'plant_t' in s:record['plant_t']=s['plant_t']
+    from .terrain import quat
     with (nullcontext(handles) if handles is not None else FrameWriter(path)) as logs:
-        print(tag,r['x'],r['y'],0,0,0,math.sin(r['yaw']/2),math.cos(r['yaw']/2),file=logs.gt)
+        print(tag,r['x'],r['y'],r.get('z',0),*(quat(r) if 'pitch' in r else [0,0,math.sin(r['yaw']/2),math.cos(r['yaw']/2)]),file=logs.gt)
         print(tag,'rgb/'+tag+'.png',file=logs.rgb)
         print(tag,'depth/'+tag+'.png',file=logs.depth)
         logs.elec.writerows([i,ns,wall,*row] for row in obs['channels'])
@@ -104,9 +117,16 @@ def segment(a):
     if (dest/'complete.json').exists():print('already complete');return
     meta=dict(seed=a.seed,config_hash=sha(fp),commit=commit(),schema=cfg['schema'])
     if ck and check(ck.parent)['config_hash']!=meta['config_hash']:raise ValueError('changed config')
+    from .rates import contract,interleave
+    rate=a.sensor_rate
+    meta['streams']=contract(rate,a.period) if rate else {k:dict(hz=1/a.period,source='analytic') for k in contract(20,a.period)}
+    if a.render=='isaac':
+        rendered=ROOT/'data/v6/paired/live'
+        assert (rendered/'render.json').exists()
+        for k in ['rgb','depth','semantic','instance','camera_info']:meta['streams'][k]['source']='Isaac RTX replay'
     clock=['node',str(ROOT/'twin/clock.mjs'),str(fp)]+([str(ck)] if ck else [])
     start=time.monotonic();start_t=None;last_t=0;count=0;tmp=None;w=None;fw=None;model=None
-    rclpy.init();bridge=Bridge(a.period)
+    rclpy.init();bridge=Bridge(.01 if rate else a.period)
     if a.model:
         from .models import Live
         model=Live(a,bridge)
@@ -116,6 +136,11 @@ def segment(a):
             blob=json.loads(line);s=blob['s'];state=blob['checkpoint'];c=state['state']['c'];i=state['next']-1
             if 'layout' in blob:
                 layout=blob['layout']
+                if 'terrain' in layout:
+                    from .terrain import collision
+                    mesh=dest/'terrain.obj'
+                    if not mesh.exists():collision(mesh,c,layout)
+                    meta['terrain_sha256']=sha(mesh)
                 if not (dest/'layout.json').exists():write(dest/'layout.json',layout)
             if start_t is None:start_t=s['t'];origin=time.monotonic()
             if tmp is None:
@@ -123,10 +148,24 @@ def segment(a):
                 tmp=dest/('.pending-%09d'%i);dirs(tmp);w=Writer(tmp/'bag');fw=FrameWriter(tmp);first=i
             delay=(s['t']-start_t)/a.speed-(time.monotonic()-origin)
             bridge.wait(time.monotonic()+delay)
-            ns=round(s['ms']*1e6);wall=time.time_ns();tic=time.monotonic()
+            ns=int(s['ms'])*1000000 if rate else round(s['ms']*1e6);wall=time.time_ns();tic=time.monotonic()
             images,points,scan,obs=sense(s,c,layout,i,{})
             r=s['rover'];label=dict(row=r['corridor']+1 if r['corridor']>=0 else -1,corridor=r['corridor'],along=r['x'])
+            if a.render=='isaac':
+                from .bench import rtx
+                stem=str(rendered/f'{i:04}')
+                pose=json.loads(Path(stem+'.json').read_text())['pose']
+                if not np.allclose(pose,[r['x'],r['y'],math.degrees(r['yaw']),r['corridor'],s['t']],atol=1e-8,rtol=0):raise ValueError('RTX capture pose mismatch')
+                rtx(images,stem)
             messages=make(ns,s,images,points,scan,obs,label)
+            if rate:
+                interleave(i,rate,ns,a.seed,w,bridge,fw,r)
+                if i%(rate//10):
+                    del messages['wheel'],messages['joint_states']
+                if i%rate:del messages['gnss']
+                if i%round(rate*a.period):
+                    del messages['electrical']
+                    obs['channels']=[]
             bridge.publish(messages)
             if model:model.predict(messages,ns,tmp)
             hashes=w.write(messages,ns)
@@ -134,7 +173,7 @@ def segment(a):
             bridge.latency=(time.monotonic()-tic)*1000
             count+=1;last_t=s['t']
             if time.monotonic()-getattr(bridge,'preview',0)>.5 or last_t>=cfg['duration']:
-                write(dest/'latest.json',dict(frame=i,state=s,clock=state['state'],images={k:base64.b64encode(cv2.imencode('.png',v[:,:,::-1] if k=='rgb' else cv2.convertScaleAbs(v,alpha=.01))[1]).decode() for k,v in images.items() if k in ['rgb','depth','thermal']}))
+                write(dest/'latest.json',dict(frame=i,streams=meta["streams"],state=s,clock=state['state'],images={k:base64.b64encode(cv2.imencode('.png',v[:,:,::-1] if k=='rgb' else cv2.convertScaleAbs(v,alpha=.01))[1]).decode() for k,v in images.items() if k in ['rgb','depth','thermal']}))
                 bridge.preview=time.monotonic()
             if bridge.reset or i-first+1>=a.chunk or last_t>=cfg['duration'] or shutil.disk_usage(dest).free<a.reserve_gb*1024**3:
                 w.close();w=None;fw.close();fw=None;write(tmp/'checkpoint.json',state)
@@ -148,9 +187,9 @@ def segment(a):
                 return target
         if proc.wait()!=0:raise RuntimeError('clock failed')
         duration=time.monotonic()-start
-        result=dict(meta,seconds=cfg['duration'],frames=math.ceil(cfg['duration']/a.period)+1,session_frames=count,wall_s=duration,effective_speed=(last_t-(start_t or 0))/duration,peak_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,child_peak_kib=resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)
+        result=dict(meta,seconds=cfg['duration'],frames=round(cfg['duration']*rate)+1 if rate else math.ceil(cfg['duration']/a.period)+1,session_frames=count,wall_s=duration,effective_speed=(last_t-(start_t or 0))/duration,peak_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,child_peak_kib=resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)
         result['bytes']=sum(p.stat().st_size for p in dest.rglob('*') if p.is_file())
-        write(dest/'manifest.json',dict(result,files={str(p.relative_to(dest)):sha(p) for p in [fp,dest/'layout.json',*[ch/'manifest.json' for ch in chunks(dest)]]}))
+        write(dest/'manifest.json',dict(result,files={str(p.relative_to(dest)):sha(p) for p in [fp,dest/'layout.json',*dest.glob('terrain.obj'),*[ch/'manifest.json' for ch in chunks(dest)]]}))
         write(dest/'complete.json',result);print(result)
     finally:
         if proc.poll() is None:proc.terminate();proc.wait()

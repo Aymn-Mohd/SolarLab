@@ -177,7 +177,8 @@ def score(folder,plugin,exp,target,mono=False):
     if exp=='e3':
         return dict(info,detect_rate=float(np.mean([p for dt,p in ir_hits if dt])),false_positive=int(ir_hits[0][1]),by_delta=dict(ir_hits))
     np.savetxt(target/'estimated.tum',est,fmt='%.9f')
-    return dict(info,**trajectory(gt,est,mono))
+    from .motion import drift
+    return dict(info,**drift(gt,est),**trajectory(gt,est,mono))
 
 def bench(a):
     seeds=[int(i) for i in a.seeds.split(',')]
@@ -206,16 +207,17 @@ def bench(a):
                 print(name,result,flush=True);batch.append(result)
                 if result.get('failed'):raise RuntimeError('model errors: '+str(target))
             if exp in ('e1a','e1b'):
-                baseline=next(z.get('ate_m') for z in batch if z['case']['reference'])
-                for z in batch:z['relative_ate']=z['ate_m']/baseline if baseline and 'ate_m' in z else None
+                ref=next(z for z in batch if z['case']['reference'])
+                baseline=ref.get('ate_m') if ref.get('motion_valid',False) else None
+                for z in batch:z['relative_ate']=z['ate_m']/baseline if baseline and z.get('motion_valid',False) and 'ate_m' in z else None
             results+=batch
     finally:plugin.close()
     field={'e1a':'relative_ate','e1b':'relative_ate','e2':'wrr','e3':'detect_rate'}[exp]
-    means=[float(np.mean([z[field] for z in results if z['seed']==seed and z.get(field)!=None])) for seed in seeds]
+    means=[float(np.mean([z[field] for z in results if z['seed']==seed and z.get(field)!=None])) for seed in seeds if any(z['seed']==seed and z.get(field)!=None for z in results)]
     summary=dict(exp=exp,backend=backend,model=a.model,metric=field,conditions=len(results),dev_only=True,
                  note='Development pilot only. MAIN has only five seed clusters. These development clusters do not estimate MAIN.',
-                 **interval(means))
+                 **(interval(means) if means else dict(mean=None,ci95=None,clusters=0)))
     write(run/'results.json',results);write(run/'summary.json',summary)
-    (run/'numbers.tex').write_text('% Dev pilots only. MAIN has only five clusters.\n'+r'\newcommand{\SolarLabPilotMean}{'+str(round(summary['mean'],6))+'}\n')
+    (run/'numbers.tex').write_text('% Dev pilots only. MAIN has only five clusters.\n'+r'\newcommand{\SolarLabPilotMean}{'+(str(round(summary['mean'],6)) if means else 'NA')+'}\n')
     manifest(run,dict(summary,commit=commit(),schema='0.5.0',seeds=seeds))
     print(run,summary)

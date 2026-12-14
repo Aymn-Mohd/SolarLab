@@ -11,6 +11,8 @@ def main():
     t.add_argument('--seed',type=int,default=100)
     t.add_argument('--site',choices=['dubai'],default='dubai')
     t.add_argument('--period',type=float,default=10.)
+    t.add_argument('--render',choices=['analytic','isaac'],default='analytic')
+    t.add_argument('--sensor-rate',type=int,choices=[10,20,50,100])
     t.add_argument('--chunk',type=int,default=120)
     t.add_argument('--reserve-gb',type=float,default=10)
     t.add_argument('--resume',action='store_true')

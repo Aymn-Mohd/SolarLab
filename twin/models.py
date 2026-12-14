@@ -10,6 +10,7 @@ def observation(m,ns,keys=None):
     o={'sim_ns':ns}
     want=ALLOWED if keys is None else keys
     for k in want:
+        if k not in m:continue
         if k=='rgb':
             a=m[k];o[k]=np.frombuffer(a.data,dtype='u1').reshape(a.height,a.width,3)
         elif k in ('depth','thermal'):
@@ -28,7 +29,7 @@ def observation(m,ns,keys=None):
     return o
 def bag_observation(group,ns,keys=None):
     want=ALLOWED if keys is None else keys
-    return observation({k:group[topic(k)][0] for k in want},ns,keys=want)
+    return observation({k:group[topic(k)][0] for k in want if topic(k) in group},ns,keys=want)
 class Plugin:
     def __init__(self,a):
         self.p=None;self.error=None;self.timeout=a.timeout
@@ -37,6 +38,7 @@ class Plugin:
         interpreter=os.environ.get('SOLARLAB_MODEL_PYTHON',sys.executable)
         if a.model=='twin.examples:Kiss' or a.model=='twin.examples:Onnx':interpreter=str(ROOT/'.local/model5/bin/python')
         if a.model=='twin.examples:Torch':interpreter=str(ROOT/'.train/bin/python')
+        if a.device.startswith('cuda') and a.model in ('twin.examples:Torch','twin.examples:Onnx'):interpreter=str(ROOT/'.local/v6/cuda/bin/python')
         env=dict(os.environ,PYTHONPATH=str(ROOT)+':'+str(Path.cwd())+':'+os.environ.get('SOLARLAB_PLUGIN_PATH',''))
         if a.device=='cpu':env['CUDA_VISIBLE_DEVICES']=''
         self.p=subprocess.Popen([interpreter,'-u','-m','twin.plugin_worker',a.model,json.dumps(config)],stdin=subprocess.PIPE,stdout=subprocess.PIPE,env=env,start_new_session=True)
@@ -87,9 +89,10 @@ class Live:
         self.node.send(self.topic,msg)
         return msg
     def predict(self,messages,ns,tmp):
+        required=set(ALLOWED).intersection(messages)
         end=time.monotonic()+1.
-        while time.monotonic()<end and len(self.cache.get(ns,{}))<len(ALLOWED):rclpy.spin_once(self.node,timeout_sec=.02)
-        if self.node.active() and len(self.cache.get(ns,{}))==len(ALLOWED):msg=self.emit(ns)
+        while time.monotonic()<end and not required.issubset(self.cache.get(ns,{})):rclpy.spin_once(self.node,timeout_sec=.02)
+        if self.node.active() and required.issubset(self.cache.get(ns,{})):msg=self.emit(ns)
         else:
             self.bridge.model_drops+=1
             msg=String(data=json.dumps(dict(sim_ns=ns,error='paused or incomplete ROS sample')))
@@ -112,6 +115,7 @@ def evaluate(a):
             for ch in chunks(a.data):
                 check(ch)
                 for ns,m in groups(ch,topics=_EVAL_TOPICS):
+                    if topic('environment') not in m:continue
                     resp=plugin.call(bag_observation(m,ns))
                     count+=1;failed+=int('error' in resp);latency+=resp['latency_ms']
                     print(json.dumps(dict(sim_ns=ns,**resp)),file=f)

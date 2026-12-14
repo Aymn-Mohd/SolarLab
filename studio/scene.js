@@ -1,3 +1,4 @@
+import {height} from './surface.js'
 import * as T from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { D, SIZE, TILE, HEIGHT } from './engine.js'
@@ -161,7 +162,7 @@ export class View {
       sun: { value: new T.Vector3() },
       cover: { value: 0 },
       density: { value: 0 },
-      day: { value: 1 },
+      day: { value: 1 },surface:{value:new T.Vector4()},
     })
     this.sky = mesh(
       s,
@@ -216,14 +217,32 @@ export class View {
     diffuseColor.rgb*=(.95+.05*grain)*(.36+.64*exp(-density*shade/max(.04,sun.y)));`,
         )
     }
-    this.ground = mesh(s, new T.PlaneGeometry(2300, 2300), ground, 0, 0, 0)
+    const geo=l.terrain?new T.PlaneGeometry(l.span+40,l.depth+40,Math.ceil((l.span+40)*7),Math.ceil((l.depth+40)*7)):new T.PlaneGeometry(2300,2300)
+    if(l.terrain){
+      const v=geo.attributes.position
+      for(let i=0;i<v.count;i++)v.setZ(i,height(c,v.getX(i)+l.span/2,v.getY(i)+l.depth/2))
+      geo.computeVertexNormals()
+    }
+    this.ground = mesh(s,geo,ground,l.span/2,0,-l.depth/2)
+    if(l.terrain){
+      const apron=new T.PlaneGeometry(2300,2300,70,70)
+      const v=apron.attributes.position
+      for(let i=0;i<v.count;i++)v.setZ(i,.01*(c.grade*v.getX(i)+c.cross*v.getY(i))-.45)
+      const horizon=mesh(s,apron,ground,0,0,0)
+      horizon.rotation.x=-Math.PI/2
+    }
+    this.drops=new T.LineSegments(new T.BufferGeometry(),new T.LineBasicMaterial({color:0xcfe6ee,transparent:true,opacity:.5}))
+    this.drops.geometry.setAttribute('position',new T.BufferAttribute(new Float32Array(1800*6),3))
+    this.drops.frustumCulled=false
+    s.add(this.drops)
+    s.fog=new T.FogExp2(0xe1cbae,0)
     this.ground.rotation.x = -Math.PI / 2
     this.ground.receiveShadow = true
     this.faces = []
     const metal = material(0xc3c9cb),
       post = material(0x68717b),
       frameGeo = new T.BoxGeometry(c.width, 0.04, c.length),
-      postGeo = new T.BoxGeometry(0.072, l.panels[0].z, 0.072),
+      postGeo = new T.BoxGeometry(0.072, 1, 0.072),
       faceGeo = new T.PlaneGeometry(c.width - 0.04, c.length - 0.04)
     l.panels.forEach((p, i) => {
       const group = new T.Group()
@@ -232,28 +251,35 @@ export class View {
       group.rotation.x = c.tilt * D
       const frame = mesh(group, frameGeo, metal, 0, 0, 0)
       frame.castShadow = frame.receiveShadow = true
-      const leg = mesh(s, postGeo, post, p.x, p.z / 2, -p.y)
+      const leg = mesh(s, postGeo, post, p.x, (p.z+(p.base??0)) / 2, -p.y)
+      leg.scale.y=p.z-(p.base??0)
       leg.castShadow = leg.receiveShadow = true
       const mat = material(0xffffff, 0.52)
       mat.map = cells(c.seed + i * 191)
-      const dust = { value: 0 }
+      const dust = { value: 0 },mud={value:0}
       mat.onBeforeCompile = (shader) => {
-        shader.uniforms.dust = dust
+        shader.uniforms.dust = dust;shader.uniforms.surface=u.surface;shader.uniforms.mud=mud
         shader.fragmentShader =
-          'uniform float dust;\n' +
+          'uniform float dust,mud; uniform vec4 surface;\n' +
           shader.fragmentShader.replace(
             '#include <map_fragment>',
             `
       vec4 grain=texture2D(map,vMapUv);
       float detail=clamp(1./max(1.,length(fwidth(vMapUv)*vec2(128.,256.))),0.,1.);
       float mask=mix(1.6*dust,step(grain.a,1.6*dust)*step(.000001,dust),detail);
-      diffuseColor.rgb*=mix(grain.rgb,vec3(.48,.32,.15),mask*(.345+.5*dust));`,
+      diffuseColor.rgb*=mix(grain.rgb,vec3(.48,.32,.15),clamp(mask*(.345+.5*dust)*(1.+surface.w*(.8*(.5-vMapUv.y)+surface.y*(vMapUv.x-.5))),0.,1.));
+      vec2 uv=vMapUv*vec2(32.,62.);
+      float h=fract(sin(dot(floor(uv),vec2(17.3,41.8)))*1158.);
+      float bead=1.-smoothstep(.09,.23,length(fract(uv)-vec2(.25+.45*h,.55)));
+      float trail=pow(abs(sin(uv.x*1.7+sin(uv.y*.2)*.12)),24.);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.23,.11,.045),min(.8,mud*trail*8.));
+      diffuseColor.rgb+=surface.x*(.18*bead*step(.42,h)+.075*trail+.035);`,
           )
       }
       const face = mesh(group, faceGeo, mat, 0, 0.022, 0)
       face.rotation.x = -Math.PI / 2
       face.receiveShadow = true
-      face.userData = { index: i, dust }
+      face.userData = { index: i, dust,mud }
       this.faces.push(face)
     })
     this.outline = new T.BoxHelper(this.faces[0], 0xffb833)
@@ -271,14 +297,16 @@ export class View {
       Math.PI / 2
     box(r, metal, 0, 0.355, 0, 0.44, 0.026, 0.32)
     box(r, dark, 0.35, 0.21, 0, 0.04, 0.08, 0.39)
+    this.wheels=[]
     const wheelGeo = new T.CylinderGeometry(0.13, 0.13, 0.095, 24)
     for (let x of [-0.22, 0.22])
       for (let z of [-0.245, 0.245]) {
         const wheel = mesh(r, wheelGeo, dark, x, 0.13, z)
         wheel.rotation.x = Math.PI / 2
+        this.wheels.push(wheel)
         wheel.castShadow = true
       }
-    const points = l.route.map(([x, y]) => new T.Vector3(x, 0.04, -y))
+    const points = l.path?l.path.map(p=>new T.Vector3(p.x,p.z+.04,-p.y)):l.route.map(([x, y]) => new T.Vector3(x, 0.04, -y))
     const line = new T.Line(
       new T.BufferGeometry().setFromPoints(points),
       new T.LineDashedMaterial({ color: 0x21605a, dashSize: 0.42, gapSize: 0.26 }),
@@ -315,17 +343,36 @@ export class View {
     this.light.position.copy(this.light.target.position).addScaledVector(u.sun.value, 400)
     this.light.intensity = s.sun.dni / 330
     this.ambient.intensity = 0.11 + day * (0.7 + s.sun.dhi / 200)
+    const wet=s.surface?.wet??0,air=s.surface?.airborne??0
+    u.surface.value.set(wet,Math.sin(c.bearing*D),sim.t,c.coupled)
+    this.scene.fog.density=c.coupled?.002*c.turbidity+.052*air:0
+    this.ground.material.roughness=.97-.63*wet
+    const count=c.coupled?Math.floor(Math.min(1800,c.rain*38+air*900)):0
+    const v=this.drops.geometry.attributes.position
+    this.drops.geometry.setDrawRange(0,2*count)
+    this.drops.material.color.set(c.rain?'#cfe6ee':'#cd9a52')
+    for(let i=0;i<count;i++){
+      const x=((i*73.67+sim.dx)%36+36)%36-18+s.rover.x
+      const y=((i*37.31+sim.dy)%36+36)%36-18+s.rover.y
+      const z=height(c,x,y)+((i*31.179-sim.t*(c.rain?6:.13))%7+7)%7
+      v.setXYZ(2*i,x,z,-y)
+      v.setXYZ(2*i+1,x+.018*c.wind*Math.sin(c.bearing*D),z-(c.rain?.18:.008),-y-.018*c.wind*Math.cos(c.bearing*D))
+    }
+    v.needsUpdate=true
     this.ground.material.color
       .set(c.soil > 1 ? '#bb9066' : c.soil < 1 ? '#a6a39b' : '#d9b586')
-      .multiplyScalar(1 - 0.004 * c.moisture)
+      .multiplyScalar(1 - 0.004 * c.moisture-.3*wet)
     this.faces.forEach((o, i) => {
       const p = s.panels[i]
       o.material.color.setScalar(0.32 + 0.68 * p.trans)
+      o.material.roughness=.52-.39*wet
+      o.userData.mud.value=s.surface?.mud[p.row]??0
       o.userData.dust.value = 1 - p.sr
     })
     this.outline.setFromObject(this.faces[selected])
-    this.rover.position.set(s.rover.x, 0, -s.rover.y)
-    this.rover.rotation.y = s.rover.yaw
+    this.rover.position.set(s.rover.x, s.rover.z??0, -s.rover.y)
+    this.rover.rotation.set(-(s.rover.roll??0),s.rover.yaw,s.rover.pitch??0,'YZX')
+    s.rover.wheels?.forEach(([x,y,z],i)=>this.wheels[i].position.copy(this.rover.worldToLocal(new T.Vector3(x,z+.13,-y))))
     this.head.rotation.y = -s.rover.yaw
   }
   draw(dt) {
@@ -337,13 +384,13 @@ export class View {
       cam.translateZ(axis('s', 'w') * dt * 8)
       cam.translateX(axis('d', 'a') * dt * 8)
       cam.position.y += axis('e', 'q') * dt * 6
-      cam.position.y = Math.max(0.14, cam.position.y)
+      cam.position.y = Math.max(.14+height(this.sim.c,cam.position.x,-cam.position.z), cam.position.y)
     } else if (this.mode === 'rover') {
-      cam.position.set(r.x, 0.61, r.z - 0.1)
-      cam.lookAt(r.x, 0.61 + Math.tan(20 * D), r.z - 1.1)
+      cam.position.set(r.x, r.y+.6, r.z)
+      cam.lookAt(r.x, r.y+.6 + Math.tan(20 * D), r.z - 1)
     } else if (this.mode === 'follow') {
-      cam.position.set(r.x + 3.1, 2.35, r.z + 2.3)
-      cam.lookAt(r.x, 0.85, r.z - 0.85)
+      cam.position.set(r.x + 3.1, r.y+2.35, r.z + 2.3)
+      cam.lookAt(r.x, r.y+.85, r.z - 0.85)
     } else this.controls.update()
     this.sky.position.copy(cam.position)
     this.renderer.render(this.scene, cam)
