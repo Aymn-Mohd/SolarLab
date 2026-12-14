@@ -2,6 +2,7 @@
 from functools import lru_cache
 from .run import *
 from .bridge import topic
+from .battery import capacity_wh
 from .models import Plugin,bag_observation
 from .inspect_run import groups
 from .metrics import trajectory,interval,retrieval
@@ -107,6 +108,7 @@ def generate(path,exp,case,seed,noise_seed,backend):
         snap=json.loads(Path(next(poses(exp,c,l,case,seed))[-1]['rtx']).with_name('snapshot.json').read_text())
         l['panels']=[dict(x=x,y=y,z=z) for x,y,z,_,_ in snap['panels'].values()]
     cfg=dict(exp=exp,seed=seed,case=case,geometry=c,noise_seed=noise_seed,backend=backend)
+    capacity=cfg['battery_wh']=capacity_wh(case)
     write(tmp/'config.json',cfg);write(tmp/'layout.json',l)
     sr=case.get('sr',1.);el=case.get('elevation',55)
     angle=math.radians(el);tilt=math.radians(25)
@@ -127,7 +129,7 @@ def generate(path,exp,case,seed,noise_seed,backend):
         fw=resources.enter_context(FrameWriter(tmp))
         for i,(x,y,yaw,corr,sec,extra) in enumerate(poses(exp,c,l,case,seed)):
             ns=1802678400000000000+round(sec*1e9)
-            s['rover']=dict(x=x,y=y,yaw=yaw,corridor=corr,remaining=480-sec*85/3600,traveled=sec*.4)
+            s['rover']=dict(x=x,y=y,yaw=yaw,corridor=corr,remaining=capacity-sec*85/3600,traveled=sec*.4)
             s['ac']=ac_val
             s['wh']=ac_val*sec/3600
             label=dict(row=corr+1 if corr>=0 else -1,corridor=corr,along=x,**extra)

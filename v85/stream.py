@@ -48,7 +48,7 @@ def run():
   for _ in range(12 if initial else 4):rep.orchestrator.step(rt_subframes=3,delta_time=0,pause_timeline=True)
   rgb,z,ids=[a.get_data() for a in ann]
   z=z.reshape(240,320);mask=ids['data'].reshape(z.shape)
-  lut=ids['info']['idToLabels'];mapped=np.zeros(z.shape,'u2')
+  lut=ids['info']['idToLabels']
   values,ix=np.unique(mask,return_inverse=True);resolved=[]
   for k in values:
    name=str(lut.get(str(int(k)),lut.get(int(k),''))).split('/')[-1]

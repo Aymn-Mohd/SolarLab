@@ -6,9 +6,11 @@ from scipy.spatial.transform import Rotation
 from twin.run import dirs,FrameWriter,save_frame,write,manifest
 from twin.bridge import Writer,make,tf,Image
 from twin.models import observation
+from twin.battery import capacity_wh
 def transfer(src,out):
  out.mkdir(parents=True,exist_ok=False);dirs(out)
  info=json.loads((src/'run.json').read_text());plant=json.loads((src/'plant.json').read_text())
+ capacity=capacity_wh(info['config']);info['battery_wh']=capacity
  n=json.loads((src/'complete.json').read_text())['n']
  writer=Writer(out/'bag');last=0
  angles=np.zeros(4)
@@ -21,7 +23,7 @@ def transfer(src,out):
     p=plant[i];assert abs((ns-1802678400000000000)/1e9-p['t'])<1e-6
     gt=r['world']['base'];roll,pitch,yaw=Rotation.from_quat(gt[3:]).as_euler('xyz')
     x,y,z=gt[:3];corr=int(y//6) if 0<=x<=13.828 and min(abs(y-3),abs(y-9))<.6 else -1
-    rover=dict(x=x,y=y,z=z,yaw=float(yaw),pitch=float(-pitch),roll=float(roll),remaining=480-r['wh'],wh=r['wh'],traveled=r['meters'],corridor=corr)
+    rover=dict(x=x,y=y,z=z,yaw=float(yaw),pitch=float(-pitch),roll=float(roll),remaining=capacity-r['wh'],wh=r['wh'],traveled=r['meters'],corridor=corr)
     s=dict(rover=rover,sun=p['sun'],rows=[dict(sr=v) for v in p['sr']],cloud=0.,wh=sum(p['wh']),ac=sum(p['watts']))
     obs=r['obs'];obs['channels']=[[f'string{j:03}',456.,w/456.,w,p['poa'],p['temp']] for j,w in enumerate(obs.pop('dc'))]
     label=dict(row=corr+1 if corr>=0 else -1,corridor=corr,along=x)
