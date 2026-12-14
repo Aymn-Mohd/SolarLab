@@ -33,7 +33,15 @@ export class Dust{
  emit(){
   const c=this.c,s=this.state,d=1e-6*(c.min_um+(c.max_um-c.min_um)*this.random()),kg=rho*pi*d**3/6*c.weight
   // A prescribed near-glass injection over three adjacent modules. Independent of wind.
-  const x=.04+3.35*this.random(),y=5.02+1.96*this.random(),z=1.081362+(y-6)*Math.tan(25*rad)+.14+.43*this.random()
+  let x,y,z
+  if(this.site.injection){
+   // A seeded near-glass pulse in a chosen module's tangent plane.
+   const ids=this.site.injection,p=this.panels[ids[s.issued%ids.length]]
+   const u=(this.random()-.5)*p.w*.94,v=(this.random()-.5)*p.h*.9
+   x=p.x+u*p.co-v*p.c*p.si
+   y=p.y+u*p.si+v*p.c*p.co
+   z=p.z+v*p.s+p.t/2+.14+.43*this.random()
+  }else x=.04+3.35*this.random(),y=5.02+1.96*this.random(),z=1.081362+(y-6)*Math.tan(25*rad)+.14+.43*this.random()
   s.air.push({id:s.issued++,d,kg,x,y,z,vx:c.wind,vy:c.cross,vz:0,tau:rho*d*d/(18*mu),stick:this.random()})
   s.emitted+=kg
  }
@@ -73,7 +81,8 @@ export class Dust{
    s.ground+=b.kg;s.fallen++;return false
   }
   if(b.z<=0){s.ground+=b.kg;s.fallen++;return false}
-  if(b.x< -1||b.x>15||b.y< -2||b.y>26){s.out+=b.kg;s.escaped++;return false}
+  const bounds=this.site.bounds
+  if(bounds?(b.x<bounds[0]||b.x>bounds[2]||b.y<bounds[1]||b.y>bounds[3]):(b.x< -1||b.x>15||b.y< -2||b.y>26)){s.out+=b.kg;s.escaped++;return false}
   return true
  }
  wash(fraction=1){
