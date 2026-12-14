@@ -292,7 +292,7 @@ class Plant:
         p1 = sm.module_mpp_sum(s1, 25.0)
         p2 = sm.module_mpp_sum(s1, tc)
         ref = sm.string(cell_irradiance(h, tb_ref, np.ones_like(tb_ref), iam=True, beam_factor=beam_factor), tc)
-        rop = el.operate(sm.I, ref.v, self.inverter)['op']
+        rop = el.operating_point(sm.I, ref.v, self.inverter)
         if len(self._hour) >= 1024:
             self._hour.clear()
         out = self._hour[key] = (tc, p0, p1, p2, rop)
@@ -324,7 +324,7 @@ class Plant:
         cur = sm.string(s4, tc)
         p4 = sm.curve_mpp_sum(cur)  # == sm.module_mpp_sum(s4, tc), same module curves
         g = el.mpp(sm.I, cur.v)
-        op = el.operate(sm.I, cur.v, self.inverter)['op']
+        op = el.operating_point(sm.I, cur.v, self.inverter)
         p5, p6 = g['p'], op['p']
         if mode == 'legacy_sr':
             p4 = p3 * sr

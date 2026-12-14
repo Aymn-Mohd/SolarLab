@@ -304,12 +304,16 @@ def _sandia_unclipped(v_dc, p_dc, q):
     return float(out)
 
 
-def operate(I, V, inverter: Inverter, start_v=None):
-    """Operating point chosen by the MPPT: global or local hill-climb, both limited to the MPPT window."""
-    g = mpp(I, V)
-    w = mpp(I, V, inverter.window)
+def operate(I, V, inverter: Inverter, start_v=None, g=None):
+    """Operating point chosen by the MPPT: global or local hill-climb, both limited to the MPPT window.
+    ``g`` may pass an already computed ``mpp(I, V)``."""
+    return dict(global_=mpp(I, V) if g is None else g, op=operating_point(I, V, inverter, start_v))
+
+
+def operating_point(I, V, inverter: Inverter, start_v=None):
+    """The ``op`` of ``operate`` alone (no global MPP; the windowed global search only in global mode)."""
     if inverter.mppt_mode == 'local':
         s = start_v if start_v is not None else 0.8 * float(V.max())
-        w = local_mpp(I, V, s, inverter.window)
-    return dict(global_=g, op=w)
+        return local_mpp(I, V, s, inverter.window)
+    return mpp(I, V, inverter.window)
 
