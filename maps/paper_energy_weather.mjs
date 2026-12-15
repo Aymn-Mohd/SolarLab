@@ -2,12 +2,17 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { experiment, day } from './model.mjs'
 
-const inputsPath = process.argv[2] || 'data/maps/rc1/inputs.json'
-const outDir = process.argv[3] || 'runs/paper/energy'
+const inputsPath = process.argv[2] || 'data/maps/rc2/inputs.json'
+const outDir = process.argv[3] || 'results/v09/energy'
+const skyPath = process.argv[4] || 'results/v09/equinox_sky.json'
 fs.mkdirSync(outDir, { recursive: true })
 
 const data = JSON.parse(fs.readFileSync(inputsPath, 'utf8'))
 const ref = data.ref
+if (!fs.existsSync(skyPath)) {
+  throw new Error(`Missing unified equinox sky file: ${skyPath}. Run .cpu/bin/python maps/equinox_sky.py ${skyPath}`)
+}
+const unifiedSky = JSON.parse(fs.readFileSync(skyPath, 'utf8'))
 
 const MAP_KEYS = [
   { key: 'sand', park: 'dubai-100-mature', label: 'Sand (Dubai)' },
@@ -15,15 +20,84 @@ const MAP_KEYS = [
   { key: 'agri', park: 'agrisolar-100-mature', label: 'Agrisolar (Lake Constance)' },
 ]
 
-function makePlant(parkKey, cfg = {}) {
-  const l = data.parks[parkKey]
-  const refH12 = { ...ref, sun: l.sky[12] }
-  return { l, m: experiment(l, refH12, { aod: 0.05, cloud: 0.0, wind: 0.18, ...cfg }) }
+function withUnifiedSky(parkObj, siteKey) {
+  const siteSky = unifiedSky.sites[siteKey]
+  if (!siteSky) throw new Error(`Missing site ${siteKey} in ${skyPath}`)
+  const mergedSky = siteSky.sky.map((h, idx) => ({
+    ...h,
+    shade: parkObj.sky?.[idx]?.shade ?? [],
+  }))
+  return { ...parkObj, sky: mergedSky }
+}
+
+function makePlant(parkObj, cfg = {}) {
+  const refH12 = { ...ref, sun: parkObj.sky[12] }
+  return { l: parkObj, m: experiment(parkObj, refH12, { aod: 0.05, cloud: 0.0, wind: 0.18, ...cfg }) }
+}
+
+function parseCsv(txt) {
+  const lines = txt.trim().split('\n')
+  const hdr = lines[0].split(',')
+  return lines.slice(1).map(ln => {
+    const vals = ln.split(',')
+    const o = {}
+    hdr.forEach((h, i) => {
+      const v = vals[i]
+      o[h] = v === '' || v === 'null' ? null : (isNaN(Number(v)) ? v : Number(v))
+    })
+    return o
+  })
+}
+
+// Single authoritative 24-hour daily energy computation used by BOTH map and crop-stage runs (B3 fix)
+function computeDailyEnergy(parkObj, ratingW, cfg = { aod: 0.05, cloud: 0.0, wind: 0.18 }) {
+  const { m } = makePlant(parkObj, cfg)
+  const dayFiles = day(parkObj, m)
+  const rowRows = parseCsv(dayFiles['rows.csv'])
+  const rowEnergy = parseCsv(dayFiles['row-energy.csv'])
+
+  const diurnal = []
+  for (let h = 0; h < 24; h++) {
+    const hrRows = rowRows.filter(x => x.hour === h)
+    const dcKw = hrRows.reduce((a, b) => a + b.dc_w, 0) / 1000
+    const acKw = hrRows.reduce((a, b) => a + b.ac_w, 0) / 1000
+    diurnal.push({
+      hour: h,
+      elevation_deg: parkObj.sky[h].elevation,
+      azimuth_deg: parkObj.sky[h].azimuth,
+      dni_w_m2: parkObj.sky[h].dni,
+      dhi_w_m2: parkObj.sky[h].dhi,
+      dc_kw: dcKw,
+      ac_kw: acKw,
+    })
+  }
+
+  const perRow = rowEnergy.map(re => {
+    const noonRow = rowRows.find(x => x.hour === 12 && x.row === re.row)
+    return {
+      row: re.row,
+      row_number: re.row_number,
+      modules: noonRow ? noonRow.modules : 0,
+      noon_dc_kw: noonRow ? noonRow.dc_w / 1000 : 0,
+      daily_dc_kwh: re.dc_kwh,
+      daily_ac_kwh: re.ac_kwh,
+      specific_yield_kwh_kwp: noonRow && noonRow.modules > 0 ? re.dc_kwh / (noonRow.modules * ratingW / 1000) : 0,
+    }
+  })
+
+  return {
+    diurnal,
+    perRow,
+    daily_clean_dc_kwh: diurnal.reduce((a, b) => a + b.dc_kw, 0),
+    daily_clean_ac_kwh: diurnal.reduce((a, b) => a + b.ac_kw, 0),
+  }
 }
 
 const results = {
   meta: {
     inputs: inputsPath,
+    sky_source: skyPath,
+    shared_date: unifiedSky.date,
     synthetic_disclaimer: 'All electrical, optical, and soiling outputs are synthetic and uncalibrated (dev seed 100).',
     generated_at: new Date().toISOString(),
   },
@@ -32,16 +106,20 @@ const results = {
 }
 
 for (const { key, park, label } of MAP_KEYS) {
-  const l = data.parks[park]
+  const siteInfo = unifiedSky.sites[key]
+  const l = withUnifiedSky(data.parks[park], key)
   const panels = l.catalogue.filter(p => p.kind === 'panel')
   const ratingW = l.farm ? 225 : 550
   const nRows = new Set(panels.map(p => p.row)).size
 
-  // 1. AOD sweep (0.0 -> 1.0) at noon, cloud=0, clean
+  console.log(
+    `SITE ${key}: lat=${siteInfo.lat} lon=${siteInfo.lon} tz=${siteInfo.tz} date=${siteInfo.date} noon_el=${l.sky[12].elevation}deg`
+  )
+
   const aodSweep = []
   let cleanAod0 = null
   for (const aod of [0.0, 0.05, 0.1, 0.2, 0.35, 0.5, 0.7, 0.85, 1.0]) {
-    const { m } = makePlant(park, { aod, cloud: 0.0 })
+    const { m } = makePlant(l, { aod, cloud: 0.0 })
     const r = m.read()
     if (cleanAod0 === null) cleanAod0 = r.watts
     aodSweep.push({
@@ -54,12 +132,11 @@ for (const { key, park, label } of MAP_KEYS) {
     })
   }
 
-  // 2. Cloud sweep (0% -> 100%) at noon, aod=0.05, clean
   const cloudSweep = []
   let cleanCloud0 = null
   for (let pct = 0; pct <= 100; pct += 10) {
     const cloud = pct / 100
-    const { m } = makePlant(park, { aod: 0.05, cloud })
+    const { m } = makePlant(l, { aod: 0.05, cloud })
     const r = m.read()
     if (cleanCloud0 === null) cleanCloud0 = r.watts
     cloudSweep.push({
@@ -72,8 +149,7 @@ for (const { key, park, label } of MAP_KEYS) {
     })
   }
 
-  // 3. Dust pulse & settling kinetics (default wind, 4096 parcels emitted over ticks 0..179, settled through tick 900 = 30 s @ 30 Hz)
-  const { m: mDust } = makePlant(park, { aod: 0.05, cloud: 0.0, wind: 0.18 })
+  const { m: mDust } = makePlant(l, { aod: 0.05, cloud: 0.0, wind: 0.18 })
   const rClean = mDust.read()
   const kinetics = []
   let maxMassErr = 0
@@ -104,10 +180,9 @@ for (const { key, park, label } of MAP_KEYS) {
   }
   const rSettled = mDust.read()
 
-  // 4. Rainfall wash kinetics at 5, 15, 30 mm/h from identical settled dusty state
   const rainWash = {}
   for (const rainMmH of [5, 15, 30]) {
-    const { m: mRain } = makePlant(park, { aod: 0.05, cloud: 0.0, wind: 0.18 })
+    const { m: mRain } = makePlant(l, { aod: 0.05, cloud: 0.0, wind: 0.18 })
     for (let t = 1; t <= 900; t++) mRain.tick(true, 0)
     const before = mRain.read()
     const curve = [{
@@ -117,8 +192,6 @@ for (const { key, park, label } of MAP_KEYS) {
       dc_loss_w: rClean.watts - before.watts,
       recovered_pct: 0,
     }]
-    // Model applies wash(-expm1(-rain/3600/5)) every 30 ticks (= 1 s of engine tick);
-    // simulate 3600 wash intervals (= 60 min of continuous rain) in steps of 60 intervals (1 min).
     const baseLoss = Math.max(1e-9, rClean.watts - before.watts)
     for (let min = 1; min <= 60; min++) {
       for (let s = 0; s < 60; s++) {
@@ -138,64 +211,20 @@ for (const { key, park, label } of MAP_KEYS) {
     rainWash[String(rainMmH)] = curve
   }
 
-  // Full mechanical wash recovery check
   mDust.wash(1.0)
   const rWashed = mDust.read()
   const washRecoveryErrW = Math.abs(rWashed.watts - rClean.watts)
 
-  // 5. 24-hour diurnal & per-row energy profiles (clean)
-  const { m: mDay } = makePlant(park, { aod: 0.05, cloud: 0.0, wind: 0.18 })
-  const dayFiles = day(l, mDay)
-  const parseCsv = txt => {
-    const lines = txt.trim().split('\n')
-    const hdr = lines[0].split(',')
-    return lines.slice(1).map(ln => {
-      const vals = ln.split(',')
-      const o = {}
-      hdr.forEach((h, i) => {
-        const v = vals[i]
-        o[h] = v === '' || v === 'null' ? null : (isNaN(Number(v)) ? v : Number(v))
-      })
-      return o
-    })
-  }
-  const rowRows = parseCsv(dayFiles['rows.csv'])
-  const rowEnergy = parseCsv(dayFiles['row-energy.csv'])
-
-  // Aggregate hourly totals across the whole farm
-  const diurnal = []
-  for (let h = 0; h < 24; h++) {
-    const hrRows = rowRows.filter(x => x.hour === h)
-    const dcKw = hrRows.reduce((a, b) => a + b.dc_w, 0) / 1000
-    const acKw = hrRows.reduce((a, b) => a + b.ac_w, 0) / 1000
-    diurnal.push({
-      hour: h,
-      elevation_deg: l.sky[h].elevation,
-      azimuth_deg: l.sky[h].azimuth,
-      dni_w_m2: l.sky[h].dni,
-      dhi_w_m2: l.sky[h].dhi,
-      dc_kw: dcKw,
-      ac_kw: acKw,
-    })
-  }
-
-  // Per-row summary (clean daily kWh, modules, peak noon DC kW)
-  const perRow = rowEnergy.map(re => {
-    const noonRow = rowRows.find(x => x.hour === 12 && x.row === re.row)
-    return {
-      row: re.row,
-      row_number: re.row_number,
-      modules: noonRow ? noonRow.modules : 0,
-      noon_dc_kw: noonRow ? noonRow.dc_w / 1000 : 0,
-      daily_dc_kwh: re.dc_kwh,
-      daily_ac_kwh: re.ac_kwh,
-      specific_yield_kwh_kwp: noonRow && noonRow.modules > 0 ? re.dc_kwh / (noonRow.modules * ratingW / 1000) : 0,
-    }
-  })
+  const daily = computeDailyEnergy(l, ratingW)
 
   results.maps[key] = {
     label,
     park,
+    lat: siteInfo.lat,
+    lon: siteInfo.lon,
+    tz: siteInfo.tz,
+    date: siteInfo.date,
+    noon_elevation_deg: l.sky[12].elevation,
     seed: l.seed,
     layout_hash: l.hash,
     panels: panels.length,
@@ -204,8 +233,9 @@ for (const { key, park, label } of MAP_KEYS) {
     installed_kwp: (panels.length * ratingW) / 1000,
     noon_clean_dc_kw: rClean.watts / 1000,
     noon_clean_ac_kw: rClean.ac / 1000,
-    daily_clean_dc_kwh: diurnal.reduce((a, b) => a + b.dc_kw, 0),
-    daily_clean_ac_kwh: diurnal.reduce((a, b) => a + b.ac_kw, 0),
+    daily_clean_dc_kwh: daily.daily_clean_dc_kwh,
+    daily_clean_ac_kwh: daily.daily_clean_ac_kwh,
+    specific_yield_kwh_kwp: daily.daily_clean_dc_kwh / ((panels.length * ratingW) / 1000),
     dust_pulse_summary: {
       emitted_g: rSettled.emitted * 1000,
       retained_g: rSettled.retained * 1000,
@@ -221,21 +251,20 @@ for (const { key, park, label } of MAP_KEYS) {
     cloud_sweep: cloudSweep,
     dust_kinetics: kinetics,
     rain_wash: rainWash,
-    diurnal,
-    per_row: perRow,
+    diurnal: daily.diurnal,
+    per_row: daily.perRow,
   }
 }
 
-// 6. Agrisolar 4 crop stages + crop-plane light
 for (const stage of ['seedling', 'mid', 'mature', 'harvested']) {
   const parkKey = `agrisolar-100-${stage}`
-  const l = data.parks[parkKey]
-  const { m } = makePlant(parkKey, { aod: 0.05, cloud: 0.0, wind: 0.18 })
+  const l = withUnifiedSky(data.parks[parkKey], 'agri')
+  const { m } = makePlant(l, { aod: 0.05, cloud: 0.0, wind: 0.18 })
   const rNoon = m.read()
+  const daily = computeDailyEnergy(l, 550)
   const beds = l.meta?.beds || []
   const lightDaily = l.meta?.crop_light_daily || {}
 
-  // Group crop light by crop type and position
   const byCrop = {}
   for (const b of beds) {
     const prefix = `cr${String(b.bed).padStart(2, '0')}_`
@@ -263,30 +292,36 @@ for (const stage of ['seedling', 'mid', 'mature', 'harvested']) {
     }
   }
   results.agrisolar_crop_stages[stage] = {
+    label: 'DESCRIPTIVE',
     stage,
     crop_objects: l.meta?.counts?.crop ?? 0,
     noon_dc_kw: rNoon.watts / 1000,
     noon_ac_kw: rNoon.ac / 1000,
-    daily_dc_kwh: l.meta?.daily_dc_kwh ?? null,
-    daily_ac_kwh: l.meta?.daily_ac_kwh ?? null,
+    daily_dc_kwh: daily.daily_clean_dc_kwh,
+    daily_ac_kwh: daily.daily_clean_ac_kwh,
     crops: cropSummary,
   }
 }
 
+const agriMapDc = results.maps.agri.daily_clean_dc_kwh
+const agriStageDc = results.agrisolar_crop_stages.mature.daily_dc_kwh
+const relDiff = Math.abs(agriStageDc - agriMapDc) / Math.max(1e-9, Math.abs(agriMapDc))
+if (!(relDiff < 1e-6)) {
+  throw new Error(`B3 equality assertion failed: map=${agriMapDc} vs crop_stage=${agriStageDc} (rel_diff=${relDiff})`)
+}
+results.meta.b3_rel_diff = relDiff
+
 const outPath = path.join(outDir, 'weather_soiling.json')
 fs.writeFileSync(outPath, JSON.stringify(results, null, 2))
-console.log('WEATHER_SOILING_OK', outPath)
+console.log('WEATHER_SOILING_OK', outPath, 'b3_rel_diff=', relDiff)
 for (const [k, v] of Object.entries(results.maps)) {
   console.log(
     k,
-    `panels=${v.panels}`,
-    `rows=${v.rows}`,
+    `date=${v.date}`,
+    `noonEl=${v.noon_elevation_deg.toFixed(2)}deg`,
     `kWp=${v.installed_kwp.toFixed(1)}`,
     `noonDC=${v.noon_clean_dc_kw.toFixed(2)}kW`,
-    `dayDC=${v.daily_clean_dc_kwh.toFixed(1)}kWh`,
-    `retained=${v.dust_pulse_summary.retained_g.toFixed(2)}g`,
-    `loss=${v.dust_pulse_summary.dc_loss_w.toFixed(2)}W`,
-    `massErr=${v.dust_pulse_summary.max_mass_conservation_error_kg.toExponential(2)}`,
-    `washOK=${v.dust_pulse_summary.full_wash_restored}`
+    `dayDC=${v.daily_clean_dc_kwh.toFixed(2)}kWh`,
+    `specYield=${v.specific_yield_kwh_kwp.toFixed(3)}kWh/kWp`
   )
 }

@@ -1,12 +1,53 @@
-{"preset": "agrisolar", "kind": "tables",
- "description": "Elevated agrivoltaic (DIN SPEC 91434 category I style) 2P tables, 4.5 m clear height, tilt 20 deg south, GCR ~0.33, crop beds and machinery lanes.",
- "site": {"name": "lake-constance", "lat": 47.85, "lon": 9.18, "altitude_m": 600.0, "tz": "Europe/Berlin"},
- "date": "2027-06-21", "ambient_c": {"mean": 18.0, "amplitude": 6.0}, "wind_ms": 2.5, "albedo": 0.20,
- "farm_config": {"rows": 3, "columns": 12, "pitch": 13.0, "terrain": "flat"},
- "rows": 3, "columns": 15, "tiers": 2, "tier_gap_m": 0.02, "pitch_m": 13.0, "tilt_deg": 20.0, "low_edge_m": 4.5,
- "post_every": 4, "max_support_m": 7.0,
- "module": {"pdc0_w": 550.0, "gamma_pdc": -0.0035},
- "inverter": {"dc_ac_ratio": 1.15, "eta_inv_nom": 0.96},
- "headland_m": 5.0, "road_width_m": 3.5, "fence_margin_m": 2.0, "support_section_m": 0.20,
- "lane_width_m": 3.5, "post_buffer_m": 0.75,
- "crops": ["lettuce", "wheat", "vine"]}
+{
+  "preset": "agrisolar",
+  "kind": "tables",
+  "description": "Elevated agrivoltaic (DIN SPEC 91434 category I style) 2P tables, 4.5 m clear height, tilt 20 deg south, GCR ~0.33, crop beds and machinery lanes.",
+  "site": {
+    "name": "lake-constance",
+    "lat": 47.6,
+    "lon": 9.4,
+    "altitude_m": 600.0,
+    "tz": "Europe/Berlin"
+  },
+  "date": "2027-03-20",
+  "ambient_c": {
+    "mean": 18.0,
+    "amplitude": 6.0
+  },
+  "wind_ms": 2.5,
+  "albedo": 0.2,
+  "farm_config": {
+    "rows": 3,
+    "columns": 12,
+    "pitch": 13.0,
+    "terrain": "flat"
+  },
+  "rows": 3,
+  "columns": 15,
+  "tiers": 2,
+  "tier_gap_m": 0.02,
+  "pitch_m": 13.0,
+  "tilt_deg": 20.0,
+  "low_edge_m": 4.5,
+  "post_every": 4,
+  "max_support_m": 7.0,
+  "module": {
+    "pdc0_w": 550.0,
+    "gamma_pdc": -0.0035
+  },
+  "inverter": {
+    "dc_ac_ratio": 1.15,
+    "eta_inv_nom": 0.96
+  },
+  "headland_m": 5.0,
+  "road_width_m": 3.5,
+  "fence_margin_m": 2.0,
+  "support_section_m": 0.2,
+  "lane_width_m": 3.5,
+  "post_buffer_m": 0.75,
+  "crops": [
+    "lettuce",
+    "wheat",
+    "vine"
+  ]
+}

@@ -487,8 +487,8 @@ def build_layout_data(stage_name: str, sky: list[dict]):
         meta=dict(
             generator='solarlab-agri-v2 2.0.0',
             description='Rebuilt elevated agrivoltaic park (5 rows, 200 modules, 110 kWp, 4.2 m clear height, 20 deg south) with 4K Poly Haven PBR terrain, 4K HDRI skies, and instanced 3D USDZ crops & farm landmarks.',
-            site=dict(name='lake-constance', lat=47.85, lon=9.18, altitude_m=600, tz='Europe/Berlin'),
-            date='2027-06-21',
+            site=dict(name='lake-constance', lat=47.60, lon=9.40, altitude_m=600, tz='Europe/Berlin'),
+            date='2027-03-20',
             frame='ENU, X east, Y north, Z up',
             frame_yaw_deg=0.0,
             units='m, deg, W, W/m2',
