@@ -6,7 +6,16 @@
 .train/
 data/
 runs/
-results/
+results/*
+!results/v09/
+!results/analysis/
+results/v09/*.npz
+results/v09/*.pcd
+results/v09/*.bag
+results/v09/*.mcap
+results/v09/*.bin
+results/v09/overlays/
+results/bundle/
 references/
 SolarLab.html
 __pycache__/
@@ -27,3 +36,14 @@ studio/dist/
 .pytest_cache/
 .env
 .env.local
+
+# v0.9 strict exclusions
+*.pth
+*.pt
+*.ckpt
+*.bag
+*.mcap
+*.pcd
+weights/
+data/real/*
+!data/real/MANIFEST.txt
