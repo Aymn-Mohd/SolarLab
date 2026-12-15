@@ -1,3 +1,4 @@
+import {fastView,combine} from '../../studio/instances.js'
 import * as T from 'three'
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js'
 import {Dust,defaults,diameter_m} from './engine.mjs'
@@ -24,8 +25,9 @@ function box(group,xyz,size,mat=steel){const m=new T.Mesh(cube,mat);m.position.s
 box(scene,[5,13,-.06],[52,58,.1],new T.MeshStandardMaterial({color:0xc9ab77,roughness:1}))
 const ground=new T.Group();scene.add(ground);ground.visible=false
 const rockGeo=new T.DodecahedronGeometry(.5,0)
+const rockMaterial=new T.MeshStandardMaterial({color:0x866c55,flatShading:true})
 for(const r of rocks.rocks){
- const o=new T.Mesh(rockGeo,new T.MeshStandardMaterial({color:0x866c55,flatShading:true}))
+ const o=new T.Mesh(rockGeo,rockMaterial)
  o.scale.set(r.d,r.d,r.h*2);o.position.set(r.x,r.y,r.z);o.rotation.z=r.x*3;ground.add(o)
 }
 $('rock').onchange=()=>{ground.visible=$('rock').checked;dirty=true}
@@ -42,6 +44,8 @@ for(const p of site.panels){
 }
 $('panel').value='r001_p001'
 $('panel').onchange=()=>{history=[];dirty=true;const p=site.panels.find(x=>x.id===$('panel').value);view([p.center[0],p.center[1]-3,1.3],p.center)}
+if(fastView)combine(T,scene,o=>o.material===steel)
+if(fastView)combine(T,ground,o=>o.material===rockMaterial)
 const dots=new T.InstancedMesh(new T.IcosahedronGeometry(diameter_m/2,0),new T.MeshStandardMaterial({color:0xe4ae65}),2048)
 dots.frustumCulled=false;scene.add(dots)
 const matrix=new T.Matrix4()
@@ -49,7 +53,7 @@ function draw(){
  const s=sim.state,r=sim.read(),el=sim.c.elev*Math.PI/180,az=site.sun.azimuth*Math.PI/180
  let n=0
  for(const b of s.air)if(b.id%4===0)dots.setMatrixAt(n++,matrix.makeTranslation(b.x,b.y,b.z))
- dots.count=n;dots.instanceMatrix.needsUpdate=true
+ dots.count=n;if(n)dots.instanceMatrix.needsUpdate=true
  sun.position.set(Math.cos(el)*Math.sin(az),Math.cos(el)*Math.cos(az),Math.sin(el))
  sun.intensity=2.35*r.direct/site.sun.dni;sky.intensity=1.45*r.diffuse/site.sun.dhi
  const light=r.diffuse>0?.35+.65*r.direct/site.sun.dni:.025

@@ -1,3 +1,4 @@
+import {fastView,combine} from './instances.js'
 import {height} from './surface.js'
 import * as T from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
@@ -141,6 +142,7 @@ export class View {
   build(sim) {
     if (this.scene) {
       this.scene.traverse((o) => {
+        if(o.isInstancedMesh)o.dispose()
         o.geometry?.dispose()
         o.material?.map?.dispose()
         o.material?.normalMap?.dispose()
@@ -232,7 +234,8 @@ export class View {
     diffuseColor.rgb*=(.95+.05*grain)*(.36+.64*exp(-density*shade/max(.04,sun.y)));`,
         )
     }
-    const geo=l.terrain?new T.PlaneGeometry(l.span+40,l.depth+40,Math.ceil((l.span+40)*7),Math.ceil((l.depth+40)*7)):new T.PlaneGeometry(2300,2300)
+    const density=fastView?2:7
+    const geo=l.terrain?new T.PlaneGeometry(l.span+40,l.depth+40,Math.ceil((l.span+40)*density),Math.ceil((l.depth+40)*density)):new T.PlaneGeometry(2300,2300)
     if(l.terrain){
       const v=geo.attributes.position
       for(let i=0;i<v.count;i++)v.setZ(i,height(c,v.getX(i)+l.span/2,v.getY(i)+l.depth/2))
@@ -259,6 +262,8 @@ export class View {
       frameGeo = new T.BoxGeometry(c.width, 0.04, c.length),
       postGeo = new T.BoxGeometry(0.072, 1, 0.072),
       faceGeo = new T.PlaneGeometry(c.width - 0.04, c.length - 0.04)
+    const shared=fastView?cells(c.seed):null
+    this.batch=null
     l.panels.forEach((p, i) => {
       const group = new T.Group()
       s.add(group)
@@ -270,7 +275,7 @@ export class View {
       leg.scale.y=p.z-(p.base??0)
       leg.castShadow = leg.receiveShadow = true
       const mat = material(0xffffff, 0.52)
-      mat.map = cells(c.seed + i * 191)
+      mat.map = shared || cells(c.seed + i * 191)
       const dust = { value: 0 },mud={value:0}
       mat.onBeforeCompile = (shader) => {
         shader.uniforms.dust = dust;shader.uniforms.surface=u.surface;shader.uniforms.mud=mud
@@ -297,6 +302,25 @@ export class View {
       face.userData = { index: i, dust,mud }
       this.faces.push(face)
     })
+    if(fastView){
+      combine(T,s,o=>o.geometry===frameGeo||o.geometry===postGeo)
+      const mat=this.faces[0].material,compile=mat.onBeforeCompile
+      mat.onBeforeCompile=shader=>{
+        compile(shader)
+        shader.vertexShader='attribute vec2 deposit; varying vec2 film;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nfilm=deposit;')
+        shader.fragmentShader=shader.fragmentShader.replace('uniform float dust,mud;', 'varying vec2 film;').replace('vec4 grain=', 'float dust=film.x,mud=film.y; vec4 grain=')
+      }
+      const n=this.faces.length,batch=this.batch=new T.InstancedMesh(faceGeo,mat,n)
+      faceGeo.setAttribute('deposit',new T.InstancedBufferAttribute(new Float32Array(n*2),2))
+      batch.receiveShadow=true
+      this.faces.forEach((face,i)=>{
+        face.visible=false // selection and outline still use the individual transforms
+        face.updateWorldMatrix(true,false)
+        batch.setMatrixAt(i,face.matrixWorld)
+        batch.setColorAt(i,new T.Color())
+      })
+      s.add(batch)
+    }
     this.outline = new T.BoxHelper(this.faces[0], 0xffb833)
     s.add(this.outline)
     const r = (this.rover = new T.Group())
@@ -373,11 +397,22 @@ export class View {
       v.setXYZ(2*i,x,z,-y)
       v.setXYZ(2*i+1,x+.018*c.wind*Math.sin(c.bearing*D),z-(c.rain?.18:.008),-y-.018*c.wind*Math.cos(c.bearing*D))
     }
-    v.needsUpdate=true
+    if(count)v.needsUpdate=true
     this.ground.material.color
       .set(this.ground.material.map?'#ffffff':c.soil > 1 ? '#bb9066' : c.soil < 1 ? '#a6a39b' : '#d9b586')
       .multiplyScalar(1 - 0.004 * c.moisture-.3*wet)
-    this.faces.forEach((o, i) => {
+    if(this.batch){
+      const film=this.batch.geometry.attributes.deposit,color=this.batch.instanceColor
+      this.batch.material.roughness=.52-.39*wet
+      let changed=false
+      s.panels.forEach((p,i)=>{
+        const t=Math.fround(.32+.68*p.trans),d=Math.fround(1-p.sr),m=Math.fround(s.surface?.mud[p.row]??0)
+        if(film.getX(i)!==d||film.getY(i)!==m||color.getX(i)!==t){
+          film.setXY(i,d,m);color.setXYZ(i,t,t,t);changed=true
+        }
+      })
+      if(changed){film.needsUpdate=true;color.needsUpdate=true}
+    }else this.faces.forEach((o, i) => {
       const p = s.panels[i]
       o.material.color.setScalar(0.32 + 0.68 * p.trans)
       o.material.roughness=.52-.39*wet

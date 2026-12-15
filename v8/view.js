@@ -1,3 +1,4 @@
+import {fastView,combine} from '../studio/instances.js'
 import * as T from 'three'
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js'
 const $=id=>document.getElementById(id), data=window.pilot, stage=$('stage')
@@ -30,7 +31,7 @@ function reset(){camera.position.set(21,-16,18);controls.target.set(7,6,0);contr
 controls.addEventListener('change',draw)
 new ResizeObserver(()=>{renderer.setSize(stage.clientWidth,stage.clientHeight);camera.aspect=stage.clientWidth/stage.clientHeight;camera.updateProjectionMatrix();draw()}).observe(stage)
 function load(){
- run=data.scenes[$('scene').selectedIndex];farm.clear();ground?.geometry.dispose();path?.geometry.dispose()
+ run=data.scenes[$('scene').selectedIndex];farm.traverse(o=>{if(o.isInstancedMesh)o.dispose()});farm.clear();ground?.geometry.dispose();path?.geometry.dispose()
  if(run.ground){
   const h=run.ground,w=h[0].length,geo=new T.PlaneGeometry((w-1)*.25,(h.length-1)*.25,w-1,h.length-1)
   h.forEach((row,j)=>row.forEach((z,i)=>geo.attributes.position.setZ((h.length-1-j)*w+i,z)))
@@ -46,6 +47,7 @@ function load(){
    for(const s of obj.supports)box(farm,[.07,.07,s.length],[...s.xy,s.ground_z+s.length/2],0x4d5554)
   }else box(g,obj.size,[0,0,0],obj.kind==='marker'?0xe87133:0x9cabb0)
  }
+ if(fastView)combine(T,farm,o=>o.geometry===cube)
  path=new T.Line(new T.BufferGeometry().setFromPoints(run.frames.map(f=>new T.Vector3(f.xyz[0],f.xyz[1],f.xyz[2]+.08))),new T.LineBasicMaterial({color:0x00706b}))
  farm.add(path);$('clock').max=run.frames.length-1;$('clock').value=0;reset();update()
 }
