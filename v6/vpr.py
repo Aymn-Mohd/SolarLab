@@ -33,8 +33,9 @@ def model(name):
  return m.eval()
 
 @torch.inference_mode()
-def encode(m,name,images,device):
- x=torch.tensor(np.stack(images),device=device).permute(0,3,1,2).float()/255
+def encode(m,name,images,device,shared=False):
+ batch=np.stack(images)
+ x=(torch.from_numpy(batch).to(device) if shared else torch.tensor(batch,device=device)).permute(0,3,1,2).float()/255
  if name=='netvlad':return m({'image':x})['global_descriptor'].cpu()
  size=384 if name=='boq' else 320
  x=F.interpolate(x,(size,size),mode='bicubic' if name=='boq' else 'bilinear',align_corners=False,antialias=True)
