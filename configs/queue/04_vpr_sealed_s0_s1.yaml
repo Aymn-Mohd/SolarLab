@@ -1,0 +1,21 @@
+name: 04_vpr_sealed_s0_s1
+kind: eval
+est_hours: 0.75
+depends_on: []
+cmd: |
+  set -euo pipefail
+  mkdir -p results/v09/vpr_sealed results/v09/shards
+  for s in 0 1; do
+    flock .local/gpu.lock bash -c "
+      test ! -e runs/usage-hold/PAUSED || exit 75
+      PYTHONPATH=. .local/v6/cuda/bin/python -u maps/paper_eval_vpr.py \
+        runs/paper_v085/slam \
+        results/v09/vpr_sealed \
+        --rev-root runs/v09/dev100 \
+        --csv-out results/v09/shards/vpr_s${s}.csv \
+        --maps europe sand agri \
+        --seed ${s} \
+        --stride 2 \
+        --query-noise-std 2.0
+    "
+  done
