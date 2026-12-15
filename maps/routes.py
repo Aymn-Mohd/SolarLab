@@ -80,7 +80,7 @@ class Route:
             if x < -4.0:
                 return -1
         elif self.key == 'sand':
-            if x < -1.0 or x > 14.0:
+            if x < 0.0 or x > 42.1:
                 return -1
         elif self.key == 'agri':
             if x < 0.0 or x > 23.2:

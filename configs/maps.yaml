@@ -3,15 +3,16 @@
 #   bash studio/isaac-map.sh europe     (overrides it once)
 # Inside Isaac Sim, select /World and change its `map` variant in the Property panel.
 # Rebuild after editing anything except `map`: use maps/prepare.py with a fresh output for this conversion.
-map: agri
-out: data/maps/rc2
+map: sand
+out: data/maps/rc3
 maps:
   sand:
     title: Sand - Solar Farm
-    site: data/v88/verified2/dubai-100-mature
-    # CC-BY-4.0, artfromheath (Sketchfab). Dunes draped around the park, flattened under it.
-    land: {usdz: data/maps/assets/desert.usdz, mode: drape, size_m: 900, relief_m: 9, band_m: 25, offset_m: [0, 0]}
-    ground_tint: [1.6, 1.38, 1.6]   # multiplies the park ground colour to match the land
+    site: data/maps/desert_v2_site/dubai-100-mature
+    # Brand-new Al Maktoum Solar Park UAE (DEWA v2): 12 rows, 3x3 blocks, 576 framed glass modules (316.8 kWp),
+    # dual asphalt service avenues, 6 inverter skids, west substation/NAS-battery yard, 4K desert PBR ground.
+    land: {mode: native_v2, texture: data/maps/desert_v2_site/textures/desert_sand_diff.jpg, size_m: 700, tile_m: 12}
+    ground_tint: [1.0, 1.0, 1.0]
   europe:
     title: Solar Farm in Europe
     site: data/v88/verified2/europe-100-mature

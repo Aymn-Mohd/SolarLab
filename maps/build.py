@@ -94,9 +94,16 @@ def build(cfg, out):
     sites = {}
     for name, m in cfg['maps'].items():
         if m['land']['mode'] == 'convert':
-            # Reuse verified RC1 Europe conversion if present to avoid re-scanning 10,824 modules
+            # Reuse verified RC2 (4K grass PBR) or RC1 Europe conversion if present to avoid re-scanning 10,824 modules
+            rc2_eu = Path('data/maps/rc2') / name
             rc1_eu = Path('data/maps/rc1') / name
-            if (rc1_eu / 'map.usdc').exists() and (rc1_eu / 'farm.json').exists():
+            if (rc2_eu / 'map.usdc').exists() and (rc2_eu / 'farm.json').exists():
+                import shutil
+                shutil.copytree(rc2_eu, out / name)
+                sites[name] = str((out / name).resolve())
+                print('MAP', name, m['title'], 'reuse-rc2-4k-grass', flush=True)
+                continue
+            elif (rc1_eu / 'map.usdc').exists() and (rc1_eu / 'farm.json').exists():
                 import shutil
                 shutil.copytree(rc1_eu, out / name)
                 sites[name] = str((out / name).resolve())

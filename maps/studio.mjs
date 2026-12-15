@@ -174,7 +174,7 @@ function setup(){
   }else if(p.kind==='fence'){
    for(let i=0;i<4;i++)add(parts,[x,y,z+t*(i/3-.5)],[w,h,.038],0x989c9b,p.yaw_deg)
    add(parts,[x,y,z],[.06,.06,t],0xa6a6a2)
-  }else add(parts,p.center,p.size,({gate:0x28685a,irrigation:0x202f33,landmark:0xe98526})[p.kind]||0xc5c8bc,p.yaw_deg,p.tilt_deg)
+  }else add(parts,p.center,p.size,({gate:0x28685a,irrigation:0x202f33,landmark:0xe98526,inverter:0xe8eaec,building:0xd8cfc0})[p.kind]||0xc5c8bc,p.yaw_deg,p.tilt_deg)
  }
  function group(pool,geom,material=new T.MeshStandardMaterial()){
   const m=new T.InstancedMesh(geom,material,pool.length)

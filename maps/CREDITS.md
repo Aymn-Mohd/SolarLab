@@ -5,8 +5,9 @@ Keep these attributions wherever the SolarLab maps, renders, datasets, or Studio
 ## Inspection Rover (All Maps & Studio, CC-BY-4.0)
 - **"UGV Ratel X"** — Author: FLIGHTCLUB (`https://sketchfab.com/flightclubua`) | License: CC-BY-4.0 | Source: `https://sketchfab.com/3d-models/ugv-ratel-x-e36e98026ccc4ced8c62bac33ee2fa5c`
 
-## Sand & Europe Terrain Assets (CC-BY-4.0)
-- **"Hot Desert Biome - Terrain"** — Author: artfromheath (`https://sketchfab.com/artfromheath`) | License: CC-BY-4.0 | Source: `https://sketchfab.com/3d-models/hot-desert-biome-terrain-99865b3ea39040b18786b8654921a75d`
+## Sand (Al Maktoum Solar Park UAE v2) & Europe Terrain Assets
+- **Mohammed bin Rashid Al Maktoum Solar Park UAE (DEWA) 3D Reconstruction (`al_maktoum_desert.glb`)** — Multi-view photogrammetric/neural 3D reconstruction provided by Ayman Mohammed from aerial reference views of Al Maktoum Solar Park UAE; camera frustum meshes removed, surface meshes leveled for bare-desert terrain relief, and all solar arrays rebuilt with clean procedural framed glass PV modules, asphalt service avenues, and inverter skids.
+- **Desert Sand Seamless PBR Maps** — Procedurally synthesized seamless periodic Arabian desert sand albedo, OpenGL wind-ripple normal, and roughness maps; perimeter desert scrub (`shrub_01`) and desert boulders (`boulder_01`) from Poly Haven (CC0-1.0).
 - **"Solar Farm HD"** — Author: Adroneltd (`https://sketchfab.com/Adroneltd`) | License: CC-BY-4.0 | Source: `https://sketchfab.com/3d-models/solar-farm-hd-dfd12813fbdb4c23b895407ca7b0aaf2`
 
 ## Agrisolar v2 & Europe — 4K HDRI Skies & 4K PBR Ground Textures (CC0-1.0)
