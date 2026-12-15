@@ -2,6 +2,7 @@
 from pathlib import Path
 import sys,json,time,os,resource,hashlib,traceback
 import numpy as np
+from v87.storage import save
 from scipy.spatial.transform import Rotation
 from isaacsim import SimulationApp
 site,mode=sys.argv[1:3]
@@ -60,7 +61,7 @@ def run():
   elapsed=time.monotonic()-tic
   if initial:first=time.monotonic()-start;initial=False
   row=dict(plan=manifest,index=j,ns=f['ns'],frame=f['frame'],tiles=len(wanted),loaded=len(wanted-old),released=len(old-wanted),seconds=elapsed,crc=f['crc'],charge_wh=f['charge_wh'],sr=f['sr'][1],watts=f['pv'][1],target=f['target'])
-  with path.with_suffix('.tmp').open('wb') as fp:np.savez_compressed(fp,record=json.dumps(row),rgb=rgb[:,:,:3],depth=np.where(np.isfinite(z),z,0).astype('f'),mask=mapped)
+  with path.with_suffix('.tmp').open('wb') as fp:save(fp,'--fast-npz' in sys.argv,record=json.dumps(row),rgb=rgb[:,:,:3],depth=np.where(np.isfinite(z),z,0).astype('f'),mask=mapped)
   path.with_suffix('.tmp').replace(path);rows.append(row)
   if j%10==0:print('FRAME',j,row['tiles'],len(values),round(elapsed,3),flush=True)
   if '--interrupt' in sys.argv and j==10:

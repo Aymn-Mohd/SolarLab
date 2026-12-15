@@ -3,6 +3,7 @@ from .poses import *
 from .sensors import Sensors
 from .farm import Farm, TileCache
 import resource,os,subprocess,time,hashlib,argparse,fcntl
+from v87.storage import save
 def digest(x):return hashlib.sha256(x).hexdigest()
 def write(p,obj):
  q=p.with_suffix('.part');q.write_text(json.dumps(obj,sort_keys=True,allow_nan=False));q.replace(p)
@@ -72,7 +73,7 @@ def main(a):
    checksum=hashlib.sha256(json.dumps([obs,labels,p],sort_keys=True).encode())
    for v in arrays.values():checksum.update(v.tobytes())
    r=dict(ns=ns,frame=i,world={k:tum(A) for k,A in m.items()},extrinsics={k:tum(np.linalg.inv(B)@m[k]) for k in rig.cams},labels=labels,obs=obs,wh=energy,meters=s,resident=len(ids),tiles=sorted(map(str,cache.resident)) if a.stream else ['full'],target_loaded=target in ids,checksum=checksum.hexdigest())
-   with fn.with_suffix('.tmp').open('wb') as f:np.savez_compressed(f,meta=json.dumps(r),**arrays)
+   with fn.with_suffix('.tmp').open('wb') as f:save(f,getattr(a,'fast_npz',False),meta=json.dumps(r),**arrays)
    fn.with_suffix('.tmp').replace(fn)
   times.append(time.monotonic()-tic);history.append(r)
   if i==0:start=time.monotonic()-started
@@ -85,5 +86,5 @@ def main(a):
  result=dict(n=len(seq),first_s=start,median_s=float(np.median(times)),p95_s=float(np.percentile(times,95)),late=sum(t>(.1 if trace else 1) for t in times),rss_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,bytes=sum(f.stat().st_size for f in out.glob('*.npz')),seconds=plant[-2]['t'],wh=energy,meter_wh=(energy+50)/.9,unloaded=False in flags,reloaded=flags[0] and not all(flags) and flags[-1],checksum=digest(''.join(r['checksum'] for r in history).encode()))
  print(result);write(out/'complete.json',result)
 if __name__=='__main__':
- p=argparse.ArgumentParser();p.add_argument('--out',type=Path,required=True);p.add_argument('--seed',type=int,default=100);p.add_argument('--rows',type=int,default=5);p.add_argument('--stream',action='store_true');p.add_argument('--terrain',choices=['flat','rolling'],default='flat');p.add_argument('--motion',choices=['replay','physics'],default='replay')
+ p=argparse.ArgumentParser();p.add_argument('--fast-npz',action='store_true');p.add_argument('--out',type=Path,required=True);p.add_argument('--seed',type=int,default=100);p.add_argument('--rows',type=int,default=5);p.add_argument('--stream',action='store_true');p.add_argument('--terrain',choices=['flat','rolling'],default='flat');p.add_argument('--motion',choices=['replay','physics'],default='replay')
  main(p.parse_args())
