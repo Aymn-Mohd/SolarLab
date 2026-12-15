@@ -2,6 +2,7 @@
 import json,sys,math,os,time
 from pathlib import Path
 import numpy as np
+from v87.storage import write_mask
 from scipy.spatial.transform import Rotation
 from isaacsim import SimulationApp
 app=SimulationApp(dict(headless=True,renderer='RaytracedLighting',multi_gpu=False,width=640,height=480,anti_aliasing=1))
@@ -56,7 +57,7 @@ def pilot():
    mask=ids['data'].reshape(240,320).astype('uint32')
    if i==0:(dest/'id.json').write_text(json.dumps(ids['info']['idToLabels']))
    for sub,img in [('rgb',rgb),('depth',depth)]:Image.fromarray(img).save(dest/sub/(tag+'.png'),compress_level=1)
-   np.save(dest/'instance'/(tag+'.npy'),mask)
+   write_mask(dest/'instance'/tag,mask,'--compact-masks' in sys.argv)
   frames.append(row)
   if i%100==0:print('PAIRED',i,round(time.monotonic()-start,2),flush=True)
  for name,(dest,*_) in cams.items():
