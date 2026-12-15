@@ -32,7 +32,7 @@ def build(i,k):
  mu=.23 if k=='wet' else .85
  m=material('mat'+str(i),mu)
  # Tangent boxes avoid triangle-face material lookups in PhysX.
- nx,ny=(110,35) if k=='ruts' else (55,35)
+ nx,ny=(110,35) if k=='ruts' else ((1,1) if '--planar-lanes' in sys.argv else (55,35))
  dx,dy=11/nx,7/ny
  for ii in range(nx):
   x=-2+(ii+.5)*dx
@@ -42,9 +42,10 @@ def build(i,k):
    sy=(surface(k,x,y+dy/2)-surface(k,x,y-dy/2))/dy
    normal=np.array([-sx,-sy,1]);normal/=np.linalg.norm(normal)
    mesh=U.Cube.Define(stage,f'/World/road{i}/p{ii}_{jj}');mesh.CreateSizeAttr(1)
-   shape(mesh,np.array([x,y0+y,surface(k,x,y)])-.05*normal,0,m)
+   thick=1. if nx==1 else .1
+   shape(mesh,np.array([x,y0+y,surface(k,x,y)])-thick*.5*normal,0,m)
    mesh.AddRotateXYZOp().Set((math.degrees(math.atan(sy)),-math.degrees(math.atan(sx)),0))
-   mesh.AddScaleOp().Set((dx*math.hypot(1,sx)+.001,dy*math.hypot(1,sy)+.001,.1))
+   mesh.AddScaleOp().Set((dx*math.hypot(1,sx)+.001,dy*math.hypot(1,sy)+.001,thick))
  P.ArticulationRootAPI.Apply(U.Xform.Define(stage,path).GetPrim())
  cube=U.Cube.Define(stage,path+'/body');cube.CreateSizeAttr(1)
  h=.05+max(surface(k,x,y) for x,y in offsets)

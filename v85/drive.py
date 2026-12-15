@@ -5,7 +5,7 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 from isaacsim import SimulationApp
 terrain=sys.argv[1];assert terrain in ('flat','rolling')
-folder=Path('data/v85')/('drive-'+terrain)
+folder=Path(os.environ.get('SOLAR_DRIVE_ROOT','data/v85'))/('drive-'+terrain)
 folder.mkdir(exist_ok=False)
 app=SimulationApp(dict(headless=True,multi_gpu=False))
 from pxr import UsdGeom as U,UsdPhysics as P,UsdShade as S,Gf,PhysxSchema as X
@@ -34,7 +34,9 @@ def acquire():
  m=material('sand',.85)
  # Match v8 sensor surface samples, fixed triangle diagonal. A static contact apron
  # stays loaded for the duration of physics. Table supports are collision shapes.
- x,y=np.meshgrid(np.arange(-10,25.25,.25),np.arange(-6,17.25,.25))
+ if '--crop-ground' in sys.argv:
+  x,y=np.meshgrid(np.arange(-2,17.25,.25),np.arange(0,6.25,.25))
+ else:x,y=np.meshgrid(np.arange(-10,25.25,.25),np.arange(-6,17.25,.25))
  z=np.broadcast_to(farm.height(x,y),x.shape);h,w=x.shape
  mesh=U.Mesh.Define(stage,'/World/grade')
  mesh.CreatePointsAttr(np.stack([x,y,z],-1).reshape(-1,3).astype('f').tolist())

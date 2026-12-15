@@ -1,7 +1,8 @@
+import os
 import json,numpy as np
 from pathlib import Path
 def load(p):return json.loads(p.read_text())
-root=Path('data/v85');out=[]
+root=Path(os.environ.get('SOLAR_DRIVE_ROOT','data/v85'));out=[]
 for terrain in ['flat','rolling']:
  a=root/('stream-drive-'+terrain);b=root/('full-drive-'+terrain)
  trace=load(root/('drive-'+terrain)/'trace.json')

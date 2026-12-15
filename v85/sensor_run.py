@@ -18,7 +18,7 @@ def main(a):
  model=Sensors(farm,a.seed);rig=Rig(160,120)
  seq=route(1);trace=None
  if a.motion=='physics':
-  trace=json.load(open(f'data/v85/drive-{a.terrain}/trace.json'))
+  trace=json.load(open(Path(os.environ.get('SOLAR_DRIVE_ROOT','data/v85'))/f'drive-{a.terrain}/trace.json'))
   seq=[];dist=0
   for i,r in enumerate(trace):
    x,y,z=r['xyz']
@@ -27,7 +27,7 @@ def main(a):
  spec=dict(**cfg,times=[(p[0]-T0)*1e-9 for p in seq]+[86400])
  plant=[json.loads(s) for s in subprocess.check_output(['node','v8/plant.mjs'],input=json.dumps(spec).encode()).splitlines()]
  assert plant[-1]['sr'][1]>plant[0]['sr'][1] and len(plant)==len(seq)+1
- code=hashlib.sha256(Path(__file__).read_bytes()+Path(f'data/v85/drive-{a.terrain}/trace.json').read_bytes())
+ code=hashlib.sha256(Path(__file__).read_bytes()+Path(Path(os.environ.get('SOLAR_DRIVE_ROOT','data/v85'))/f'drive-{a.terrain}/trace.json').read_bytes())
  for f in sorted([*Path('v8/farm').rglob('*.py'),*[Path('v8')/x for x in ['demo.py','sensors.py','poses.py','plant.mjs']],Path('studio/engine.js'),Path('studio/kimber.js')]):code.update(f.read_bytes())
  meta=dict(profile='v0.8.3-drive-6m',seed=a.seed,config=cfg,motion=a.motion,stream=a.stream,code=code.hexdigest(),layout=digest(json.dumps(farm.catalogue,sort_keys=True).encode()),source=dict(rgb='analytic',depth='analytic',instance='analytic',thermal='analytic',lidar='analytic',imu='analytic',gnss='analytic',pv='Kimber dry analytic',wheel='Isaac PhysX replay' if trace else 'prescribed replay'),classes=model.classes,range_m=6,collision='PhysX 120 Hz triangle apron' if trace else 'kinematic',axes='ENU m, FLU base, optical right/down/forward, TUM xyzw',units='ns m W Wh degC',asset='procedural',commit=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip() if not Path('SOURCE_COMMIT').exists() else Path('SOURCE_COMMIT').read_text().strip())
  path=out/'run.json'
