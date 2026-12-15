@@ -144,7 +144,8 @@ function sample(){
  if(modules.instanceColor)modules.instanceColor.needsUpdate=true
  const a=points.geometry.attributes.position
  sim.state.air.forEach((b,i)=>a.setXYZ(i,b.x,b.y,b.z));a.needsUpdate=true;points.geometry.setDrawRange(0,sim.state.air.length)
- $('note').textContent='Mean SR for '+sim.site.injection.length+' exposed modules. '+d.toFixed(1)+' m travelled. '+(h.crop_light?'Crop light '+JSON.stringify(h.crop_light).slice(0,110):'')+' Live 570 W/module proxy · '+(rate/1000).toFixed(2)+' kW AC · paired study '+((h.ac_w??0)/1000).toFixed(2)+' kW AC.'
+ const light=Object.values(h.crop_light||{}).map(x=>x.fraction)
+ $('note').textContent='Mean SR for '+sim.site.injection.length+' exposed modules. '+d.toFixed(1)+' m travelled. '+(light.length?'Clear-sky crop light '+(Math.min(...light)*100).toFixed(0)+'–'+(Math.max(...light)*100).toFixed(0)+'% of open field.':'')+' Live 570 W/module proxy · '+(rate/1000).toFixed(2)+' kW AC · separate 550 W shade study '+((h.ac_w??0)/1000).toFixed(2)+' kW AC.'
  log.push({row_w:Object.fromEntries(Object.entries(r.rows).map(([k,v])=>[k,v.dc])),panel_w:Object.fromEntries(Object.entries(r.panels).map(([k,v])=>[k,v.dc])),seed:layout.seed,park:layout.preset,hour:+$('hour').value,elapsed_s:time,distance_m:d,wh,ac_wh:energy,ac_w:rate,dc_w:dc,transmission:sr,retained_kg:r.retained,cloud:sim.c.cloud,aod:sim.c.aod,wind:sim.c.wind})
 }
 function sunlight(s,b){
