@@ -59,7 +59,7 @@ def parse_hhmm(hhmm: str) -> dt.datetime:
     h, m = map(int, hhmm.split(":"))
     now = dt.datetime.now().astimezone()
     target = now.replace(hour=h, minute=m, second=0, microsecond=0)
-    if target < now - dt.timedelta(hours=12):
+    if target <= now:
         target += dt.timedelta(days=1)
     return target
 
