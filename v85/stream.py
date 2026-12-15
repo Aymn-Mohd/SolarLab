@@ -7,11 +7,12 @@ from scipy.spatial.transform import Rotation
 from isaacsim import SimulationApp
 site,mode=sys.argv[1:3]
 assert mode in ('full','repeat','stream','restart') and '/' not in site
-d=Path('data/v85/tiles')/site
+d=Path(os.environ.get('SOLAR_TILE_DIR','data/v85/tiles'))/site
+fast='--fast-stream' in sys.argv
 plan=json.loads((d/'plan.json').read_text())
 out=d/mode;out.mkdir(exist_ok=True)
 start=time.monotonic()
-app=SimulationApp(dict(headless=True,renderer='RaytracedLighting',multi_gpu=False,width=640,height=480,anti_aliasing=1))
+app=SimulationApp(dict(headless=True,renderer='RaytracedLighting',multi_gpu=False,width=320 if fast else 640,height=240 if fast else 480,anti_aliasing=1))
 import omni.usd,omni.replicator.core as rep,carb
 from pxr import UsdGeom as U,Usd,Gf,Sdf
 def run():
@@ -46,17 +47,24 @@ def run():
   assert np.max(np.abs(b@np.diag([1.,-1.,-1.,1.])-m))<1e-7
   if initial:
    for _ in range(8):app.update()
-  for _ in range(12 if initial else 4):rep.orchestrator.step(rt_subframes=3,delta_time=0,pause_timeline=True)
+  count=12 if initial else 4
+  if fast:rep.orchestrator.step(rt_subframes=3*count,delta_time=0,pause_timeline=True)
+  else:
+   for _ in range(count):rep.orchestrator.step(rt_subframes=3,delta_time=0,pause_timeline=True)
   rgb,z,ids=[a.get_data() for a in ann]
   z=z.reshape(240,320);mask=ids['data'].reshape(z.shape)
   lut=ids['info']['idToLabels']
-  values,ix=np.unique(mask,return_inverse=True);resolved=[]
-  for k in values:
-   name=str(lut.get(str(int(k)),lut.get(int(k),''))).split('/')[-1]
-   if name in labels:resolved.append(labels[name])
-   elif int(k) in (0,4294967295):resolved.append(0)
-   else:raise RuntimeError(f'unknown {k} {name}')
-  mapped=np.asarray(resolved,'u2')[ix].reshape(z.shape)
+  if fast:
+   from v87.remap import remap
+   mapped,values=remap(mask,lut,labels)
+  else:
+   values,ix=np.unique(mask,return_inverse=True);resolved=[]
+   for k in values:
+    name=str(lut.get(str(int(k)),lut.get(int(k),''))).split('/')[-1]
+    if name in labels:resolved.append(labels[name])
+    elif int(k) in (0,4294967295):resolved.append(0)
+    else:raise RuntimeError(f'unknown {k} {name}')
+   mapped=np.asarray(resolved,'u2')[ix].reshape(z.shape)
   if not np.isfinite(z[mapped>0]).all():raise RuntimeError('nonfinite object depth')
   elapsed=time.monotonic()-tic
   if initial:first=time.monotonic()-start;initial=False

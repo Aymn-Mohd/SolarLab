@@ -5,7 +5,8 @@ import numpy as np
 from pxr import Usd,UsdGeom as U,UsdLux as L,Sdf,Gf
 from v8.farm import Farm,TileCache
 from v8.poses import T,Rot,flip
-def pack(src,d):
+def pack(src,d,crate=False):
+ suffix='.usdc' if crate else '.usda'
  d.mkdir(exist_ok=True,parents=True)
  farm=Farm(json.loads((src/'run.json').read_text())['config'])
  cache=TileCache(farm,tile_m=4,radius_m=8.8,shadow_offset=(.5,-2.4))
@@ -37,7 +38,7 @@ def pack(src,d):
  tiles={};parts=[]
  for i,(key,ids) in enumerate(sorted(cache.tiles.items())):
   name='tile_%04d'%i;tiles[key]=name
-  st=layer(d/(name+'.usda'))
+  st=layer(d/(name+suffix))
   st.SetDefaultPrim(U.Xform.Define(st,'/Tile').GetPrim())
   for k in ids:
    p=entries[k]
@@ -48,7 +49,7 @@ def pack(src,d):
     block(st,'/Tile/'+label,[*foot['xy'],foot['ground_z']+foot['length']/2],[.07,.07,foot['length']],[0,0,0],(.3,.3,.3))
   st.GetRootLayer().Save()
   prim=U.Xform.Define(root,'/World/'+name).GetPrim()
-  prim.GetPayloads().AddPayload('./'+name+'.usda')
+  prim.GetPayloads().AddPayload('./'+name+suffix)
  root.GetRootLayer().Save()
  assert len(parts)==len(set(parts))
  history=json.loads((src/'history.json').read_text());plant=json.loads((src/'plant.json').read_text())
@@ -81,8 +82,8 @@ def validate(d):
  assert p['next_day']['sr'][1]>.99
  print('USD_PASS',d,flush=True)
 if __name__=='__main__':
- for n in sys.argv[1:]:
+ for n in [x for x in sys.argv[1:] if x!='--usdc']:
   if Path('runs/usage-hold/PAUSED').exists():raise SystemExit(75)
   dest=Path("data/v85/tiles")/Path(n).name
   if (dest/"plan.json").exists():validate(dest)
-  else:pack(Path(n),dest)
+  else:pack(Path(n),dest,'--usdc' in sys.argv)
