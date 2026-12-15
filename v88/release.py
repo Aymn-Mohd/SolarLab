@@ -19,6 +19,11 @@ for p in ['dubai','tracker','europe','agrisolar']:
   for f in ('ground.png','rover.png','overview.png','audit.json','done.json','scores.json','boq.json'):copy2(d/f,z)
   if seed==100:copy2(d/'drive.mp4',z)
   for f in ('layout.json','weather.json','sky.json','sensors/summary.json','sensors/000.npz'):copy2(s/f,z)
+for s in base.glob('agrisolar-*'):
+ if s.name.endswith('-mature'):continue
+ z=dest/s.name;z.mkdir()
+ for f in ('layout.json','weather.json','sky.json','sensors/summary.json','sensors/000.npz'):copy2(s/f,z)
+copy2('data/v88/matrix.json',dest)
 for name in ('PRESETS.md','MATERIALS.md','GUIDE.md'):copy2(Path('v88')/name,dest)
 copy2(web/'SolarLab-Parks-Studio.html',dest)
 (dest/'RESULTS.md').write_text('\n'.join(table)+'\n')

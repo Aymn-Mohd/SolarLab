@@ -3,7 +3,7 @@ import pvlib,pandas as pd,numpy as np,json,sys
 from pathlib import Path
 layout=json.loads(Path(sys.argv[1]).read_text())
 lat,lon,tz=(25.2,55.3,'Asia/Dubai')
-# Climate held constant for paired geometry experiments. Europe is a site style.
+# Fallback for archived smoke fixtures. All generated presets override this table below.
 location=pvlib.location.Location(lat,lon,tz=tz,altitude=16)
 times=pd.date_range('2027-02-15',periods=24,freq='h',tz=tz)
 s=location.get_solarposition(times);irr=location.get_clearsky(times)
