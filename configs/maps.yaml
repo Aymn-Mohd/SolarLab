@@ -1,0 +1,26 @@
+# SolarLab maps. Change `map` to choose what Isaac Sim opens:
+#   bash studio/isaac-map.sh            (uses `map` below)
+#   bash studio/isaac-map.sh europe     (overrides it once)
+# Inside Isaac Sim, select /World and change its `map` variant in the Property panel.
+# Rebuild after editing anything except `map`: use maps/prepare.py with a fresh output for this conversion.
+map: sand
+out: data/maps/rc1
+maps:
+  sand:
+    title: Sand - Solar Farm
+    site: data/v88/verified2/dubai-100-mature
+    # CC-BY-4.0, artfromheath (Sketchfab). Dunes draped around the park, flattened under it.
+    land: {usdz: data/maps/assets/desert.usdz, mode: drape, size_m: 900, relief_m: 9, band_m: 25, offset_m: [0, 0]}
+    ground_tint: [1.6, 1.38, 1.6]   # multiplies the park ground colour to match the land
+  europe:
+    title: Solar Farm in Europe
+    site: data/v88/verified2/europe-100-mature
+    # CC-BY-4.0, Adroneltd (Sketchfab). The whole scan, with every scanned module rebuilt as a real one.
+    # `site` only supplies the sun, sky and fence. size_m is the farm's width: the scan has no scale of its own.
+    land: {usdz: data/maps/assets/solar_farm_hd.usdz, mode: convert, size_m: 210, offset_m: [6.364, -7.924], horizon: [0.07, 0.085, 0.035]}
+  agri:
+    title: Agriculture PhotoVoltaic
+    site: data/v88/verified2/agrisolar-100-mature
+    # CC-BY-4.0, adventurer (Sketchfab). Tiled farmland slab below the park.
+    land: {usdz: data/maps/assets/agri_land.usdz, mode: tile, size_m: 900, tile_m: 20, furrows: 0.25}
+    ground_tint: [1.5, 1.3, 1.5]

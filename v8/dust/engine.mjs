@@ -12,6 +12,7 @@ function constants(tau){
 const sum=a=>a.reduce((v,x)=>v+x,0)
 function plane(p){
  const [w,h,t]=p.size,a=p.yaw_deg*rad,b=p.tilt_deg*rad,co=Math.cos(a),si=Math.sin(a),c=Math.cos(b),s=Math.sin(b)
+ if(p.rotation){const [a,b,d]=p.rotation;return {id:p.id,w,h,t,x:p.center[0],y:p.center[1],z:p.center[2],row:p.row,R:p.rotation,n:[a[2],b[2],d[2]],c:d[2]}}
  return {id:p.id,w,h,t,x:p.center[0],y:p.center[1],z:p.center[2],co,si,c,s,n:[si*s,-co*s,c],row:p.row}
 }
 export class Dust{
@@ -38,9 +39,10 @@ export class Dust{
    // A seeded near-glass pulse in a chosen module's tangent plane.
    const ids=this.site.injection,p=this.panels[ids[s.issued%ids.length]]
    const u=(this.random()-.5)*p.w*.94,v=(this.random()-.5)*p.h*.9
+   if(p.R){[x,y,z]=p.R.map((r,i)=>[p.x,p.y,p.z][i]+u*r[0]+v*r[1]+p.t*r[2]/2);z+=.14+.43*this.random()}else{
    x=p.x+u*p.co-v*p.c*p.si
    y=p.y+u*p.si+v*p.c*p.co
-   z=p.z+v*p.s+p.t/2+.14+.43*this.random()
+   z=p.z+v*p.s+p.t/2+.14+.43*this.random()}
   }else x=.04+3.35*this.random(),y=5.02+1.96*this.random(),z=1.081362+(y-6)*Math.tan(25*rad)+.14+.43*this.random()
   s.air.push({id:s.issued++,d,kg,x,y,z,vx:c.wind,vy:c.cross,vz:0,tau:rho*d*d/(18*mu),stick:this.random()})
   s.emitted+=kg
@@ -64,15 +66,17 @@ export class Dust{
   b.y+=c.cross*dt+(b.vy-c.cross)*k;b.vy=c.cross+(b.vy-c.cross)*e
   b.z+=vz*dt+(b.vz-vz)*k;b.vz=vz+(b.vz-vz)*e
   let best=2,panel=-1,U,V
-  for(let i=0;i<this.panels.length;i++){
-   const p=this.panels[i]
-   if(Math.abs(b.y-p.y)>2||Math.abs(b.x-p.x)>2)continue
+  const ids=this.site.near?.(b.x,b.y)
+  for(let j=0;j<(ids?.length??this.panels.length);j++){
+   const i=ids?ids[j]:j,p=this.panels[i]
+   if(!ids&&(Math.abs(b.y-p.y)>2||Math.abs(b.x-p.x)>2))continue
    const a=(oldX-p.x)*p.n[0]+(oldY-p.y)*p.n[1]+(oldZ-p.z)*p.n[2]-p.t/2
    if(a<=0)continue
    const z=(b.x-p.x)*p.n[0]+(b.y-p.y)*p.n[1]+(b.z-p.z)*p.n[2]-p.t/2
    if(z>0)continue
    const t=a/(a-z),x=oldX+t*(b.x-oldX)-p.x,y=oldY+t*(b.y-oldY)-p.y
-   const u=x*p.co+y*p.si,v=(-x*p.si+y*p.co)*p.c+(oldZ+t*(b.z-oldZ)-p.z)*p.s
+   const dz=oldZ+t*(b.z-oldZ)-p.z,R=p.R
+   const u=R?x*R[0][0]+y*R[1][0]+dz*R[2][0]:x*p.co+y*p.si,v=R?x*R[0][1]+y*R[1][1]+dz*R[2][1]:(-x*p.si+y*p.co)*p.c+(oldZ+t*(b.z-oldZ)-p.z)*p.s
    if(Math.abs(u)<=p.w/2&&Math.abs(v)<=p.h/2&&t<best){best=t;panel=i;U=u;V=v}
   }
   if(panel>=0){
@@ -80,7 +84,7 @@ export class Dust{
    // Rejected grains are an instantaneous runoff transfer to the ground sink.
    s.ground+=b.kg;s.fallen++;return false
   }
-  if(b.z<=0){s.ground+=b.kg;s.fallen++;return false}
+  if(b.z<=(this.site.height?.(b.x,b.y)??0)){s.ground+=b.kg;s.fallen++;return false}
   const bounds=this.site.bounds
   if(bounds?(b.x<bounds[0]||b.x>bounds[2]||b.y<bounds[1]||b.y>bounds[3]):(b.x< -1||b.x>15||b.y< -2||b.y>26)){s.out+=b.kg;s.escaped++;return false}
   return true
@@ -97,13 +101,17 @@ export class Dust{
  }
  step(){
   const s=this.state,pre=this.previousAC??this.read().ac
+  this.particles()
+  this.previousAC=this.read().ac
+  s.wh+=(pre+this.previousAC)*dt/7200
+ }
+ particles(){
+  const s=this.state
   while(s.issued<Math.floor(this.c.count*Math.min(1,(s.tick+1)/180)))this.emit()
   s.tick++
   let live=0
   for(const b of s.air)if(this.advance(b))s.air[live++]=b
   s.air.length=live
-  this.previousAC=this.read().ac
-  s.wh+=(pre+this.previousAC)*dt/7200
  }
  transmission(p){
   const b=this.state.bins[p.id];if(!b)return null

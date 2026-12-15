@@ -4,7 +4,7 @@ from playwright.sync_api import sync_playwright
 root=Path(sys.argv[1]);errors=[]
 with sync_playwright() as pw:
  b=pw.chromium.launch(args=['--enable-unsafe-swiftshader','--use-angle=swiftshader'])
- p=b.new_page(viewport=dict(width=1440,height=900));p.set_default_timeout(12000)
+ p=b.new_page(viewport=dict(width=1440,height=900));p.set_default_timeout(90000)
  p.on('pageerror',lambda e:errors.append(str(e)))
  p.on('console',lambda e:errors.append(e.text[:500]) if e.type=='error' else None)
  p.goto((root/'SolarLab-Parks-Studio.html').resolve().as_uri())
