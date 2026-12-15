@@ -9,6 +9,10 @@ git archive HEAD README.md docs notes/decisions.md bin/solarlab twin studio sola
 cd "$d";tar xzf source.tar.gz
 export UV_OFFLINE=1 PYTHONPATH=$PWD OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
 mkdir -p runs data/v8
+mkdir -p data/v8/reference data/v8energy/cache/pvgis
+cp "$root/data/v8/reference/layout.json" data/v8/reference/
+cp "$root/data/v8energy/cache/pvgis/dubai_tmy_2005-2023_h1.json" data/v8energy/cache/pvgis/
+sha256sum data/v8/reference/layout.json data/v8energy/cache/pvgis/*.json
 ln -s "$root/runs/usage-hold" runs/usage-hold
 export PATH=$HOME/.local/bin:$PATH
 uv venv --python 3.12 .cpu
