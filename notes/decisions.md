@@ -246,3 +246,69 @@ All nine items (B1 to B9) from the v0.9 specification were investigated on dev s
 
 ### LiDAR dust extinction coefficient k_l (Section 5.3)
 - Value: `k_l = 0.042` (`beta_l = k_l * max(0, AOD - 0.05)`), labelled ASSUMED (matched to camera Beer-Lambert extinction `beta = 0.042 * max(0, AOD - 0.05)` in `maps/live_slam.py`; for coarse mineral dust particles much larger than both 550 nm visible and 865 nm near-IR wavelengths, Angstrom exponent is near zero). Backscatter false-return probability `0.50 * beta_l`, uniform in `[0.5, r_hit]`. Unit-tested in `tests/test_lidar_dust.py` (`22fc12b`).
+
+---
+
+## v0.9 Phase B: sealed test (seeds 0 to 4) (2026-12-15)
+Status: PRE-REGISTERED (this commit precedes the queue file move and any sealed-seed 0 to 4 evaluation; frozen config commit `4888ef2`)
+
+- Primary vs secondary scenes (fixed now): primary = Europe (Freiburg); secondary = Sand (Dubai) and Agrisolar (Lake Constance).
+- Sealed test seeds: seeds 0, 1, 2, 3, and 4 (5 independent sealed runs per SLAM condition; 5 sealed seeds for VPR with deterministic 2.0 DN camera readout noise on queries).
+- Bootstrap: B = 2000, `numpy.random.default_rng(0)`, percentile 95 % CI. Cluster bootstrap over 10 m trajectory segments for VPR.
+- SLAM effect rule (Section 5.2): a method or dust difference counts only if the two repeat ranges do not overlap AND the percentile 95 % bootstrap CI of the median difference excludes 0.
+- Label policy: MAIN for H1 to H5, POST HOC for any unplanned check, DESCRIPTIVE for n under 40 or 3-way rank comparisons, EXPLORATORY for dev seed 100.
+
+### H1: FAST-LIO2 accuracy vs KISS-ICP, ORB-SLAM3 RGB-D, and wheel+gyro
+- Question: Does tightly-coupled FAST-LIO2 achieve lower median Umeyama SE(3) ATE than KISS-ICP, ORB-SLAM3 RGB-D, and 200 Hz wheel+gyro odometry at clean AOD 0.05 across all three scenes?
+- Runs: `fast_lio2`, `kiss_icp` (frozen stride 1, voxel 0.5, default adaptive threshold), `orb_rgbd`, and `wheel_gyro` (200 Hz SO(3)) across seeds 0 to 4 (n = 5 runs per condition) at AOD 0.05 on Europe, Sand, and Agrisolar.
+- Primary metric: Umeyama SE(3) ATE RMSE in metres over tracked poses.
+- Hypothesis H1: FAST-LIO2 median ATE is lower than KISS-ICP, ORB-SLAM3 RGB-D, and wheel+gyro on each scene by Rule 5.2.
+- Decision rule: SUPPORTED if Rule 5.2 holds (disjoint ranges and 95 % CI of median difference < 0) for FAST-LIO2 vs every comparator on all 3 scenes; NOT SUPPORTED if FAST-LIO2 beats no comparator on primary scene Europe; PARTIAL otherwise.
+- Effect threshold: repeat ranges disjoint AND bootstrap 95 % CI of median difference excludes 0.
+- Primary vs secondary subsets: primary = Europe; secondary = Sand and Agrisolar.
+- Caveats known in advance: `wheel_gyro` is an idealized kinematic replay with zero-mean white noise, zero wheel slip, and zero gyro bias, which may achieve lower synthetic ATE than LiDAR-inertial SLAM and yield PARTIAL rather than SUPPORTED; we report the pre-registered rule verbatim without altering the baseline.
+- Not tested here: real-world wheel slip on loose sand or wet grass; loop-closure-enabled LiDAR SLAM.
+
+### H2: Heavy dust degradation of ORB-SLAM3 RGB-D
+- Question: Does heavy dust haze (AOD 1.00) increase ORB-SLAM3 RGB-D median SE(3) ATE relative to clean conditions (AOD 0.05)?
+- Runs: `orb_rgbd` across sealed seeds 0 to 4 (n = 5 runs per condition) at AOD 0.05 vs AOD 1.00 on Europe, Sand, and Agrisolar.
+- Primary metric: Umeyama SE(3) ATE RMSE in metres over tracked poses.
+- Hypothesis H2: Dust AOD 1.00 raises ORB-SLAM3 RGB-D median ATE vs AOD 0.05 on at least 2 of 3 scenes by Rule 5.2.
+- Decision rule: SUPPORTED if Rule 5.2 holds (disjoint ranges with min(AOD 1.00) > max(AOD 0.05) and 95 % CI of median difference > 0) on at least 2 of 3 scenes; PARTIAL if 1 of 3 scenes; NOT SUPPORTED if 0 of 3 scenes.
+- Effect threshold: repeat ranges disjoint AND bootstrap 95 % CI of median difference > 0.
+- Primary vs secondary subsets: primary = Europe; secondary = Sand and Agrisolar.
+- Caveats known in advance: ORB-SLAM3 RGB-D already exhibits large multi-corridor false loop closures at AOD 0.05, which creates wide repeat variance and may cause AOD 0.05 and AOD 1.00 ranges to overlap.
+- Not tested here: ORB-SLAM3 with loop closure disabled; learned visual odometry.
+
+### H3: Smaller dust ATE increase for FAST-LIO2 than ORB-SLAM3 RGB-D
+- Question: Does heavy dust (AOD 1.00 vs AOD 0.05) raise FAST-LIO2 median ATE by less than it raises ORB-SLAM3 RGB-D median ATE, per scene?
+- Runs: `fast_lio2` (with frozen LiDAR dust model `k_l = 0.042` ASSUMED, `backscatter_rate = 0.05` ASSUMED) and `orb_rgbd` at AOD 0.05 and AOD 1.00 across sealed seeds 0 to 4 on Europe, Sand, and Agrisolar.
+- Primary metric: difference of dust ATE deltas, `(med(FAST-LIO2, 1.00) - med(FAST-LIO2, 0.05)) - (med(ORB-RGBD, 1.00) - med(ORB-RGBD, 0.05))` in metres.
+- Hypothesis H3: Dust AOD 1.00 raises FAST-LIO2 median ATE vs AOD 0.05 by less than the ORB-SLAM3 RGB-D increase, per scene.
+- Decision rule: SUPPORTED if `delta_fastlio < delta_rgbd` and percentile 95 % bootstrap CI of `delta_fastlio - delta_rgbd` is strictly below 0 on all 3 scenes; PARTIAL if 1 or 2 scenes; NOT SUPPORTED if 0 scenes.
+- Effect threshold: bootstrap 95 % CI of `delta_fastlio - delta_rgbd` < 0.
+- Primary vs secondary subsets: primary = Europe; secondary = Sand and Agrisolar.
+- Caveats known in advance: LiDAR dust `k_l = 0.042` and `backscatter_rate = 0.05` are ASSUMED (not field-calibrated); if ORB-SLAM3 RGB-D shows near-zero or negative delta due to baseline loop-closure noise, H3 can fail even when FAST-LIO2 stays accurate.
+- Not tested here: multi-return LiDAR hardware filtering; physical dust-chamber calibration.
+
+### H4: MixVPR vs NetVLAD Wrong-Row Rate on Protocol 3
+- Question: Does MixVPR achieve a lower corridor Wrong-Row Rate (WRR %) than NetVLAD on Protocol 3 (reverse traversal with 0.5 m lateral offset queries vs forward clean database)?
+- Runs: `mixvpr` and `netvlad` (alongside `boq` and `thumb`) on Protocol 3 (`rev_lat05`, plus P1 and P2) across sealed seeds 0 to 4 on Europe, Sand, and Agrisolar.
+- Primary metric: corridor Wrong-Row Rate (WRR %) vs empirical corridor chance WRR, with paired 10 m trajectory segment cluster bootstrap (B = 2000, `default_rng(0)`).
+- Hypothesis H4: MixVPR WRR is lower than NetVLAD WRR on Protocol 3 on each scene (10 m segment-bootstrap 95 % CI of `WRR(MixVPR) - WRR(NetVLAD)` excludes 0 and is < 0).
+- Decision rule: SUPPORTED if the 10 m segment-bootstrap 95 % CI of `WRR(MixVPR) - WRR(NetVLAD)` is strictly below 0 on all 3 scenes; PARTIAL if 1 or 2 scenes (report primary Europe separately); NOT SUPPORTED if 0 scenes.
+- Effect threshold: 10 m segment cluster bootstrap 95 % CI excludes 0.
+- Primary vs secondary subsets: primary = Europe; secondary = Sand and Agrisolar.
+- Caveats known in advance: On symmetric serpentine scenes (Sand and Agrisolar), 180-degree reversal flips panel-side vs backsheet-side geometry, which may push all forward-trained global descriptors above empirical chance WRR; primary Europe has asymmetric loop landmarks.
+- Not tested here: panoramic or 360-degree cameras; geometric re-ranking.
+
+### H5: Lower-edge dust bypass mismatch and half-cut mitigation at SR 0.90
+- Question: At matched 90 % area-mean optical transmission (SR 0.90), does lower-edge dust cause more than 2x the DC power loss of uniform dust on `full72` strings, and does `half144` reduce the edge loss by at least 30 % relative?
+- Runs: Cell-resolved CEC single-diode + bypass-diode solve (`LG400N2T-A5`, 12 modules/string) on Europe, Sand, and Agrisolar at equinox date `2027-03-20` noon for `full72` and `half144` under uniform and lower-edge deposits at SR 0.90 (plus PVGIS TMY annual bound).
+- Primary metric: noon DC power loss (%) at SR 0.90; ratio `loss(full72, edge) / loss(full72, uniform)`; relative reduction `(loss(full72, edge) - loss(half144, edge)) / loss(full72, edge)`.
+- Hypothesis H5: At SR 0.90, `full72` edge-deposit DC loss is > 2x uniform DC loss, and `half144` reduces edge loss by >= 30 % relative on all three sites. If real PV rig data exists in `data/real/pv_rig/`, the same direction holds on the rig.
+- Decision rule: SUPPORTED if both inequalities hold on all 3 sites (with PV rig check reported as DONE or CALIBRATION BLOCKED: no real data); NOT SUPPORTED otherwise.
+- Effect threshold: ratio > 2.0 and relative reduction >= 30.0 %.
+- Primary vs secondary subsets: primary = Europe; secondary = Sand and Agrisolar.
+- Caveats known in advance: `data/real/pv_rig/` is absent (`CALIBRATION BLOCKED: no real data`), so H5 is verified on the synthetic CEC cell-resolved model only; real-world confirmation remains blocked on physical rig measurements.
+- Not tested here: hot-spot thermal runaway; inverter multi-peak global MPPT failure modes.
