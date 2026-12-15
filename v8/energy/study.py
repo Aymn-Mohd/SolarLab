@@ -13,6 +13,7 @@ import math
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from v8.rays import obb_interval
 import numpy as np
 import pandas as pd
 import pvlib
@@ -97,11 +98,7 @@ def beam_blocked(points, boxes, sun, skip=()):
         R = _rot_ro(b.get('yaw_deg', 0), b.get('tilt_deg', 0))
         q = (pts - np.asarray(b['center'])) @ R
         d = sun @ R
-        d = np.where(np.abs(d) < 1e-12, 1e-12, d)
-        h = np.asarray(b['size']) / 2
-        t1, t2 = (-h - q) / d, (h - q) / d
-        near = np.minimum(t1, t2).max(1)
-        far = np.maximum(t1, t2).min(1)
+        near, far = obb_interval(-q, d, np.asarray(b['size']) / 2, 1e-12)
         hit |= (far > np.maximum(near, 0)) & (far > 1e-6)
     return hit.reshape(points.shape[:-1])
 

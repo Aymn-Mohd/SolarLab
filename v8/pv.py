@@ -1,5 +1,6 @@
 """Optional synthetic 72-cell series model. Never multiply a second dust loss into this output."""
 import json,hashlib,csv,datetime,sys,math
+from v8.rays import obb_interval
 import numpy as np
 from pathlib import Path
 def hourly(path):
@@ -80,10 +81,9 @@ def shade(obj,all_objects,az,elev):
  if sun@R[:,2]<=0:return np.ones((12,6),bool)
  for o in all_objects:
   if o['id']==obj['id']:continue
-  M=normal(o);q=(np.array(o['center'])-pos)@M;v=sun@M;v[abs(v)<1e-10]=1e-10
-  b=np.array(o['size'])/2
-  t1=(q-b)/v;t2=(q+b)/v
-  hit|=np.maximum(t1,t2).min(1)>np.maximum(0,np.minimum(t1,t2).max(1))
+  M=normal(o);q=(np.array(o['center'])-pos)@M;v=sun@M
+  entry,far=obb_interval(q,v,np.array(o['size'])/2)
+  hit|=far>np.maximum(0,entry)
  return hit.reshape(12,6)
 if __name__=='__main__':
  out=Path('data/v8/pv');out.mkdir(exist_ok=True,parents=True)

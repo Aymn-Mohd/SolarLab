@@ -1,4 +1,5 @@
 """Short range analytic profile. Oriented box ray tests, finite sampled terrain."""
+from v8.rays import obb_interval
 import numpy as np,cv2,math
 from .poses import rot
 cv2.setNumThreads(1)
@@ -60,9 +61,7 @@ class Sensors:
    ix=np.flatnonzero((t>0)&(t*t>=(delta@delta-radius)*norm2))
    if not len(ix):continue
    q=delta@R;u=D[ix]@R
-   u[abs(u)<1e-10]=1e-10
-   lo=(q-b)/u;hi=(q+b)/u
-   entry=np.minimum(lo,hi).max(1);exit=np.maximum(lo,hi).min(1)
+   entry,exit=obb_interval(q,u,b)
    keep=(entry>.03)&(entry<dist[ix])&(entry<exit)
    mask[ix[keep]]=self.ids[k];dist[ix[keep]]=entry[keep]
   dist[dist>=limit]=0
