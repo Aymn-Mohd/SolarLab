@@ -250,7 +250,18 @@ def run_orbslam3(run_dir: Path, mode: str, done: dict, force: bool = False) -> d
         wall_s = json.loads(score_f.read_text()).get('wall_s', 0.0)
 
     gt = np.loadtxt(nav / 'groundtruth.txt')
-    e = np.loadtxt(pred_f, ndmin=2) if pred_f.exists() and pred_f.stat().st_size > 0 else np.empty((0, 9))
+    rows_e = []
+    if pred_f.exists() and pred_f.stat().st_size > 0:
+        for ln in pred_f.read_text(errors='replace').splitlines():
+            parts = ln.split()
+            if len(parts) == 9:
+                try:
+                    vals = [float(x) for x in parts]
+                    if all(np.isfinite(vals)):
+                        rows_e.append(vals)
+                except ValueError:
+                    pass
+    e = np.asarray(rows_e, dtype=float) if rows_e else np.empty((0, 9))
     log_txt = log_f.read_text(errors='replace') if log_f.exists() else ''
     maps = log_txt.count('Creation of new map with id')
     resets = log_txt.count('Active map reset recieved') + log_txt.count('Active map reset received')

@@ -459,21 +459,28 @@ def fig07_weather_dust_diurnal(paper_dir: Path, fig_dir: Path):
     ax.set_ylim(0, max(rdc) * 1.18)
     ax.legend(loc='upper left', fontsize=7.4, framealpha=0.92)
 
-    # (f) Agrisolar 4 crop stages & crop-plane daily light transmission
+    # (f) Agrisolar 4 crop stages & crop-plane daily light transmission (adapts dynamically to crop keys)
     ax = fig.add_subplot(gs[2, 1])
     stages = ['seedling', 'mid', 'mature', 'harvested']
-    crops = [('lettuce', 'Lettuce (under PV)', '#009E73'),
-             ('wheat', 'Wheat (south gap)', '#E69F00'),
-             ('vine', 'Vine (north gap)', '#CC79A7')]
+    sample_crops = w['agrisolar_crop_stages']['mature']['crops']
+    crop_palette = {
+        'bean': ('Beans (under PV)', '#009E73'),
+        'lettuce': ('Lettuce (under PV)', '#009E73'),
+        'maize': ('Maize (south gap)', '#E69F00'),
+        'wheat': ('Wheat / Veg (gap)', '#CC79A7'),
+        'vine': ('Vine (north gap)', '#CC79A7'),
+    }
+    crops = [(ck, *crop_palette.get(ck, (ck.capitalize(), '#0072B2'))) for ck in sample_crops.keys()]
+    open_kwh = next(iter(sample_crops.values()))['open_wh_m2'] / 1000.0
     x = np.arange(len(stages))
     bw = 0.24
     for i, (ck, clbl, ccol) in enumerate(crops):
         vals = [100.0 * w['agrisolar_crop_stages'][st]['crops'][ck]['mean_fraction'] for st in stages]
-        bars = ax.bar(x + (i - 1) * bw, vals, width=bw * 0.9, color=ccol, label=clbl)
+        bars = ax.bar(x + (i - (len(crops) - 1) / 2.0) * bw, vals, width=bw * 0.9, color=ccol, label=clbl)
         for rect, v in zip(bars, vals):
             ax.text(rect.get_x() + rect.get_width() / 2, v + 1.4, f'{v:.1f}%', ha='center', va='bottom', fontsize=6.6)
-    ax.axhline(100.0, color='#444444', ls='--', lw=1.0, label='Open Sky (7.88 kWh/m²/day)')
-    ax.set_title('(f) Agrisolar Crop-Plane Daily Light Across 4 Phenology Stages')
+    ax.axhline(100.0, color='#444444', ls='--', lw=1.0, label=f'Open Sky ({open_kwh:.2f} kWh/m²/day)')
+    ax.set_title('(f) Agrisolar v2 Crop-Plane Daily Light Across 4 Phenology Stages')
     ax.set_xticks(x)
     ax.set_xticklabels([s.capitalize() for s in stages])
     ax.set_ylabel('Mean Daily Ground Light (% of Open Sky)')
@@ -579,9 +586,9 @@ def fig08_bypass_mismatch_roi(paper_dir: Path, fig_dir: Path):
     for xi, (lbl, rec) in enumerate(groups):
         ax.text(xi, bottoms[xi] + 8, f"{rec['annual_net_kwh']:.0f} kWh\n({rec['annual_roi_ratio']:.0f}×)",
                 ha='center', va='bottom', fontsize=6.5, fontweight='bold')
-    ax.set_title('(d) Annual Net AC Recovery (Biweekly Cleaning, full72 String)')
+    ax.set_title('(d) Clear-Sky Seasonal Net AC Recovery (Solstice/Equinox, full72)')
     ax.set_xticks(gx); ax.set_xticklabels([g[0] for g in groups])
-    ax.set_ylabel('Annual Net Recovered AC (kWh / string / yr)')
+    ax.set_ylabel('Annualized Clear-Sky Net AC (kWh / string / yr)')
     ax.set_ylim(0, max(bottoms) * 1.32)
     ax.legend(loc='upper left', ncol=2, fontsize=7.0, framealpha=0.92)
 

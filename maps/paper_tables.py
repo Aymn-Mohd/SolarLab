@@ -14,7 +14,7 @@ MAP_NAMES = {
 }
 MAP_ROLES = {
     'sand': 'Flat desert serpentine across 4 corridors; low-contrast sand ground and uniform south-facing racks.',
-    'agri': 'Elevated 4.5\\,m agrivoltaic canopy across 2 corridors with crop beds (lettuce, wheat, vines).',
+    'agri': 'Elevated 4.2\\,m agrivoltaic park (5 rows, 200 modules) across 4 corridors with 3D USDZ crops and farm landmarks.',
     'europe': '3-corridor loop + southern gate return across sloped 10,824-module scan-converted utility farm.',
 }
 

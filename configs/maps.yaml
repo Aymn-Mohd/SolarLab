@@ -3,8 +3,8 @@
 #   bash studio/isaac-map.sh europe     (overrides it once)
 # Inside Isaac Sim, select /World and change its `map` variant in the Property panel.
 # Rebuild after editing anything except `map`: use maps/prepare.py with a fresh output for this conversion.
-map: sand
-out: data/maps/rc1
+map: agri
+out: data/maps/rc2
 maps:
   sand:
     title: Sand - Solar Farm
@@ -20,7 +20,7 @@ maps:
     land: {usdz: data/maps/assets/solar_farm_hd.usdz, mode: convert, size_m: 210, offset_m: [6.364, -7.924], horizon: [0.07, 0.085, 0.035]}
   agri:
     title: Agriculture PhotoVoltaic
-    site: data/v88/verified2/agrisolar-100-mature
-    # CC-BY-4.0, adventurer (Sketchfab). Tiled farmland slab below the park.
-    land: {usdz: data/maps/assets/agri_land.usdz, mode: tile, size_m: 900, tile_m: 20, furrows: 0.25}
-    ground_tint: [1.5, 1.3, 1.5]
+    site: data/maps/agri_v2_site/agrisolar-100-mature
+    # Brand-new Agrisolar v2: 5 rows (200 modules, 110 kWp), 4K Poly Haven PBR terrain + HDRIs, 3D USDZ crops & props.
+    land: {mode: native_v2, texture: data/maps/agri_v2_site/textures/grass_ground_diff.jpg, size_m: 600, tile_m: 12}
+    ground_tint: [1.0, 1.0, 1.0]

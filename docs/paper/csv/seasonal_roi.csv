@@ -1,13 +1,13 @@
 site,site_label,topology,pattern,soiling_rate_day,sr_uncleaned_avg,sr_biweekly_avg,annual_clean_ac_kwh,annual_recovered_ac_kwh,annual_wash_cost_kwh,annual_net_kwh,annual_roi_ratio
 sand,Sand (Dubai),full72,uniform_dust,0.0045,0.9325,0.9663,8955.8,317.2,1.4467,315.76,219.3
-sand,Sand (Dubai),full72,edge_deposit,0.0045,0.9325,0.9663,8955.8,920.53,1.4467,919.08,636.3
+sand,Sand (Dubai),full72,edge_deposit,0.0045,0.9325,0.9663,8955.8,990.96,1.4467,989.51,685.0
 sand,Sand (Dubai),half144,uniform_dust,0.0045,0.9325,0.9663,8954.7,317.24,1.4467,315.79,219.3
-sand,Sand (Dubai),half144,edge_deposit,0.0045,0.9325,0.9663,8954.7,333.19,1.4467,331.75,230.3
+sand,Sand (Dubai),half144,edge_deposit,0.0045,0.9325,0.9663,8954.7,236.34,1.4467,234.89,163.4
 europe,Europe (Freiburg),full72,uniform_dust,0.0018,0.973,0.9865,8741.3,123.49,1.4467,122.04,85.4
-europe,Europe (Freiburg),full72,edge_deposit,0.0018,0.973,0.9865,8741.3,1129.53,1.4467,1128.09,780.8
+europe,Europe (Freiburg),full72,edge_deposit,0.0018,0.973,0.9865,8741.3,1389.67,1.4467,1388.22,960.6
 europe,Europe (Freiburg),half144,uniform_dust,0.0018,0.973,0.9865,8740.3,123.45,1.4467,122.01,85.3
-europe,Europe (Freiburg),half144,edge_deposit,0.0018,0.973,0.9865,8740.3,416.16,1.4467,414.71,287.7
+europe,Europe (Freiburg),half144,edge_deposit,0.0018,0.973,0.9865,8740.3,612.31,1.4467,610.86,423.3
 agri,Agrisolar (Lake Constance),full72,uniform_dust,0.0022,0.967,0.9835,8694.6,150.1,1.4467,148.65,103.8
-agri,Agrisolar (Lake Constance),full72,edge_deposit,0.0022,0.967,0.9835,8694.6,830.17,1.4467,828.72,573.9
+agri,Agrisolar (Lake Constance),full72,edge_deposit,0.0022,0.967,0.9835,8694.6,1529.41,1.4467,1527.96,1057.2
 agri,Agrisolar (Lake Constance),half144,uniform_dust,0.0022,0.967,0.9835,8693.7,150.35,1.4467,148.9,103.9
-agri,Agrisolar (Lake Constance),half144,edge_deposit,0.0022,0.967,0.9835,8693.7,436.51,1.4467,435.07,301.7
+agri,Agrisolar (Lake Constance),half144,edge_deposit,0.0022,0.967,0.9835,8693.7,491.01,1.4467,489.57,339.4

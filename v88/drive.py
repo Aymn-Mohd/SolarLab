@@ -10,7 +10,7 @@ p.add_argument('--video',action='store_true');p.add_argument('--pilot',type=int,
 p.add_argument('--check',action='store_true')
 p.add_argument('--map',help='with a SolarLab-Maps.usda root: the map to open')
 p.add_argument('--weather',choices=['live','clean','dust','wash'])
-p.add_argument('--inputs',default='data/maps/rc1/inputs.json')
+p.add_argument('--inputs',default='data/maps/rc2/inputs.json')
 p.add_argument('--hour',type=int,choices=range(24),default=12)
 for opt,value in [('cloud',0.),('wind',.18),('aod',0.),('rain',0.)]:p.add_argument('--'+opt,type=float,default=value)
 args=p.parse_args();gui=not args.out and not args.check
@@ -30,13 +30,12 @@ def run():
  out=args.out;maps=args.root.suffix=='.usda'
  site=None if maps else Site(args.root)
  ctx=omni.usd.get_context();assert ctx.open_stage(str((args.root if maps else site.root/'site.usdc').resolve()))
- for _ in range(12):app.update()
  st=ctx.get_stage();st.SetEditTarget(st.GetSessionLayer())
- if maps:  # the `map` variant on /World picks the park; the rover lives in the session layer and stays
+ if maps:  # the `map` variant on /World picks the park; select BEFORE first app.update() so Hydra never populates unused PointInstancers
   world=st.GetPrimAtPath('/World');pick=world.GetVariantSet('map');sites=world.GetCustomDataByKey('solarlab:sites')
   if args.map:assert args.map in sites,(args.map,list(sites));pick.SetVariantSelection(args.map)
   current=pick.GetVariantSelection();site=Site(sites[current])
-  for _ in range(12):app.update()
+ for _ in range(12):app.update()
  carb.settings.get_settings().set('/rtx/post/histogram/enabled',False)
  if maps:
   from maps.native import Native
@@ -58,7 +57,7 @@ def run():
    if maps:weather.update(t)
    place((2+.4*t)%site.length);app.update();n+=1
    if n==30:
-    assert st.GetPrimAtPath(f'/World/{current}/Ground' if maps else '/World/Ground') and st.GetPrimAtPath('/World/Imported')
+    assert st.GetPrimAtPath(f'/World/{current}/Ground' if maps else '/World/Ground') and (st.GetPrimAtPath('/World/Rover') or st.GetPrimAtPath('/World/Imported'))
     print('STAGE_READY',site.preset,flush=True)
     if todo:pick.SetVariantSelection(todo.pop(0))
     elif args.check:break
@@ -124,7 +123,7 @@ def run():
  (nav/'rgb.txt').write_text(''.join(r['tag']+' rgb/'+r['tag']+'.png\n' for r in frames))
  (nav/'groundtruth.txt').write_text(''.join(r['tag']+' '+' '.join(map(str,r['nav']))+'\n' for r in frames))
  (out/'frames.json').write_text(json.dumps(frames))
- (out/'done.tmp').write_text(json.dumps(dict(layout=site.hash,seed=site.seed,preset=site.preset,n=len(frames),queries=queries,offset_m=.24,wall_s=time.monotonic()-start,source='Isaac RTX 20 Hz prescribed map route, URDF replay' if maps else 'Isaac RTX 20 Hz prescribed straight row, URDF replay',profile='Maps RC1' if maps else 'v0.8.8-dev')))
+ (out/'done.tmp').write_text(json.dumps(dict(layout=site.hash,seed=site.seed,preset=site.preset,n=len(frames),queries=queries,offset_m=.24,wall_s=time.monotonic()-start,source='Isaac RTX 20 Hz prescribed map route, UGV Ratel X replay' if maps else 'Isaac RTX 20 Hz prescribed straight row, UGV Ratel X replay',profile='Maps RC2' if maps else 'v0.8.8-dev')))
  (out/'done.tmp').replace(out/'done.json')
 try:run()
 except BaseException:

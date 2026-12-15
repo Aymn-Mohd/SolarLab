@@ -104,4 +104,4 @@ if [[ $use_rviz == 1 ]]; then
   rviz_pid=$!
 fi
 
-LD_LIBRARY_PATH="$bridge_lib:${LD_LIBRARY_PATH:-}" "$kit" -u "$PWD/maps/live_slam.py" "$stage_dir/SolarLab-Maps.usda" --map "$name" "${pass[@]}" 9>&-
+LD_LIBRARY_PATH="$bridge_lib:${LD_LIBRARY_PATH:-}" "$kit" -u "$PWD/maps/live_slam.py" "$stage_dir/SolarLab-Maps.usda" --map "$name" --inputs "$stage_dir/inputs.json" "${pass[@]}" 9>&-

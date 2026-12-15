@@ -94,7 +94,31 @@ def build(cfg, out):
     sites = {}
     for name, m in cfg['maps'].items():
         if m['land']['mode'] == 'convert':
-            sites[name] = str(farm.build(name, m, out / name).resolve())
+            # Reuse verified RC1 Europe conversion if present to avoid re-scanning 10,824 modules
+            rc1_eu = Path('data/maps/rc1') / name
+            if (rc1_eu / 'map.usdc').exists() and (rc1_eu / 'farm.json').exists():
+                import shutil
+                shutil.copytree(rc1_eu, out / name)
+                sites[name] = str((out / name).resolve())
+                print('MAP', name, m['title'], 'reuse-rc1', flush=True)
+            else:
+                sites[name] = str(farm.build(name, m, out / name).resolve())
+            if (Path('data/maps/assets/agri_v2/textures/grass_ground/textures/grass_ground_diff_4k.jpg')).is_file():
+                from . import upgrade_europe_grass
+                upgrade_europe_grass.upgrade(out / name)
+            continue
+        if m['land']['mode'] == 'native_v2':
+            site = Site(m['site'])
+            path = out / name / 'map.usdc'
+            path.parent.mkdir()
+            s = Usd.Stage.CreateNew(str(path))
+            s.GetRootLayer().subLayerPaths.append(str((site.root / 'site.usdc').resolve()))
+            s.GetRootLayer().defaultPrim = 'World'
+            U.SetStageMetersPerUnit(s, 1); U.SetStageUpAxis(s, U.Tokens.z)
+            s.GetPrimAtPath('/World').SetCustomDataByKey('solarlab:title', m['title'])
+            s.GetRootLayer().Save()
+            sites[name] = str(site.root.resolve())
+            print('MAP', name, m['title'], 'native_v2', len([p for p in site.catalogue if p['kind'] == 'panel']), flush=True)
             continue
         site = Site(m['site'])
         path = out / name / 'map.usdc'
@@ -110,6 +134,9 @@ def build(cfg, out):
         for k in range(4):
             s.OverridePrim(f'/World/Horizon{k}').SetActive(False)
         parts = (drape if land['mode'] == 'drape' else tile)(s, site, land, bounds)
+        # Apply static PhysX contact colliders for Sand
+        from .prepare import solids
+        solids(s, site)
         s.GetRootLayer().Save()
         sites[name] = str(site.root.resolve())
         print('MAP', name, m['title'], land['mode'], parts, flush=True)

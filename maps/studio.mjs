@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {zipSync,strToU8} from 'fflate'
 import {experiment,csv,day} from './model.mjs'
 const $=id=>document.getElementById(id),{parks,textures,ref,maps={}}=window.inputs
@@ -57,9 +58,22 @@ function farmland(f){  // the converted scan: ground, kept scan objects, rebuilt
  const pos=new Float32Array(w*h*3),uv=new Float32Array(w*h*2),index=[]
  for(let j=0;j<h;j++)for(let i=0;i<w;i++){const k=j*w+i;pos.set([lo[0]+i*cell,lo[1]+j*cell,z[k]/1000],k*3);uv.set([i*cell/f.span[0],j*cell/f.span[1]],k*2)
   if(i<w-1&&j<h-1&&bit(valid,k)&&bit(valid,k+1)&&bit(valid,k+w)&&bit(valid,k+w+1))index.push(k,k+1,k+w+1,k,k+w+1,k+w)}
- const put=(p,t,map,idx)=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('uv',new T.BufferAttribute(t,2));if(idx)g.setIndex(idx);g.computeVertexNormals()
-  scene.add(new T.Mesh(g,new T.MeshStandardMaterial({map:image(map),roughness:1,side:T.DoubleSide})))}
- put(pos,uv,f.ground,index);put(unpack(f.keep,Float32Array),unpack(f.uv,Float32Array),f.scan)
+ const put=(p,t,map,idx,pbr)=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('uv',new T.BufferAttribute(t,2));if(idx)g.setIndex(idx);g.computeVertexNormals()
+  const mat=new T.MeshStandardMaterial({map:image(map),roughness:1,side:T.DoubleSide})
+  if(pbr&&pbr.grass_tile){
+   const repX=pbr.span[0]/(pbr.grass_tile_m||7.5),repY=pbr.span[1]/(pbr.grass_tile_m||7.5)
+   const tileTex=(src,srgb)=>{const tx=new T.TextureLoader().load(src);tx.wrapS=tx.wrapT=T.RepeatWrapping;tx.repeat.set(repX,repY);tx.anisotropy=8;if(srgb)tx.colorSpace=T.SRGBColorSpace;return tx}
+   mat.normalMap=tileTex(pbr.grass_nor,false);mat.normalScale=new T.Vector2(.85,.85)
+   mat.roughnessMap=tileTex(pbr.grass_rough,false)
+   const gDiff=tileTex(pbr.grass_tile,true)
+   mat.onBeforeCompile=sh=>{
+    sh.uniforms.uGrassDiff={value:gDiff};sh.uniforms.uGrassRep={value:new T.Vector2(repX,repY)}
+    sh.fragmentShader=sh.fragmentShader.replace('#include <map_pars_fragment>','#include <map_pars_fragment>\nuniform sampler2D uGrassDiff;\nuniform vec2 uGrassRep;')
+    sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n#ifdef USE_MAP\nvec3 gCol=texture2D(uGrassDiff,vMapUv*uGrassRep).rgb;\nfloat isGrass=smoothstep(0.015,0.06,diffuseColor.g-max(diffuseColor.r,diffuseColor.b)*0.82);\ndiffuseColor.rgb=mix(diffuseColor.rgb,mix(diffuseColor.rgb,diffuseColor.rgb*(gCol/max(vec3(0.18),vec3(0.28,0.34,0.22))),0.68),isGrass);\n#endif')
+   }
+  }
+  scene.add(new T.Mesh(g,mat))}
+ put(pos,uv,f.ground,index,f);put(unpack(f.keep,Float32Array),unpack(f.uv,Float32Array),f.scan)
  const F=unpack(f.frames,Float32Array),n=F.length/9,alu=new T.MeshStandardMaterial({color:0xb4b8bb,roughness:.5}),glass=new T.MeshStandardMaterial({map:image(f.cells),roughness:.3})
  const panels=new T.InstancedMesh(new T.BoxGeometry(),[alu,alu,alu,alu,glass,alu],n*f.rows),o=new T.Object3D()
  for(let i=0;i<n;i++){const [x,y,zz,a,b,c,d,W,H]=F.subarray(i*9,i*9+9)
@@ -178,9 +192,22 @@ function setup(){
  if(land){for(let i=0;i<sim.panels.length;i++)modules.setColorAt(i,new T.Color(1,1,1))}
  else sim.panels.forEach((p,i)=>modules.setColorAt(i,new T.Color(.018,.052,.103)))
  robot=new T.Group();scene.add(robot)
- const body=mesh(new T.BoxGeometry(.7,.45,.2),0xe68419);body.position.z=.25;robot.add(body)
- for(const x of [-.22,.22])for(const y of [-.26,.26]){
-  const w=mesh(new T.CylinderGeometry(.13,.13,.08,20),0x242527);w.position.set(x,y,.13);robot.add(w)
+ if(window.roverGlb){
+  const raw=Uint8Array.from(atob(window.roverGlb),c=>c.charCodeAt(0)).buffer
+  new GLTFLoader().parse(raw,'',g=>{
+   const m=g.scene
+   // UGV Ratel X GLB is Y-up metres (y_min=-0.708, +Z front). Scale 0.54 -> 0.65m wide, 1.02m long, tires at z=0, +X front.
+   const wrap=new T.Group()
+   m.scale.setScalar(.54)
+   m.rotation.order='ZXY';m.rotation.x=Math.PI/2;m.rotation.z=Math.PI/2
+   m.position.z=.70759*.54
+   wrap.add(m);robot.add(wrap)
+  })
+ }else{
+  const body=mesh(new T.BoxGeometry(.7,.45,.2),0xe68419);body.position.z=.25;robot.add(body)
+  for(const x of [-.22,.22])for(const y of [-.26,.26]){
+   const w=mesh(new T.CylinderGeometry(.13,.13,.08,20),0x242527);w.position.set(x,y,.13);robot.add(w)
+  }
  }
  const geom=new T.BufferGeometry();geom.setAttribute('position',new T.BufferAttribute(new Float32Array(4096*3),3))
  points=new T.Points(geom,new T.PointsMaterial({color:0xe4c698,size:.018}));points.frustumCulled=false;scene.add(points)

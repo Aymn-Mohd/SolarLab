@@ -27,13 +27,13 @@ with sync_playwright() as pw:
     p.wait_for_function('studio.robot[0]>11', timeout=90000);  p.keyboard.up('ArrowUp')
     assert not p.evaluate('studio.blocked'); print('SOLID', start, stop)
     p.evaluate("window.mapsHidden=true")
-    for i,n in enumerate([5,24,3]):
+    for i,n in enumerate([5,24,5]):
         p.select_option('#park',index=i)
         assert p.locator('#row option').count()==n
         count=0
         for k in range(n):
             p.select_option('#row',index=k);count+=p.locator('#panel option').count()
-        assert count==[60,10824,90][i]
+        assert count==[60,10824,200][i]
         for btn,total in [('rows',n),('all',count),('one',p.locator('#panel option').count())]:
             with p.expect_download() as info:p.click('#'+btn)
             assert len(info.value.path().read_text().splitlines())==total+1

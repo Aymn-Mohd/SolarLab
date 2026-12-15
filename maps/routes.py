@@ -83,7 +83,7 @@ class Route:
             if x < -1.0 or x > 14.0:
                 return -1
         elif self.key == 'agri':
-            if x < -1.0 or x > 18.0:
+            if x < 0.0 or x > 23.2:
                 return -1
         idx = int(np.argmin(np.abs(self._row_ys - y)))
         return idx if abs(self._row_ys[idx] - y) < 3.8 else -1

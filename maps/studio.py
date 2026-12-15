@@ -84,15 +84,26 @@ def converted(name, m):
     h, wd = g['ground'].shape
     lo = g['lo'].tolist()
     sky = json.loads((Path(m['site']) / 'sky.json').read_text())
-    scan = cv2.imread(str(root / 'scan.jpg')); ground = cv2.imread(str(root / 'ground.jpg')); cells = cv2.imread(str(root / 'cells.png'))
+    scan = cv2.imread(str(root / 'scan.jpg'))
+    grass_dir = root / 'grass_4k'
+    ground_path = grass_dir / 'ground_studio.jpg' if (grass_dir / 'ground_studio.jpg').is_file() else root / 'ground.jpg'
+    ground = cv2.imread(str(ground_path))
+    cells = cv2.imread(str(root / 'cells.png'))
     frame = np.full((416, 672, 3), (196, 192, 188), 'u1'); frame[16:-16, 16:-16] = cv2.resize(cells, (640, 384))
     preset = 'europe'
+    g_raw = cv2.imread(str(root / 'ground.jpg'))
+    farm_obj = dict(lo=lo, w=wd, h=h, cell=CELL, z=pack((g['ground'] * 1000).round(), '<i2'), valid=pack(np.packbits(g['valid']), 'u1'), occ=OCC, ow=g['free'].shape[1], oh=g['free'].shape[0],
+                    free=pack(np.packbits(g['free']), 'u1'), span=[g_raw.shape[1] * PX, g_raw.shape[0] * PX], ground=jpeg(ground, 84), scan=jpeg(cv2.resize(scan, (1536, 1536), interpolation=cv2.INTER_AREA), 80),
+                    keep=pack(g['keep'], '<f4'), uv=pack(g['keep_uv'], '<f4'), frames=pack(frames, '<f4'), rows=4, posts=pack(g['posts'], '<f4'), cells=jpeg(frame, 88))
+    if (grass_dir / 'grass_tile_512.jpg').is_file():
+        farm_obj['grass_tile'] = 'data:image/jpeg;base64,' + base64.b64encode((grass_dir / 'grass_tile_512.jpg').read_bytes()).decode()
+        farm_obj['grass_nor'] = 'data:image/png;base64,' + base64.b64encode((grass_dir / 'grass_nor_512.png').read_bytes()).decode()
+        farm_obj['grass_rough'] = 'data:image/jpeg;base64,' + base64.b64encode((grass_dir / 'grass_rough_512.jpg').read_bytes()).decode()
+        farm_obj['grass_tile_m'] = 7.5
     data['parks'][preset + '-100-mature'] = dict(
         preset=preset, seed=100, stage='mature', terrain=f"{rep['tables']} scanned tables rebuilt · {rep['rows']} rows", hash=f['hash'], sky=sky, catalogue=cat,
         modules=rep['modules_created'], targets=targets, bounds=[lo[0], lo[1], lo[0] + wd * CELL, lo[1] + h * CELL], length=rep['route_m'], poses=np.c_[route, yaw].tolist(),
-        farm=dict(lo=lo, w=wd, h=h, cell=CELL, z=pack((g['ground'] * 1000).round(), '<i2'), valid=pack(np.packbits(g['valid']), 'u1'), occ=OCC, ow=g['free'].shape[1], oh=g['free'].shape[0],
-                  free=pack(np.packbits(g['free']), 'u1'), span=[ground.shape[1] * PX, ground.shape[0] * PX], ground=jpeg(ground, 84), scan=jpeg(cv2.resize(scan, (1536, 1536), interpolation=cv2.INTER_AREA), 80),
-                  keep=pack(g['keep'], '<f4'), uv=pack(g['keep_uv'], '<f4'), frames=pack(frames, '<f4'), rows=4, posts=pack(g['posts'], '<f4'), cells=jpeg(frame, 88)))
+        farm=farm_obj)
     data['textures'][preset + '-100'] = {}
     data.setdefault('labels', {})[preset] = m['title']
     data.setdefault('maps', {})[preset] = dict(name=name, horizon=m['land']['horizon'])
@@ -106,6 +117,11 @@ for name, m in cfg['maps'].items():
     preset, land = site['preset'], m['land']
     data.setdefault('labels', {})[preset] = m['title']
     data.setdefault('maps', {})[preset] = item = dict(name=name, tint=m['ground_tint'])
+    if land['mode'] == 'native_v2':
+        tex = cv2.imread(land['texture'])
+        assert tex is not None, land['texture']
+        item['tile'] = dict(size=land['size_m'], tile=land['tile_m'], color=jpeg(cv2.resize(tex, (1024, 1024), interpolation=cv2.INTER_AREA)))
+        continue
     tex = colour(land['usdz'])
     if land['mode'] == 'tile':
         item['tile'] = dict(size=land['size_m'], tile=land['tile_m'], color=jpeg(cv2.resize(tex, (1024, 1024), interpolation=cv2.INTER_AREA)))

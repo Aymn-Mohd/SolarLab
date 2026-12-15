@@ -70,11 +70,13 @@ def score_vpr(sim: np.ndarray, q_xy: np.ndarray, db_xy: np.ndarray,
     r10 = float(100.0 * np.mean(np.min(dists[:, :10], axis=1) <= radius_m))
     med_err = float(np.median(dists[:, 0]))
 
-    # Wrong-Row Rate (WRR %) on corridor queries (corridor >= 0)
+    # Wrong-Row Rate (WRR %) on corridor queries (corridor >= 0):
+    # Count a retrieval as wrong-row only when it lands inside a different corridor (pred_corr >= 0 and != q_corr),
+    # so 0.1 m headland-boundary matches are not miscounted as cross-corridor aliasing.
     in_corr = q_corr >= 0
     if in_corr.any():
         pred_corr = db_corr[top10[in_corr, 0]]
-        wrr = float(100.0 * np.mean(pred_corr != q_corr[in_corr]))
+        wrr = float(100.0 * np.mean((pred_corr >= 0) & (pred_corr != q_corr[in_corr])))
         # Empirical corridor chance baseline (random uniform draw over DB corridor frames)
         db_in = db_corr[db_corr >= 0]
         uniq, cnts = np.unique(db_in, return_counts=True)

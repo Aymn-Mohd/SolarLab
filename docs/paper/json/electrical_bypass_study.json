@@ -15,7 +15,7 @@
       "meter_side_wash_cost_wh": 60.2778,
       "meter_side_wash_cost_kwh": 0.060278
     },
-    "synthetic_disclaimer": "Cell-resolved synthetic CEC/pvlib simulation (dev seed 100). Robot energy parameters are uncalibrated placeholders."
+    "synthetic_disclaimer": "Cell-resolved synthetic CEC/pvlib clear-sky simulation (dev seed 100; seasonal ROI uses representative solstice/equinox clear-sky days, not TMY weather). Robot energy parameters are uncalibrated placeholders."
   },
   "noon_mismatch": [
     {
@@ -5688,34 +5688,34 @@
       "sr_uncleaned_avg": 0.9325,
       "sr_biweekly_avg": 0.9663,
       "annual_clean_ac_kwh": 8955.8,
-      "annual_recovered_ac_kwh": 920.53,
+      "annual_recovered_ac_kwh": 990.96,
       "annual_wash_cost_kwh": 1.4467,
-      "annual_net_kwh": 919.08,
-      "annual_roi_ratio": 636.3,
+      "annual_net_kwh": 989.51,
+      "annual_roi_ratio": 685.0,
       "seasons": {
         "winter": {
           "clean_day_ac_kwh": 23.274,
-          "recovered_kwh": 217.51,
+          "recovered_kwh": 234.24,
           "wash_cost_kwh": 0.3617,
-          "net_kwh": 217.15
+          "net_kwh": 233.88
         },
         "spring": {
           "clean_day_ac_kwh": 25.749,
-          "recovered_kwh": 241.58,
+          "recovered_kwh": 260.01,
           "wash_cost_kwh": 0.3617,
-          "net_kwh": 241.21
+          "net_kwh": 259.65
         },
         "summer": {
           "clean_day_ac_kwh": 24.144,
-          "recovered_kwh": 227.42,
+          "recovered_kwh": 244.68,
           "wash_cost_kwh": 0.3617,
-          "net_kwh": 227.06
+          "net_kwh": 244.32
         },
         "autumn": {
           "clean_day_ac_kwh": 24.978,
-          "recovered_kwh": 234.03,
+          "recovered_kwh": 252.03,
           "wash_cost_kwh": 0.3617,
-          "net_kwh": 233.66
+          "net_kwh": 251.66
         }
       }
     },
@@ -5768,34 +5768,34 @@
       "sr_uncleaned_avg": 0.9325,
       "sr_biweekly_avg": 0.9663,
       "annual_clean_ac_kwh": 8954.7,
-      "annual_recovered_ac_kwh": 333.19,
+      "annual_recovered_ac_kwh": 236.34,
       "annual_wash_cost_kwh": 1.4467,
-      "annual_net_kwh": 331.75,
-      "annual_roi_ratio": 230.3,
+      "annual_net_kwh": 234.89,
+      "annual_roi_ratio": 163.4,
       "seasons": {
         "winter": {
           "clean_day_ac_kwh": 23.272,
-          "recovered_kwh": 78.42,
+          "recovered_kwh": 55.7,
           "wash_cost_kwh": 0.3617,
-          "net_kwh": 78.06
+          "net_kwh": 55.33
         },
         "spring": {
           "clean_day_ac_kwh": 25.745,
-          "recovered_kwh": 87.45,
+          "recovered_kwh": 62.0,
           "wash_cost_kwh": 0.3617,
-          "net_kwh": 87.09
+          "net_kwh": 61.64
         },
         "summer": {
           "clean_day_ac_kwh": 24.141,
-          "recovered_kwh": 82.55,
+          "recovered_kwh": 58.42,
           "wash_cost_kwh": 0.3617,
-          "net_kwh": 82.18
+          "net_kwh": 58.06
         },
         "autumn": {
           "clean_day_ac_kwh": 24.975,
-          "recovered_kwh": 84.78,
+          "recovered_kwh": 60.22,
           "wash_cost_kwh": 0.3617,
-          "net_kwh": 84.41
+          "net_kwh": 59.86
         }
       }
     },
@@ -5848,34 +5848,34 @@
       "sr_uncleaned_avg": 0.973,
       "sr_biweekly_avg": 0.9865,
       "annual_clean_ac_kwh": 8741.3,
-      "annual_recovered_ac_kwh": 1129.53,
+      "annual_recovered_ac_kwh": 1389.67,
       "annual_wash_cost_kwh": 1.4467,
-      "annual_net_kwh": 1128.09,
-      "annual_roi_ratio": 780.8,
+      "annual_net_kwh": 1388.22,
+      "annual_roi_ratio": 960.6,
       "seasons": {
         "winter": {
           "clean_day_ac_kwh": 13.276,
-          "recovered_kwh": 159.26,
+          "recovered_kwh": 195.57,
           "wash_cost_kwh": 0.3617,
-          "net_kwh": 158.9
+          "net_kwh": 195.21
         },
         "spring": {
           "clean_day_ac_kwh": 30.851,
-          "recovered_kwh": 362.21,
+          "recovered_kwh": 445.68,
           "wash_cost_kwh": 0.3617,
-          "net_kwh": 361.85
+          "net_kwh": 445.32
         },
         "summer": {
           "clean_day_ac_kwh": 32.62,
-          "recovered_kwh": 381.92,
+          "recovered_kwh": 470.34,
           "wash_cost_kwh": 0.3617,
-          "net_kwh": 381.56
+          "net_kwh": 469.98
         },
         "autumn": {
           "clean_day_ac_kwh": 19.047,
-          "recovered_kwh": 226.14,
+          "recovered_kwh": 278.07,
           "wash_cost_kwh": 0.3617,
-          "net_kwh": 225.78
+          "net_kwh": 277.71
         }
       }
     },
@@ -5928,34 +5928,34 @@
       "sr_uncleaned_avg": 0.973,
       "sr_biweekly_avg": 0.9865,
       "annual_clean_ac_kwh": 8740.3,
-      "annual_recovered_ac_kwh": 416.16,
+      "annual_recovered_ac_kwh": 612.31,
       "annual_wash_cost_kwh": 1.4467,
-      "annual_net_kwh": 414.71,
-      "annual_roi_ratio": 287.7,
+      "annual_net_kwh": 610.86,
+      "annual_roi_ratio": 423.3,
       "seasons": {
         "winter": {
           "clean_day_ac_kwh": 13.274,
-          "recovered_kwh": 57.86,
+          "recovered_kwh": 85.07,
           "wash_cost_kwh": 0.3617,
-          "net_kwh": 57.5
+          "net_kwh": 84.7
         },
         "spring": {
           "clean_day_ac_kwh": 30.847,
-          "recovered_kwh": 133.54,
+          "recovered_kwh": 196.46,
           "wash_cost_kwh": 0.3617,
-          "net_kwh": 133.18
+          "net_kwh": 196.1
         },
         "summer": {
           "clean_day_ac_kwh": 32.617,
-          "recovered_kwh": 141.8,
+          "recovered_kwh": 208.75,
           "wash_cost_kwh": 0.3617,
-          "net_kwh": 141.43
+          "net_kwh": 208.39
         },
         "autumn": {
           "clean_day_ac_kwh": 19.046,
-          "recovered_kwh": 82.96,
+          "recovered_kwh": 122.03,
           "wash_cost_kwh": 0.3617,
-          "net_kwh": 82.6
+          "net_kwh": 121.67
         }
       }
     },
@@ -6008,34 +6008,34 @@
       "sr_uncleaned_avg": 0.967,
       "sr_biweekly_avg": 0.9835,
       "annual_clean_ac_kwh": 8694.6,
-      "annual_recovered_ac_kwh": 830.17,
+      "annual_recovered_ac_kwh": 1529.41,
       "annual_wash_cost_kwh": 1.4467,
-      "annual_net_kwh": 828.72,
-      "annual_roi_ratio": 573.9,
+      "annual_net_kwh": 1527.96,
+      "annual_roi_ratio": 1057.2,
       "seasons": {
         "winter": {
           "clean_day_ac_kwh": 13.28,
-          "recovered_kwh": 117.49,
+          "recovered_kwh": 215.59,
           "wash_cost_kwh": 0.3617,
-          "net_kwh": 117.13
+          "net_kwh": 215.23
         },
         "spring": {
           "clean_day_ac_kwh": 29.896,
-          "recovered_kwh": 259.59,
+          "recovered_kwh": 478.3,
           "wash_cost_kwh": 0.3617,
-          "net_kwh": 259.23
+          "net_kwh": 477.94
         },
         "summer": {
           "clean_day_ac_kwh": 32.908,
-          "recovered_kwh": 284.78,
+          "recovered_kwh": 525.92,
           "wash_cost_kwh": 0.3617,
-          "net_kwh": 284.42
+          "net_kwh": 525.56
         },
         "autumn": {
           "clean_day_ac_kwh": 19.199,
-          "recovered_kwh": 168.31,
+          "recovered_kwh": 309.6,
           "wash_cost_kwh": 0.3617,
-          "net_kwh": 167.95
+          "net_kwh": 309.24
         }
       }
     },
@@ -6088,34 +6088,34 @@
       "sr_uncleaned_avg": 0.967,
       "sr_biweekly_avg": 0.9835,
       "annual_clean_ac_kwh": 8693.7,
-      "annual_recovered_ac_kwh": 436.51,
+      "annual_recovered_ac_kwh": 491.01,
       "annual_wash_cost_kwh": 1.4467,
-      "annual_net_kwh": 435.07,
-      "annual_roi_ratio": 301.7,
+      "annual_net_kwh": 489.57,
+      "annual_roi_ratio": 339.4,
       "seasons": {
         "winter": {
           "clean_day_ac_kwh": 13.278,
-          "recovered_kwh": 60.96,
+          "recovered_kwh": 68.53,
           "wash_cost_kwh": 0.3617,
-          "net_kwh": 60.6
+          "net_kwh": 68.17
         },
         "spring": {
           "clean_day_ac_kwh": 29.892,
-          "recovered_kwh": 136.52,
+          "recovered_kwh": 153.6,
           "wash_cost_kwh": 0.3617,
-          "net_kwh": 136.16
+          "net_kwh": 153.24
         },
         "summer": {
           "clean_day_ac_kwh": 32.905,
-          "recovered_kwh": 150.99,
+          "recovered_kwh": 169.86,
           "wash_cost_kwh": 0.3617,
-          "net_kwh": 150.62
+          "net_kwh": 169.5
         },
         "autumn": {
           "clean_day_ac_kwh": 19.199,
-          "recovered_kwh": 88.05,
+          "recovered_kwh": 99.02,
           "wash_cost_kwh": 0.3617,
-          "net_kwh": 87.69
+          "net_kwh": 98.66
         }
       }
     }

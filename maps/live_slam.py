@@ -33,7 +33,7 @@ p.add_argument('--cloud', type=float, default=0.0)
 p.add_argument('--wind', type=float, default=0.18)
 p.add_argument('--rain', type=float, default=0.0)
 p.add_argument('--weather', choices=['live', 'clean', 'dust', 'wash'], default='clean')
-p.add_argument('--inputs', default='data/maps/rc1/inputs.json')
+p.add_argument('--inputs', default='data/maps/rc2/inputs.json')
 p.add_argument('--lidar-noise', type=float, default=0.02, help='Gaussian range noise std (m)')
 p.add_argument('--imu-acc-noise', type=float, default=0.002)
 p.add_argument('--imu-gyr-noise', type=float, default=0.001)
@@ -69,9 +69,11 @@ VELO_DTYPE = np.dtype([
     ('x', '<f4'), ('y', '<f4'), ('z', '<f4'),
     ('intensity', '<f4'), ('time', '<f4'), ('ring', '<u2'), ('pad', '<u2'),
 ])
-T_BASE_IMU = np.array([0.0, 0.0, 0.20])
-T_BASE_LIDAR = np.array([0.0, 0.0, 0.65])
-T_BASE_CAM = np.array([0.0, 0.0, 0.60])
+# Sensor mounts clear of UGV Ratel X (scale 0.54 -> 0.41 m front deck, 0.72 m rear mast).
+# T_BASE_LIDAR - T_BASE_IMU = [0, 0, 0.45] matches extrinsic_T in maps/lio.yaml.
+T_BASE_IMU = np.array([0.0, 0.0, 0.40])
+T_BASE_LIDAR = np.array([0.0, 0.0, 0.85])
+T_BASE_CAM = np.array([0.35, 0.0, 0.62])
 CAM_LOCAL = T(rot('z', -np.pi / 2) @ rot('x', np.pi / 2), T_BASE_CAM)
 
 
@@ -334,13 +336,12 @@ def run_sweeps(st, key, route, cam_op, rgb_ann, depth_ann, out):
 def run():
     ctx = omni.usd.get_context()
     assert ctx.open_stage(str(args.stage.resolve()))
-    for _ in range(10):
-        app.update()
     st = ctx.get_stage()
     st.SetEditTarget(st.GetSessionLayer())
     world = st.GetPrimAtPath('/World')
     pick = world.GetVariantSet('map')
     sites = world.GetCustomDataByKey('solarlab:sites')
+    # Switch variant BEFORE first app.update() so Hydra never populates unused PointInstancers.
     pick.SetVariantSelection(args.map)
     for _ in range(10):
         app.update()
@@ -541,11 +542,11 @@ def run():
                 im.linear_acceleration.x, im.linear_acceleration.y, im.linear_acceleration.z = map(float, acc)
                 im.angular_velocity.x, im.angular_velocity.y, im.angular_velocity.z = map(float, gyr)
                 pubs['imu'].publish(im)
+                # Integrate all 20 IMU gyro substeps (200 Hz, 0.005 s) into wheel+gyro dead-reckoning.
+                R_o = R_o @ Rot.from_rotvec(gyr * 0.005).as_matrix()
                 if k == 19:
-                    # Simple noisy wheel + gyro dead-reckoning baseline (no pose truth input).
                     ds = (d_cur - prev_d) * (1.0 + rng.normal(0.0, 0.005))
                     pos_o = pos_o + R_o[:, 0] * ds
-                    R_o = R_o @ Rot.from_rotvec(gyr * dt_lidar).as_matrix()
                     q_o = Rot.from_matrix(R_o).as_quat()
                     odom_est.append([t_cur, *pos_o.tolist(), *q_o.tolist()])
             prev_d = d_cur

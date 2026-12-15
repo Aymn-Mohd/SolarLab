@@ -21,6 +21,7 @@ class Native:
             for obj in stage.GetPrimAtPath(self.root).GetChildren():
                 if obj.GetName().startswith('Coating_'):
                     obj.GetChild('map').GetAttribute('inputs:file').Set(value)
+        self.hour = int(args.hour)
         self.update(0)
     def close(self):
         if self.proc.poll() is None:
@@ -38,5 +39,12 @@ class Native:
             sun=self.stage.GetPrimAtPath(self.root+'/Sun')
             sun.GetAttribute('inputs:intensity').Set(2200*d['beam'])
             sun.GetAttribute('xformOp:rotateXYZ').Set(Gf.Vec3f(90-d['el'],0,180-d['az']))
-            if d['el']<=0:self.stage.GetPrimAtPath(self.root+'/Sky').GetAttribute('inputs:intensity').Set(0.)
+            sky=self.stage.GetPrimAtPath(self.root+'/Sky')
+            if self.key=='agri' and sky:
+                hdri='sunset_meadow_path_4k.exr' if (self.hour<=7 or self.hour>=17) else 'farm_field_4k.exr'
+                p=Path('data/maps/assets/agri_v2')/hdri
+                if p.exists():
+                    sky.GetAttribute('inputs:texture:file').Set(str(p.resolve()))
+                    sky.GetAttribute('inputs:intensity').Set(900.0 if (self.hour<=7 or self.hour>=17) else 1000.0)
+            if d['el']<=0 and sky:sky.GetAttribute('inputs:intensity').Set(0.)
         if frame%30==0:print('METERS',self.key,frame,len(a),json.dumps({k:v for k,v in d.items() if k!='rows'}),flush=True)

@@ -22,7 +22,29 @@ import pandas as pd
 import pvlib
 
 from v8.energy import electrical as el
-from v8.energy.study import ROBOT, dust_map, edge_from_soiling
+from v8.energy.study import ROBOT, dust_map
+
+
+def edge_from_soiling_monotone(loss_s: float, shape: tuple[int, int], modules: int, tau_min: float = 0.4) -> np.ndarray:
+    """Monotone bottom-edge accumulation: fills bottom cell row down to tau_min first, then spills upward to r-2, etc.
+
+    Guarantees cell transmission is non-increasing with soiling fraction `loss_s` at every cell,
+    eliminating the step-jump artifact where redistributing dust across an extra row could raise power.
+    """
+    r, c = shape
+    t = np.ones((modules, r, c), dtype=float)
+    if loss_s <= 0.0:
+        return t
+    cap_per_row = 1.0 - tau_min
+    rem = float(loss_s) * r  # total row-equivalents of optical loss to allocate bottom-up
+    for row_idx in range(r - 1, -1, -1):
+        if rem <= 1e-12:
+            break
+        take = min(cap_per_row, rem)
+        t[:, row_idx, :] = 1.0 - take
+        rem -= take
+    assert abs(float(t.mean()) - (1.0 - loss_s)) < 1e-9 or loss_s >= cap_per_row
+    return t
 
 SEED = 100
 MODULES_PER_STRING = 12
@@ -138,7 +160,7 @@ def main():
                 'meter_side_wash_cost_wh': round(meter_cost_wh, 4),
                 'meter_side_wash_cost_kwh': round(meter_cost_kwh, 6),
             },
-            'synthetic_disclaimer': 'Cell-resolved synthetic CEC/pvlib simulation (dev seed 100). Robot energy parameters are uncalibrated placeholders.',
+            'synthetic_disclaimer': 'Cell-resolved synthetic CEC/pvlib clear-sky simulation (dev seed 100; seasonal ROI uses representative solstice/equinox clear-sky days, not TMY weather). Robot energy parameters are uncalibrated placeholders.',
         },
         'noon_mismatch': [],
         'iv_curves': {},
@@ -252,7 +274,7 @@ def main():
                     if loss_s <= 1e-6:
                         tau = tau_clean
                     elif pat == 'edge_deposit':
-                        tau = edge_from_soiling(loss_s, sm.m.shape, MODULES_PER_STRING)
+                        tau = edge_from_soiling_monotone(loss_s, sm.m.shape, MODULES_PER_STRING)
                     else:
                         tau = dust_map('uniform_dust', sm.m.shape, MODULES_PER_STRING, SEED, mean=1.0 - loss_s)
                     return sum(eval_string_hour(sm, inv, h, tau)['ac_w'] for h in hrs) / 1000.0
