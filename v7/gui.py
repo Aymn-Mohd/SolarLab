@@ -8,14 +8,14 @@ a['materials']={k:str(folder/Path(p).name) for k,p in a['materials'].items()}
 a['sky_file']=str(root/'assets/diffuse.exr')
 assert a['seed']==100 and all(Path(p).exists() for p in a['materials'].values())
 check=os.environ.get('SL_GUI_CHECK','1')=='1'
-src=(root/'v6/render.py').read_text()
-assert src.count('    rp=rep.create.render_product(')==1
-src=src.split('    rp=rep.create.render_product(')[0].replace('headless=True','headless=check').replace('width=640,height=480','width=960,height=540,window_width=1280,window_height=800,sync_loads=check')
-src=src.replace("a=json.loads((folder/'snapshot.json').read_text())","a=scene")
-scene=a
-exec(compile(src+'    return tr,rot,mount\n','v6-stage','exec'))
+import sys
+sys.path.insert(0,str(root))
+from v6 import render as builder
+import math,time,numpy as np
+app=builder.start(headless=check,width=960,height=540,window_width=1280,window_height=800,sync_loads=check)
+from v6.render import stage,U,Gf
 try:
-    tr,rot,mount=render(folder,'e1a')
+    tr,rot,mount=builder.render(folder,'e1a',snapshot=a,stage_only=True)
     # Isaac imports the original robot at a top-level path. This viewer replays
     # poses, so keep its joint definitions but do not solve absent inertias.
     import omni.kit.commands

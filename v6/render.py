@@ -1,14 +1,19 @@
 import sys,json,time,math,os
 from pathlib import Path
 import numpy as np
-from isaacsim import SimulationApp
-app=SimulationApp(dict(headless=True,renderer='RaytracedLighting',multi_gpu=False,width=640,height=480,anti_aliasing=1))
-from pxr import UsdGeom as U,UsdShade as S,UsdLux as L,Gf,Sdf
-import omni.usd,omni.replicator.core as rep,carb
-from PIL import Image
-stage=omni.usd.get_context().get_stage()
-U.SetStageUpAxis(stage,U.Tokens.z);U.SetStageMetersPerUnit(stage,1)
-carb.settings.get_settings().set('/rtx/post/histogram/enabled',False)
+def start(**options):
+    global app,U,S,L,Gf,Sdf,omni,rep,carb,Image,stage
+    from isaacsim import SimulationApp
+    config=dict(headless=True,renderer='RaytracedLighting',multi_gpu=False,width=640,height=480,anti_aliasing=1)
+    config.update(options)
+    app=SimulationApp(config)
+    from pxr import UsdGeom as U,UsdShade as S,UsdLux as L,Gf,Sdf
+    import omni.usd,omni.replicator.core as rep,carb
+    from PIL import Image
+    stage=omni.usd.get_context().get_stage()
+    U.SetStageUpAxis(stage,U.Tokens.z);U.SetStageMetersPerUnit(stage,1)
+    carb.settings.get_settings().set('/rtx/post/histogram/enabled',False)
+    return app
 def xf(path,xyz,rot=(0,0,0)):
     obj=U.Xform.Define(stage,path)
     return obj.AddTranslateOp(),obj.AddRotateXYZOp()
@@ -33,8 +38,8 @@ def glass(path,w,l,z,tex,unique=False):
     surf.CreateInput('roughness',T.Float).Set(.45)
     mat.CreateSurfaceOutput().ConnectToSource(surf.ConnectableAPI(),'surface')
     S.MaterialBindingAPI.Apply(mesh.GetPrim()).Bind(mat)
-def render(folder,mode):
-    a=json.loads((folder/'snapshot.json').read_text());f=a['farm'];cam=a['camera'];r=a['robot']
+def render(folder,mode,*,snapshot=None,stage_only=False,sensors_only=False):
+    a=snapshot if snapshot is not None else json.loads((folder/'snapshot.json').read_text());f=a['farm'];cam=a['camera'];r=a['robot']
     box('/World/Ground',(6,15,-.06),(100,100,.1),(.32,.25,.16))
     viewer=mode in ('dubai','preview','e1a')
     if viewer:
@@ -73,10 +78,12 @@ def render(folder,mode):
     campos=camera.AddTranslateOp();campos.Set((0,0,cam['height']));mount=camera.AddRotateXYZOp()
     camera.CreateHorizontalApertureAttr(20);camera.CreateFocalLengthAttr(10/math.tan(math.radians(cam['hfov']/2)))
     camera.CreateClippingRangeAttr((.05,200))
+    if stage_only:return tr,rot,mount
     rp=rep.create.render_product(str(camera.GetPath()),(cam['width'],cam['height_px']))
     ann=[rep.AnnotatorRegistry.get_annotator(k) for k in ['rgb','distance_to_camera','instance_id_segmentation']]
     for obj in ann:obj.attach(rp)
     for _ in range(12):app.update()
+    if sensors_only:return tr,rot,mount,sunrot,light,sky,ann
     for folder in [folder]+list(map(Path,sys.argv[3:])):
         a=json.loads((folder/'snapshot.json').read_text())
         s=a['states'][0]
@@ -138,9 +145,11 @@ def render(folder,mode):
         if mode=='preview':continue
         (folder/'render.tmp').write_text(json.dumps(dict(count=len(indices),seconds=time.monotonic()-start)))
         (folder/'render.tmp').replace(folder/'render.json')
-try:render(Path(sys.argv[1]),sys.argv[2])
-except Exception:
-    import traceback
-    traceback.print_exc()
-    sys.stdout.flush();sys.stderr.flush();os._exit(1)
-app.close()
+if __name__=='__main__':
+    start()
+    try:render(Path(sys.argv[1]),sys.argv[2])
+    except Exception:
+        import traceback
+        traceback.print_exc()
+        sys.stdout.flush();sys.stderr.flush();os._exit(1)
+    app.close()

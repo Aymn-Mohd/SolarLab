@@ -2,9 +2,11 @@ import os,time,json,math,sys,shutil
 from pathlib import Path
 import numpy as np
 root=Path(__file__).resolve().parents[1]
-src=(root/'v6/render.py').read_text().split('    for folder in [folder]')[0]
-assert src.count('    rp=rep.create_render_product')==0 and src.count('    rp=rep.create.render_product')==1
-exec(compile(src+'    return tr,rot,mount,sunrot,light,sky,ann\n','v6-builder','exec'))
+import sys
+sys.path.insert(0,str(root))
+from v6 import render as builder
+app=builder.start()
+from v6.render import carb,rep,Image
 def run():
  profile,seed,case,limit=sys.argv[1:5]
  seed=int(seed);limit=int(limit);case=int(case)
@@ -15,9 +17,9 @@ def run():
  az=(sol['az']+(0 if aligned else 90))%360
  old=root/f'data/v5/rtx/{profile}/{seed}-{case:02}'
  snap=json.loads((old/'snapshot.json').read_text())
- dest=d/('pilot' if limit<5506 else 'dense')/profile/f'{seed}-{case:02}'
+ dest=Path(os.getenv('SOLAR_V7_CAPTURE',d))/('pilot' if limit<5506 else 'dense')/profile/f'{seed}-{case:02}'
  dest.mkdir(exist_ok=True,parents=True)
- tr,rot,mount,sunrot,light,sky,ann=render(old,'e1a')
+ tr,rot,mount,sunrot,light,sky,ann=builder.render(old,'e1a',sensors_only=True)
  sunrot.Set((90-e,0,180-az))
  settings=carb.settings.get_settings()
  exposure={k:settings.get('/rtx/post/'+k) for k in ['histogram/enabled','tonemap/op','tonemap/filmIso','tonemap/cameraShutter','tonemap/fNumber','tonemap/whitepoint','tonemap/exposure']}
