@@ -1,0 +1,13 @@
+site,lat,lon,weather_source,topology,pattern,soiling_rate_day,annual_clean_ac_kwh,annual_recovered_ac_kwh,wash_cost_kwh,net_kwh,commit
+sand,25.2,55.27,PVGIS_TMY_CACHE (data/weather/pvgis_tmy_sand.csv),full72,uniform_dust,0.0045,9322.35,632.44,1.4668,630.97,af83c78
+sand,25.2,55.27,PVGIS_TMY_CACHE (data/weather/pvgis_tmy_sand.csv),full72,edge_deposit,0.0045,9322.35,3833.7,1.4668,3832.23,af83c78
+sand,25.2,55.27,PVGIS_TMY_CACHE (data/weather/pvgis_tmy_sand.csv),half144,uniform_dust,0.0045,9321.23,632.16,1.4668,630.69,af83c78
+sand,25.2,55.27,PVGIS_TMY_CACHE (data/weather/pvgis_tmy_sand.csv),half144,edge_deposit,0.0045,9321.23,2361.39,1.4668,2359.92,af83c78
+europe,47.99,7.84,PVGIS_TMY_CACHE (data/weather/pvgis_tmy_europe.csv),full72,uniform_dust,0.0018,5432.01,144.53,1.4668,143.06,af83c78
+europe,47.99,7.84,PVGIS_TMY_CACHE (data/weather/pvgis_tmy_europe.csv),full72,edge_deposit,0.0018,5432.01,1287.61,1.4668,1286.14,af83c78
+europe,47.99,7.84,PVGIS_TMY_CACHE (data/weather/pvgis_tmy_europe.csv),half144,uniform_dust,0.0018,5431.23,144.31,1.4668,142.84,af83c78
+europe,47.99,7.84,PVGIS_TMY_CACHE (data/weather/pvgis_tmy_europe.csv),half144,edge_deposit,0.0018,5431.23,1113.16,1.4668,1111.69,af83c78
+agri,47.6,9.4,PVGIS_TMY_CACHE (data/weather/pvgis_tmy_agri.csv),full72,uniform_dust,0.0022,5474.54,186.28,1.4668,184.81,af83c78
+agri,47.6,9.4,PVGIS_TMY_CACHE (data/weather/pvgis_tmy_agri.csv),full72,edge_deposit,0.0022,5474.54,1668.9,1.4668,1667.43,af83c78
+agri,47.6,9.4,PVGIS_TMY_CACHE (data/weather/pvgis_tmy_agri.csv),half144,uniform_dust,0.0022,5473.78,186.31,1.4668,184.84,af83c78
+agri,47.6,9.4,PVGIS_TMY_CACHE (data/weather/pvgis_tmy_agri.csv),half144,edge_deposit,0.0022,5473.78,1250.52,1.4668,1249.06,af83c78
