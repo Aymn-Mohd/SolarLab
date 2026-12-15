@@ -1,0 +1,5 @@
+time,run,mode,v_battery,a_battery,distance_m,isc_ref_a,isc_dirty_a,t_ref_c,t_dirty_c,alpha_per_c,baseline_ratio,charger_wh
+2027-01-01T12:00:00+04:00,fixture,standby,24,1,0,5,4.5,25,25,0.0005,1,0
+2027-01-01T12:01:00+04:00,fixture,drive,24,4,0,5,4.5,25,25,0.0005,1,0
+2027-01-01T12:02:00+04:00,fixture,inspect,24,1,30,5,4.5,25,25,0.0005,1,0
+2027-01-01T12:03:00+04:00,fixture,end,24,0,30,5,4.5,25,25,0.0005,1,2.7

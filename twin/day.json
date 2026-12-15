@@ -1,0 +1,1 @@
+{"events":[{"t":60,"patch":{"cover":85}},{"t":90,"patch":{"cover":15}},{"t":7200,"action":"dust"},{"t":9000,"fault":true},{"t":9300,"fault":false},{"t":32400,"action":"wash"},{"t":57600,"patch":{"rain":20}},{"t":59400,"patch":{"rain":0}}]}

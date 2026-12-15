@@ -1,0 +1,42 @@
+site: {lat: 25.2, lon: 55.3, tz: Asia/Dubai, altitude_m: 0}
+farm:
+  rows: 6
+  panels_per_row: 12
+  length_m: 2.278
+  width_m: 1.134
+  thickness_m: 0.030
+  orientation: portrait
+  tilt_deg: 25
+  azimuth_deg: 180
+  row_pitch_m: 6.0
+  table_low_edge_m: 0.6
+  panel_gap_m: 0.02
+  jitter: {position_m: 0.01, yaw_deg: 0.2, tilt_deg: 0.3}
+# Placeholder module bin and temperature coefficient from project brief
+pv: {pdc0_w_per_module: 570, gamma_pdc: -0.0029, eta_inv_nom: 0.96}
+# Placeholder spread and events pending field calibration
+soiling:
+  base_rate_per_day: 0.0015
+  rate_log_sigma: 0.35
+  cleaning_threshold_mm: 6
+  grace_period_days: 14
+  max_soiling: 0.30
+  initial_soiling: 0.0
+  farm_dust_events: []
+  manual_wash_dates: []
+weather: {rain_days_per_year: 6, air_c: 25, wind_mps: 2}
+sim: {start: '2027-01-01', days: 120}
+measurement: {power_noise_rel: 0.01} # placeholder
+# Placeholder electrical loads and battery from T3, replace with meter runs
+rover:
+  name: Half-scale rover
+  length_m: 0.70
+  width_m: 0.55
+  speed_mps: 0.4
+  P_drive_w: 60
+  P_idle_w: 15
+  P_payload_w: 10
+  battery_wh: 480
+  frame_spacing_m: 0.5
+# Placeholder simulated cleaner, separate from inspection rover
+policy: {threshold: 0.05, cleaning_wh_per_row: 50, charge_efficiency: 0.9, rows_per_night: 2}

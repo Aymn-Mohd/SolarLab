@@ -24,6 +24,43 @@ In the offline Studio package, open `SolarLab-Studio.html` in a WebGL 2 browser.
 
 The browser uses a clearance map for steering. Isaac Sim supports rendered camera tests and separate wheel-contact experiments. Sensor recordings, rendered frames and electrical estimates have different sampling schedules.
 
+## Run a CPU simulation
+
+Use Python 3.12 to simulate energy production and cleaning without Isaac Sim. From the repository root, run
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m pytest -q test_sim.py
+python sim.py --config configs/farm.yaml --seed 100 --out data/my-study
+```
+
+Open `data/my-study/100/` to inspect the hourly and daily Parquet tables, layout, mission and run card. To compare two cleaning policies, copy [the farm configuration](configs/farm.yaml), change the cleaning settings and run again with the same seed and a different output directory.
+
+## Run a robot inspection
+
+On a workstation with Isaac Sim 5.1 and the prepared map assets, run one of these commands from the repository root.
+
+```bash
+bash studio/isaac-map.sh europe
+bash studio/isaac-map.sh sand
+bash studio/isaac-map.sh agri
+```
+
+Set the default farm in [maps.yaml](configs/maps.yaml) or change the `map` variant on `/World` in Isaac Sim. See the [map guide](maps/README.md) for weather controls, dataset exports and ROS 2 replay.
+
+The source checkout excludes simulator binaries, map assets, model weights, generated datasets and packaged Studio builds. See the [dependency and licensing inventory](docs/licences.md) before sharing derived work.
+
+## Find your way around
+
+| Area | Start here |
+| --- | --- |
+| Farm conversion, weather and module readings | [Maps](maps/) · [Studio interface](maps/studio.mjs) |
+| Robot models, sensor streams and ROS 2 | [Digital twin](twin/) · [Data schema](docs/data_schema.md) |
+| Energy and cleaning experiments | [Simulator](sim.py) · [CPU benchmark notes](docs/cpu-benchmark.md) |
+| Research design and evaluation | [Architecture](docs/architecture.md) · [Researcher guide](docs/researcher.md) |
+
 ## Research scope
 
 SolarLab produces synthetic measurements. The European scan uses an assumed site width of 210 m. Module ratings, dust retention and thermal response are modelling assumptions. Field calibration and validation on a physical rover remain open work.

@@ -1,0 +1,12 @@
+{"seed": 101, "pitch": 6.0, "terrain": "rolling",
+ "terrain_params": {"broad_m": 0.5, "ridge_m": 0.06, "rut": 0.02},
+ "jitter": {"position_m": 0.004, "yaw_deg": 0.1, "tilt_deg": 0.3},
+ "string_size": 6, "column_gap_every": 12, "column_gap_m": 1.5,
+ "blocks": [
+   {"rows": 8, "columns": 24, "origin": [0.0, 0.0], "yaw_deg": 0.0},
+   {"rows": 6, "columns": 18, "origin": [36.0, 4.0], "yaw_deg": 6.0, "pitch": 6.5},
+   {"rows": 5, "columns": 12, "origin": [2.0, 56.0], "yaw_deg": -4.0}
+ ],
+ "features": {"markers": true, "combiners": true, "inverters": true, "roads": true, "fence": true,
+              "vegetation_per_100m2": 1.5, "rocks_per_100m2": 0.5},
+ "road": {"curve_m": 3.0}}

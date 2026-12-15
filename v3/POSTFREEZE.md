@@ -1,0 +1,10 @@
+# Deviations and diagnostics
+
+- Power training jobs, calibration and protocol hash freeze preceded the fresh tests. Do not interpret reuse of the original image validation layouts as a new confirmation. The independent CPU scores use 10 new parents per disturbance, the scheduling study uses 50 per cell. Visual stress estimates are descriptive.
+- The very tight 90 Wh service needs 2,000 s to recharge even without driving. Its 1,800 s budget therefore excludes every cleaning. This is a feasibility boundary. Preserve it unchanged. A separately flagged follow-up on the same seeds uses 70 Wh, 360 s cleaning, 2,700 s night, 240 Wh battery and 0.3 m/s to probe constrained but feasible conditions. No change to frozen comparisons.
+- Seven-day small study ends before weekly service would have value. Its equality is structural. No claim about patrol value from that cell.
+- After the first import test, a column named dt conflicted with the pandas datetime accessor. Reproduced with the four-line synthetic trace, changed to indexed access, added a regression test and reran the suite. No hardware measurements.
+- Additional vision stress uses locked noon weights and calibration widths under missing power and multiplicative offsets. No retuning. 09:00 has previous-day fallback if the solar threshold has not been crossed.
+- One ambient terrain material, no calibrated irradiance-to-lux conversion. Full dynamics, physical cleaning actuators and unrelated perception campaigns are outside the energy experiment. The new RTX smoke uses the same exclusive lock as the original expansion. It verified the new run card and double-precision prim transforms.
+
+Resumption audit on 13 December. The charted pilot used isolated graphics libraries. After the pause the host reported matching 580.196.07 libraries and kernel, without an agent driver change. The input importer accepted nonterminal or partially missing charger totals and separated services under one run ID. These could bias calibration. Added negative regression fixtures and rejected those inputs. Frozen experiments, training and policy definitions are unchanged.

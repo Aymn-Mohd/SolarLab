@@ -1,0 +1,23 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>SolarLab · Local trials</title>
+<style>
+body{background:#091a21;color:#e2efef;font:15px system-ui;margin:3vw auto;max-width:1240px;padding:0 20px}header,nav,.pair{display:flex;align-items:center;gap:10px}header{justify-content:space-between}nav{flex-wrap:wrap}b,small{color:#f6c980}button,select{color:inherit;background:#18313b;border:0;padding:11px 15px;border-radius:7px;cursor:pointer;font:inherit}.on{color:#112c32;background:#89dfcd}p{color:#b2c7ce;line-height:1.55;max-width:860px}.pair>*{width:49%;border-radius:8px}input{flex:1;accent-color:#89dfcd}section{overflow:auto;margin-top:20px}table{width:100%;border-collapse:collapse;font-size:14px;white-space:nowrap;text-align:right}th{color:#86dfcc}td,th{border-bottom:1px solid #27444f;padding:10px}td:first-child,th:first-child{text-align:left}tr:hover{background:#193743}article{margin:18px 0}h1{font-size:26px}output{min-width:64px}</style>
+<header><h1>SolarLab <b>/</b> Local trials</h1><small>0.8.5-dev　·　Dubai　·　Synthetic</small></header>
+<nav></nav><p></p><main></main><section></section>
+<script>
+const [tables,pics,ir]=/*DATA*/,get=t=>document.querySelector(t)
+function show(k){
+ document.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.textContent===k))
+ let a=tables[k];get('p').textContent=a.caption
+ get('main').innerHTML=''
+ if(k==='Visual SLAM'){
+ get('main').innerHTML='<div class=pair><b>Forward navigation</b><b>North-facing inspection</b></div><article class=pair><img><img></article><div style="display:flex;gap:15px"><select>'+Object.keys(pics).map(s=>'<option>'+s+'</option>').join('')+'</select><input aria-label="Mission seconds" type=range min=0 max=32 value=4><output></output></div>'
+ function update(){let t=get('input').value;get('output').textContent=t+' / 32 s';document.querySelectorAll('img').forEach((e,i)=>e.src=pics[get('select').value][t][i])}
+ get('input').oninput=get('select').onchange=update;update()
+ }
+ if(k==='Infrared')get('main').innerHTML='<article class=pair>'+ir.map(i=>'<img src="'+i+'">').join('')+'</article>'
+ const cell=x=>typeof x==='number'&&!Number.isInteger(x)?x.toFixed(3):x??'—'
+ get('section').innerHTML='<table><tr>'+a.header.map(x=>'<th>'+x+'</th>').join('')+'</tr>'+a.rows.map(r=>'<tr>'+r.map(x=>'<td>'+cell(x)+'</td>').join('')+'</tr>').join('')+'</table>'
+}
+for(const k in tables){const b=document.createElement('button');b.textContent=k;b.onclick=()=>show(k);get('nav').append(b)}
+get('button').click()
+</script>

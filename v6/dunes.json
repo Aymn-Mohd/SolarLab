@@ -1,0 +1,1 @@
+{"config":{"seed":100,"coupled":1,"grade":3,"cross":1.5,"rollHeight":0.14,"rough":0.014,"rut":0.026,"terrainSeed":103,"wind":8,"rain":3,"dust":16,"cover":30},"events":[{"t":12,"patch":{"rain":35}},{"t":18,"patch":{"rain":0}}]}

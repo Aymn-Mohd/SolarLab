@@ -1,0 +1,7 @@
+# SolarLab 0.2 and 0.3 implementation record
+
+13 Dec 2026 Dubai, baseline 2be5235. The original pilot, raw folder, frozen models, checksums and queued expansion stay intact. Same three PDF hashes as supplied. The detailed concept describes a perception platform. The current goal and proposal sections 2, 4–6 govern this energy release. RQ1 is normalized row power and calibrated bands. RQ2 is incremental delivered AC less charging under constraints. RQ3 remains conditional on real measurements.
+
+Retain AgriGen procedural repeated geometry, independent weather, material and terrain controls. Retain MarsLab synchronized kinematic traversals, immutable parent splits, TUM and sampled ROS delivery. Deposition is a surface property. No atmospheric optical-depth conversion. Keep the original south-facing park convention, kWh objective and zero-based IDs. Omit unrelated SLAM, VPR, IR, lidar, GNSS, Gazebo parity and asset campaigns. Do not claim the detailed plan's full 30/100 Hz robotics contract. No reference to a digital twin or deployment on a real rover.
+
+0.1 results motivated explicit gain and drift challenges, off-noon evaluation and separating reference measurements from a model prediction. Direct inspections are simulated noisy SR readings, independent of CNN images. They share a time and charging budget with a separate simulated cleaner. Control never gets current truth except in labelled oracle studies. All hardware parameters are provisional.

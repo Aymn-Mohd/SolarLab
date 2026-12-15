@@ -1,0 +1,19 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$(realpath "$0")")/.."
+export TZ=Asia/Dubai PYTHONPATH=$PWD OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+mkdir -p runs/v3 data/v3
+name=$1; shift
+log=$PWD/runs/v3/$name
+if [[ ${1:-} == worker ]]; then
+ shift
+ exec >> "$log.log" 2>&1
+ trap 's=$?; date; echo $s > "$log.tmp"; mv "$log.tmp" "$log.exit"' EXIT
+ date; echo "$@"; "$@"; exit
+fi
+tm=$HOME/.local/bin/tmux
+if "$tm" has-session -t "=sl3-$name" 2>/dev/null; then echo active;exit;fi
+if test -e "$log.exit"; then mv "$log.exit" "$log.exit.$(date +%s)";fi
+printf -v arguments '%q ' "$@"
+"$tm" new-session -d -s sl3-$name "cd $PWD && bash $PWD/v3/launch $name worker $arguments"
+"$tm" ls

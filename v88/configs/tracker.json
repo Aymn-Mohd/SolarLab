@@ -1,0 +1,11 @@
+{"preset": "tracker", "kind": "tracker",
+ "description": "Dubai N-S horizontal single-axis tracker, 1P portrait, backtracking, 5 rows x 16 modules, GCR 0.35.",
+ "site": {"name": "dubai", "lat": 25.2, "lon": 55.3, "altitude_m": 5.0, "tz": "Asia/Dubai"},
+ "date": "2027-03-20", "ambient_c": {"mean": 26.0, "amplitude": 5.0}, "wind_ms": 2.0, "albedo": 0.30,
+ "farm_config": {"rows": 5, "columns": 12, "pitch": 6.5, "terrain": "flat"},
+ "rows": 5, "modules_per_row": 16, "pitch_m": 6.5, "hub_height_m": 1.5, "drive_gap_m": 0.5,
+ "max_angle_deg": 60.0, "backtrack": true, "pile_every": 4,
+ "module": {"pdc0_w": 550.0, "gamma_pdc": -0.0035},
+ "inverter": {"dc_ac_ratio": 1.2, "eta_inv_nom": 0.96},
+ "headland_m": 4.0, "road_width_m": 3.5, "fence_margin_m": 1.8, "support_section_m": 0.20,
+ "frame_yaw_deg": 90.0, "annual_sanity": true}

@@ -1,0 +1,10 @@
+seed: 105
+days: 120
+farm: {rows: 6, panels_per_row: 12, row_pitch_m: 6.0, tilt_deg: 25}
+rover: {speed_mps: 0.4, battery_wh: 480, P_drive_w: 60, P_idle_w: 15, P_payload_w: 10}
+pv: {pdc0_w_per_module: 570}
+weather: {rain_days_per_year: 6, air_c: 25, wind_mps: 2}
+environment: {cloud_sigma: 0.18, ground_albedo: 0.25, export_fraction: 0.93, inverter_ratio: 0.92, drift: 0.003, missing: 0.04, meter_sd: 0.01, fixed_gain: 0, terrain: [0.32,0.25,0.16]}
+dust: {rate: 0.0015, spread: 0.35, event_day: 45, event_loss: 0.08, residual: 0.005, manual_days: [], grace: 14}
+service: {clean_wh: 50, clean_s: 240, inspect_s: 40, inspect_sd: 0.008, eta: 0.90, max_s: 2700, reserve: 0.10, max_rows: 4, charger_w: 180, threshold: 0.05, interval: 30, horizon: 7}
+camera: {height: 0.6, pitch: 20, hfov: 90, width: 640, height_px: 480, volts: 24}

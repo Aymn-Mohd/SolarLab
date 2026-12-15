@@ -1,0 +1,772 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>SolarLab · Agrisolar simulator</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #f3f5f6;
+      color: #172c38;
+      font:
+        14px system-ui,
+        sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+    header {
+      background: #102e3c;
+      color: white;
+    }
+    header > div,
+    main {
+      max-width: 1370px;
+      margin: auto;
+      padding: 0 3.5%;
+    }
+    header > div,
+    .line,
+    .bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    header > div {
+      height: 67px;
+    }
+    strong {
+      font-size: 21px;
+      letter-spacing: -0.7px;
+    }
+    header small {
+      color: #bbced4;
+    }
+    .end {
+      margin-left: auto;
+    }
+    small,
+    .sub,
+    label {
+      font-size: 12px;
+      color: #546b78;
+    }
+    main {
+      padding-bottom: 40px;
+    }
+    h1 {
+      font-size: 28px;
+      letter-spacing: -1px;
+      margin: 0 0 4px;
+    }
+    h2 {
+      font-size: 16px;
+      margin: 0;
+    }
+    button,
+    select,
+    input {
+      font: inherit;
+      padding: 9px 12px;
+      border: 1px solid #ccd6dc;
+      border-radius: 7px;
+      background: white;
+      color: inherit;
+      max-width: 100%;
+    }
+    button,
+    select {
+      cursor: pointer;
+      font-weight: 550;
+    }
+    button:hover {
+      border-color: #078778;
+    }
+    .primary {
+      color: white;
+      background: #007769;
+      border-color: #007769;
+    }
+    .bar {
+      margin: 25px 0 21px;
+    }
+    .cards,
+    .grid {
+      display: grid;
+      gap: 15px;
+      grid-template-columns: repeat(4, 1fr);
+    }
+    .grid {
+      grid-template-columns: 1.85fr 1fr;
+      margin-top: 15px;
+    }
+    article,
+    dialog {
+      background: white;
+      border: 1px solid #dce3e7;
+      border-radius: 12px;
+      overflow: hidden;
+      min-width: 0;
+    }
+    article,
+    .pad,
+    dialog {
+      padding: 19px;
+    }
+    .cards b {
+      display: block;
+      font-size: 27px;
+      letter-spacing: -0.9px;
+      margin: 7px 0 3px;
+    }
+    .cards span {
+      font-size: 15px;
+      color: #536b76;
+      font-weight: 500;
+    }
+    .map {
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+    }
+    #park {
+      height: 335px;
+      background: #132f3f;
+    }
+    #trend {
+      height: 174px;
+      margin-top: 12px;
+    }
+    input[type="range"] {
+      flex: 1;
+      min-width: 90px;
+      accent-color: #008574;
+      padding: 0;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #e4e9ec;
+      margin: 15px 0;
+    }
+    .pill {
+      font-size: 11px;
+      font-weight: 700;
+      background: #e0f5ed;
+      color: #00695a;
+      padding: 5px 9px;
+      border-radius: 6px;
+    }
+    .warn {
+      color: #95440a;
+      background: #fff0da;
+    }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      align-items: center;
+      margin: 13px 0;
+    }
+    .track {
+      height: 6px;
+      background: #e4ecef;
+      border-radius: 5px;
+      overflow: hidden;
+      margin: 0 0 17px;
+    }
+    .track div {
+      height: 100%;
+      background: #009383;
+    }
+    p {
+      line-height: 1.55;
+      margin: 10px 0;
+    }
+    .legend {
+      display: inline-block;
+      width: 70px;
+      height: 8px;
+      background: linear-gradient(90deg, #398bc2, #f4aa54);
+      border-radius: 6px;
+    }
+    .fields {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    label input {
+      width: 100%;
+      margin-top: 3px;
+      font-size: 14px;
+    }
+    dialog {
+      width: 540px;
+      max-height: 90vh;
+      overflow: auto;
+    }
+    dialog::backdrop {
+      background: #081b28a6;
+    }
+    #error {
+      color: #aa4420;
+    }
+    a {
+      color: teal;
+    }
+    summary {
+      cursor: pointer;
+      font-weight: 600;
+    }
+    details {
+      margin-top: 16px;
+    }
+    #note {
+      margin: 16px 0;
+    }
+    @media (max-width: 850px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+      .cards {
+        grid-template-columns: 1fr 1fr;
+      }
+      .bar .end {
+        margin-left: 0;
+      }
+      header small {
+        display: none;
+      }
+      .cards b {
+        font-size: 22px;
+      }
+      article,
+      .pad {
+        padding: 14px;
+      }
+      .map {
+        padding: 0;
+      }
+      .line {
+        gap: 7px;
+      }
+      #park {
+        height: 300px;
+      }
+    }
+  </style>
+  <header>
+    <div>
+      <svg width="32" height="32" viewBox="0 0 32 32">
+        <circle cx="20" cy="10" r="7" fill="#ffbf58" />
+        <path
+          d="M6 12h19l-5 16H1z"
+          fill="#49cabc"
+          stroke="#102e3c"
+          stroke-width="2"
+        />
+        <path d="M8 21h15M15 12l-5 16" stroke="#102e3c" stroke-width="2" /></svg
+      ><strong>SolarLab</strong><small> / &nbsp; Agrisolar simulator</small
+      ><span class="end"></span><small>ECTE498 &nbsp; · &nbsp; Dubai, UAE</small
+      ><span class="pill" id="mode"></span>
+    </div>
+  </header>
+  <main>
+    <div class="bar">
+      <div>
+        <h1>Solar park study</h1>
+        <div class="sub" id="caption"></div>
+      </div>
+      <div class="end"></div>
+      <select id="preset" aria-label="Park preset">
+        <option>6 rows · T3 pilot</option>
+        <option>40 rows · Thesis</option>
+        <option>100 rows · Scale check</option>
+        <option>6 rows · Dust event</option></select
+      ><button id="edit" class="primary">Configure run</button
+      ><button id="save">Export JSON ↓</button>
+    </div>
+    <div class="cards" id="stats"></div>
+    <div class="grid">
+      <article class="map">
+        <div class="line pad">
+          <h2>Park layout</h2>
+          <small>Plan view · schematic</small
+          ><small class="end"
+            >0% loss &nbsp;<i class="legend"></i>&nbsp; 30%</small
+          >
+        </div>
+        <canvas id="park"></canvas>
+        <div class="line pad">
+          <button id="play" aria-label="Play days">▶</button><b id="date"></b
+          ><input id="day" type="range" min="0" aria-label="Study day" /><small
+            id="counter"
+          ></small>
+        </div>
+      </article>
+      <article>
+        <div class="line">
+          <h2>Run checks</h2>
+          <span class="end" id="verdict"></span>
+        </div>
+        <div id="checks"></div>
+        <hr />
+        <div id="mission"></div>
+      </article>
+    </div>
+    <div class="grid">
+      <article>
+        <div class="line">
+          <h2>Soiling ratio</h2>
+          <select id="row" class="end" aria-label="Plant row"></select
+          ><small style="color: #008373">━ Truth</small
+          ><small style="color: #bc6415">┄ Estimate</small>
+        </div>
+        <canvas id="trend"></canvas>
+        <div id="readout" class="sub"></div>
+      </article>
+      <article>
+        <h2>Night cleaning policy</h2>
+        <div id="policy"></div>
+      </article>
+    </div>
+    <article style="margin-top: 15px">
+      <h2>Evaluation record · fixed benchmark</h2>
+      <div id="bench"></div>
+      <p class="sub">
+        Training seeds 200–219 set the interval width. Validation uses seeds
+        300–303. Test seeds 0–4 remain sealed. Custom runs do not change this
+        record. Isaac camera checks and field calibration are pending.
+      </p>
+    </article>
+    <p class="sub" id="note"></p>
+  </main>
+  <dialog id="dialog">
+    <div class="line">
+      <h2>Configure experiment</h2>
+      <button class="end" id="closeBtn">Close</button>
+    </div>
+    <p class="sub" id="hint"></p>
+    <form id="form">
+      <div class="fields" id="fields"></div>
+      <p id="error"></p>
+      <button class="primary" id="run">Run & evaluate</button>
+    </form>
+  </dialog>
+  <script>
+    const cases = CASES_TOKEN,
+      report = REPORT_TOKEN,
+      live = LIVE_TOKEN,
+      $ = (id) => document.getElementById(id),
+      fmt = (n, d = 2) =>
+        n == null
+          ? "—"
+          : n.toLocaleString("en-US", {
+              maximumFractionDigits: d,
+              minimumFractionDigits: d,
+            }),
+      pct = (n) => (n == null ? "—" : fmt(n * 100, 1) + "%"),
+      row = (k, v) =>
+        "<div class=row><span>" + k + "</span><b>" + v + "</b></div>",
+      badge = (ok, y = "PASS", n = "REVIEW") =>
+        '<span class="pill ' +
+        (ok ? "" : "warn") +
+        '">' +
+        (ok ? y : n) +
+        "</span>";
+    let a, timer;
+    $("mode").textContent = live ? "LOCAL ENGINE" : "OFFLINE REPLAY";
+    $("hint").textContent = live
+      ? "Edit the current preset. All dimensions are in metres."
+      : "This replay includes four completed runs. To run new configurations, open the project with python app.py. You can inspect the inputs here.";
+    $("run").hidden = !live;
+    const inputs = {
+      "farm.rows": "Rows",
+      "farm.panels_per_row": "Panels per row",
+      "farm.length_m": "Panel length (m)",
+      "farm.width_m": "Panel width (m)",
+      "farm.row_pitch_m": "Row pitch (m)",
+      "farm.tilt_deg": "Tilt (°)",
+      "farm.panel_gap_m": "Panel gap (m)",
+      "pv.pdc0_w_per_module": "Module rating (W)",
+      "rover.length_m": "Robot length (m)",
+      "rover.width_m": "Robot width (m)",
+      "rover.speed_mps": "Speed (m/s)",
+      "rover.battery_wh": "Battery (Wh)",
+      "rover.P_drive_w": "Drive (W)",
+      "rover.P_idle_w": "Idle (W)",
+      "rover.P_payload_w": "Payload (W)",
+      "sim.days": "Days",
+      "soiling.base_rate_per_day": "Daily loss (fraction)",
+      "measurement.power_noise_rel": "Relative noise (fraction)",
+      "weather.rain_days_per_year": "Rain days per year",
+      "policy.threshold": "Cleaning threshold (fraction)",
+      "policy.cleaning_wh_per_row": "Cleaning (Wh/row)",
+      "policy.rows_per_night": "Rows per night",
+    };
+    $("edit").onclick = () => {
+      stop();
+      $("error").textContent = "";
+      $("fields").innerHTML =
+        Object.entries(inputs)
+          .map(([k, l]) => {
+            let [s, f] = k.split(".");
+            return (
+              "<label>" +
+              l +
+              '<input required type=number min=0 step=any name="' +
+              k +
+              '" value="' +
+              a.config[s][f] +
+              '" ' +
+              (live ? "" : "disabled") +
+              "></label>"
+            );
+          })
+          .join("") +
+        '<label>Dev seed<input name="seed" type=number min=100 max=104 value="' +
+        a.seed +
+        '" ' +
+        (live ? "" : "disabled") +
+        "></label>";
+      $("dialog").showModal();
+    };
+    $("closeBtn").onclick = () => $("dialog").close();
+    $("form").onsubmit = async (e) => {
+      e.preventDefault();
+      if (!live) return;
+      let config = structuredClone(a.config),
+        seed;
+      for (let [key, val] of new FormData(e.target)) {
+        if (key == "seed") {
+          seed = +val;
+          continue;
+        }
+        let [s, k] = key.split(".");
+        config[s][k] = +val;
+      }
+      $("run").disabled = true;
+      $("error").textContent = "Computing hourly output…";
+      try {
+        let r = await fetch("/run", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ config, seed }),
+        });
+        if (!r.ok) throw Error(await r.text());
+        let result = await r.json();
+        if ($("preset").options.length === 4)
+          $("preset").add(new Option("Custom run", "custom"));
+        cases[4] = result;
+        $("dialog").close();
+        $("preset").selectedIndex = 4;
+        init(result);
+      } catch (err) {
+        $("error").textContent = err.message;
+      } finally {
+        $("run").disabled = false;
+      }
+    };
+    $("save").onclick = () => {
+      let link = document.createElement("a");
+      link.href = URL.createObjectURL(
+        new Blob([JSON.stringify(a)], { type: "application/json" }),
+      );
+      link.download =
+        "park-" + a.config.farm.rows + "-seed-" + a.seed + ".json";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    };
+    function canvas(id) {
+      let c = $(id),
+        w = c.clientWidth,
+        h = c.clientHeight,
+        k = devicePixelRatio;
+      c.width = w * k;
+      c.height = h * k;
+      let ctx = c.getContext("2d");
+      ctx.scale(k, k);
+      ctx.font = "11px system-ui";
+      return [ctx, w, h];
+    }
+    function draw() {
+      let d = +$("day").value,
+        i = +$("row").value,
+        f = a.config.farm,
+        n = f.rows,
+        m = f.panels_per_row,
+        [c, w, h] = canvas("park"),
+        x = 55,
+        y = 32,
+        b = (w - 100) / m,
+        r = (h - 65) / n;
+      $("date").textContent = a.dates[d];
+      $("counter").textContent = "Day " + (d + 1) + " / " + a.dates.length;
+      c.fillStyle = "#284858";
+      for (let u = 10; u < w; u += 18)
+        for (let v = 10; v < h; v += 18) c.fillRect(u, v, 1.4, 1.4);
+      c.fillStyle = "#bcd0da";
+      c.fillText("N ↑", w - 32, 20);
+      c.fillText("REF = clean reference", 12, h - 10);
+      c.fillStyle = "#60ded0";
+      c.fillText("┄ Inspection route", w - 119, h - 10);
+      for (let j = 0; j < n; j++) {
+        let cy = y + r * (n - j - 0.5),
+          q = Math.min(1, (1 - a.sr[d][j]) / 0.3);
+        if (n < 15 || j % Math.ceil(n / 12) == 0 || j == i) {
+          c.fillStyle = j == i ? "white" : "#adc3cc";
+          c.fillText(j ? "R" + j : "REF", 12, cy + 4);
+        }
+        c.fillStyle =
+          "rgb(" + [57 + 187 * q, 139 + 31 * q, 194 - 110 * q].join(",") + ")";
+        let step = Math.max(1, Math.ceil(m / w));
+        for (let k = 0; k < m; k += step) {
+          let u = x + k * b;
+          c.fillRect(
+            u,
+            cy - r * 0.33,
+            Math.max(1, b * step - Math.min(3, b * 0.1)),
+            r * 0.66,
+          );
+          if (b > 24 && r > 22) {
+            c.strokeStyle = "#c3e4fa55";
+            c.lineWidth = 0.6;
+            c.beginPath();
+            for (let z = 1; z < 6; z++) {
+              c.moveTo(u + ((b - 3) * z) / 6, cy - r * 0.33);
+              c.lineTo(u + ((b - 3) * z) / 6, cy + r * 0.33);
+            }
+            c.moveTo(u, cy);
+            c.lineTo(u + b - 3, cy);
+            c.stroke();
+          }
+        }
+        if (j == i) {
+          c.strokeStyle = "white";
+          c.lineWidth = 1.4;
+          c.strokeRect(x - 3, cy - r * 0.34 - 1, w - 97, r * 0.68 + 2);
+        }
+      }
+      c.strokeStyle = "#61e1ca";
+      c.lineWidth = n > 30 ? 0.55 : 1.6;
+      c.setLineDash([5, 5]);
+      c.beginPath();
+      for (let j = 1; j < n; j++) {
+        let cy = y + (n - j) * r,
+          xx = j % 2 ? x - 11 : w - 37;
+        c.lineTo(xx, cy);
+        c.lineTo(j % 2 ? w - 37 : x - 11, cy);
+      }
+      c.stroke();
+      let [g, W, H] = canvas("trend"),
+        s = a.sr.map((v) => v[i]),
+        e = a.estimate.map((v) => v[i]),
+        floor =
+          Math.floor(Math.min(0.95, ...s, ...e.filter((v) => v != null)) * 20) /
+          20,
+        top = Math.max(1.02, ...e.filter((v) => v != null)),
+        X = (k) => 42 + (k * (W - 56)) / (s.length - 1),
+        Y = (v) => 10 + ((top - v) / (top - floor)) * (H - 38);
+      g.fillStyle = "#657987";
+      for (let k = 0; k <= 4; k++) {
+        let v = floor + ((1 - floor) * k) / 4;
+        g.fillText(fmt(v * 100, 1) + "%", 0, Y(v) + 3);
+        g.fillStyle = "#e7edef";
+        g.fillRect(42, Y(v), W - 56, 1);
+        g.fillStyle = "#657987";
+      }
+      for (let [arr, color, dash] of [
+        [s, "#008373", []],
+        [e, "#cb741a", [4, 3]],
+      ]) {
+        g.beginPath();
+        g.strokeStyle = color;
+        g.lineWidth = 2;
+        g.setLineDash(dash);
+        let prev = false;
+        arr.forEach((v, k) => {
+          if (v != null) g[prev ? "lineTo" : "moveTo"](X(k), Y(v));
+          prev = v != null;
+        });
+        g.stroke();
+      }
+      g.fillRect(X(d), 5, 1, H - 30);
+      g.fillText(a.dates[0], 42, H - 5);
+      g.fillText(a.dates.at(-1), W - 83, H - 5);
+      $("readout").textContent =
+        "Truth " +
+        pct(s[d]) +
+        "   ·   Estimate " +
+        pct(e[d]) +
+        "   ·   Rain " +
+        fmt(a.rain[d], 1) +
+        " mm   ·   DC loss today " +
+        fmt(a.lost[d]) +
+        " kWh";
+    }
+    function init(res) {
+      stop();
+      a = res;
+      let f = a.config.farm,
+        p = a.config.policy,
+        m = a.mission,
+        z = a.metrics,
+        ok = m.fit && m.battery_frac_used <= 1;
+      $("day").max = a.dates.length - 1;
+      $("day").value = Math.floor(a.dates.length * 0.7);
+      $("row").innerHTML = a.sr[0]
+        .map(
+          (_, i) =>
+            '<option value="' +
+            i +
+            '">' +
+            (i ? "Row " + i : "Reference") +
+            "</option>",
+        )
+        .join("");
+      $("row").value = f.rows > 1 ? 1 : 0;
+      $("caption").textContent =
+        f.rows +
+        " rows × " +
+        f.panels_per_row +
+        " modules   ·   " +
+        a.dates.length +
+        " days   ·   Dev seed " +
+        a.seed +
+        "   ·   Synthetic weather";
+      $("stats").innerHTML = [
+        [
+          "Installed DC",
+          fmt(
+            (f.rows * f.panels_per_row * a.config.pv.pdc0_w_per_module) / 1000,
+            1,
+          ),
+          "kWp",
+          f.rows * f.panels_per_row + " panels",
+        ],
+        [
+          "Uncleaned DC loss",
+          fmt(
+            a.lost.reduce((v, b) => v + b, 0),
+            1,
+          ),
+          "kWh",
+          "Against clean output",
+        ],
+        ["Inspection energy", fmt(m.e_total_wh, 1), "Wh", "One full pass"],
+        [
+          "Net recovery",
+          fmt(a.net.at(-1), 1),
+          "kWh",
+          "AC gain less cleaning charge",
+        ],
+      ]
+        .map(
+          ([k, v, u, l]) =>
+            "<article><small>" +
+            k +
+            "</small><b>" +
+            v +
+            " <span>" +
+            u +
+            "</span></b><small>" +
+            l +
+            "</small></article>",
+        )
+        .join("");
+      $("verdict").innerHTML = badge(ok && z.passed, "ON TRACK");
+      $("checks").innerHTML =
+        row("SR error · target ≤ 2 pp", fmt(z.mae) + " pp") +
+        row("95% band · target ≥ 90%", pct(z.coverage)) +
+        row("Row-days evaluated", fmt(z.samples, 0)) +
+        "<p class=sub>Reference-power baseline · fixed ±" +
+        fmt(a.band_pp) +
+        " pp band. The clean reference is excluded from scoring.</p>";
+      $("mission").innerHTML =
+        "<div class=line><h2>Inspection pass</h2><span class=end>" +
+        badge(ok, "FITS", "CHECK ROUTE") +
+        "</span></div>" +
+        row("Battery required", pct(m.battery_frac_used)) +
+        '<div class=track><div style="width:' +
+        Math.min(100, m.battery_frac_used * 100) +
+        '%"></div></div>' +
+        row(
+          "Distance / time",
+          fmt(m.route_m, 1) + " m / " + fmt(m.time_s / 60, 1) + " min",
+        ) +
+        row(
+          "Clear gap / robot width",
+          fmt(m.gap_m) + " / " + fmt(a.config.rover.width_m) + " m",
+        ) +
+        (!m.fit
+          ? "<small>Check width, headland length and corridor count.</small>"
+          : "");
+      $("policy").innerHTML =
+        row("Loss threshold", pct(p.threshold)) +
+        row("Rows cleaned, including repeats", a.actions.flat().length) +
+        row("Gross AC recovery", fmt(a.gross) + " kWh") +
+        row("Meter charge", fmt(a.cost) + " kWh") +
+        "<p class=sub>Up to " +
+        p.rows_per_night +
+        " rows per night. Simulated cleaner uses " +
+        p.cleaning_wh_per_row +
+        " Wh per row. Inspection is optional and excluded.</p>";
+      $("note").textContent =
+        "Ineichen clear sky · Kimber soiling · PVWatts · Assumed robot loads and dust rates. Route is schematic. This is a synthetic baseline for development.";
+      draw();
+    }
+    $("bench").innerHTML = Object.entries(report.gates)
+      .map(([k, v]) =>
+        row(
+          k +
+            (v.mae != null
+              ? " · " +
+                fmt(v.mae, 3) +
+                " pp MAE · " +
+                pct(v.coverage) +
+                " coverage"
+              : k == "G-A1"
+                ? " · DC linearity"
+                : " · Cross-process file replay"),
+          badge(v.passed && v.mission_ok !== false),
+        ),
+      )
+      .join("");
+    function stop() {
+      clearInterval(timer);
+      timer = null;
+      $("play").textContent = "▶";
+    }
+    $("play").onclick = () => {
+      if (timer) return stop();
+      $("play").textContent = "Ⅱ";
+      timer = setInterval(() => {
+        $("day").value = (+$("day").value + 1) % a.dates.length;
+        draw();
+      }, 160);
+    };
+    $("park").onclick = (e) => {
+      $("row").value = Math.min(
+        a.sr[0].length - 1,
+        Math.max(
+          0,
+          Math.floor(
+            (1 - (e.offsetY - 32) / ($("park").clientHeight - 65)) *
+              a.sr[0].length,
+          ),
+        ),
+      );
+      draw();
+    };
+    $("day").oninput = $("row").onchange = window.onresize = draw;
+    $("preset").onchange = () => init(cases[$("preset").selectedIndex]);
+    init(cases[0]);
+  </script>
+</html>

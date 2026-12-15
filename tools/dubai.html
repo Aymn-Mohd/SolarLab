@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SolarLab | Dubai</title>
+<style>
+:root{color-scheme:dark;--bg:#0a171e;--panel:#12262f;--edge:#29414b;--soft:#acc1ca;--mint:#83e6c3;--gold:#f6c679}
+*{box-sizing:border-box}body{background:var(--bg);color:#f1f7f8;font:16px/1.5 system-ui,sans-serif;margin:auto;max-width:1220px;padding:24px clamp(14px,3vw,40px) 70px;font-variant-numeric:tabular-nums}
+header,.line,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,.line{justify-content:space-between;gap:8px}header{border-bottom:1px solid var(--edge);padding-bottom:16px}a{color:var(--mint);text-underline-offset:4px}header strong{font-size:21px;letter-spacing:-.6px}
+h1,h2,h3,p{margin:0}h1,h2{letter-spacing:-.04em;line-height:1.14}h1{font-size:clamp(32px,4vw,49px)}h2{font-size:30px}h3{font-size:19px}p,.muted,small{color:var(--soft)}p{margin:9px 0;font-size:15px}
+section{margin-top:34px}small,.tag{font-size:12px;letter-spacing:1.4px;text-transform:uppercase;font-weight:650}.tag,b,output{color:var(--mint)}
+button,select{font:inherit;cursor:pointer;padding:10px 14px;background:var(--panel);border:1px solid #55717b;border-radius:8px;color:inherit;max-width:100%}
+button{background:var(--mint);border:none;font-weight:700;color:#082821}button:hover{filter:brightness(1.1)}button.secondary{background:#28444e;color:white}
+input{accent-color:var(--mint);width:100%;cursor:pointer;margin:7px 0}img{width:100%;display:block;border-radius:10px}
+.split{display:grid;grid-template-columns:1.75fr 1fr;gap:18px;margin:18px 0}aside,.card{background:var(--panel);padding:20px;border:1px solid var(--edge);border-radius:14px;min-width:0}
+#cam{aspect-ratio:4/3;background:#1b303a}#clock{font-size:14px}.video{min-width:0}#play{min-width:84px}
+.map{width:100%;height:150px;background:#0d2029;border-radius:9px;margin:12px 0}
+#stats>div,.metric{display:flex;justify-content:space-between;gap:12px;margin:5px 0}#stats span{color:var(--soft)}
+.scroll{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap;text-align:right}td,th{padding:10px;border-bottom:1px solid var(--edge)}th{font-size:13px;font-weight:550;color:var(--soft)}td:first-child,th:first-child{text-align:left}tr.active{background:#1e4345;color:var(--mint)}
+#lab{border-top:1px solid var(--edge);padding-top:30px}.labgrid{display:grid;grid-template-columns:1fr 1.65fr;gap:16px;margin-top:16px}
+.controls label{display:block;margin:0 0 9px;font-size:14px}.controls output{float:right}.controls select{margin-left:8px;padding:6px}
+#matrix{display:grid;grid-template-columns:38px repeat(12,1fr);gap:4px;align-items:center;margin:16px 0;font-size:13px}
+#matrix button{padding:0;min-width:0;aspect-ratio:.85;font-size:12px;border-radius:4px;color:#081c25;border:1px solid #0001}#matrix button[aria-pressed=true]{outline:2px solid white;outline-offset:1px}
+#plot{max-width:100%;width:100%;display:block;margin:10px 0}#detail{border-left:3px solid var(--gold);padding-left:12px}#detail strong{color:var(--gold)}
+.big{font-weight:680;font-size:30px;letter-spacing:-1px}#night{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+#compare{margin:14px 0}summary{cursor:pointer;color:var(--mint)}.gold{color:var(--gold)}.rowdata{margin:10px 0}
+@media(max-width:850px){.split,.labgrid,#night{grid-template-columns:1fr}.map{height:120px}aside,.card{padding:14px}}
+@media(max-width:530px){#matrix{gap:3px;grid-template-columns:25px repeat(12,1fr)}#matrix button{font-size:10px;aspect-ratio:.62}select{font-size:14px;padding:9px}nav{gap:8px}.big{font-size:24px}}
+</style>
+<header><strong>SolarLab <span class="muted">/ Dubai</span></strong><nav><a href="#run">Rover</a><a href="#lab">Power lab</a><a href="#wash">Cleaning</a></nav></header>
+<section id="run">
+<div class="tag">Dev 100 · Isaac RTX · 25.2° N, 55.3° E</div>
+<h1>Rover inspection</h1>
+<p>Kinematic replay at fixed local noon · Every fourth frame · Synthetic surface dust</p>
+<nav><select id="pick" aria-label="Scenario"></select><button id="play">Play</button><a href="#lab">Change the weather ↓</a></nav>
+<div class="split">
+<div class="video">
+<img id="cam" alt="Rendered view from the north-facing rover camera" width="640" style="height:auto">
+<input id="seek" aria-label="Replay position" type="range" min="0" max="57" value="0">
+<div id="clock" class="muted"></div>
+</div>
+<aside><div class="line"><small>Route · North ↑</small><b id="target"></b></div>
+<svg class="map" viewBox="-12 -2 38 34" aria-label="Rover position along the inspection route">
+<path d="M0 30h14 M0 24h14 M0 18h14 M0 12h14 M0 6h14 M0 0h14" stroke="#345363" stroke-width="1.6"/>
+<polyline id="route" fill="none" stroke="#90adbd" stroke-width=".35"/><circle id="dot" r=".95" fill="#f6c679"/></svg>
+<div id="stats"></div>
+<p>Estimates are clipped at 100%; raw values are kept in the data.</p>
+<p>Signed error uses raw estimate minus true SR in percentage points (pp).</p>
+</aside></div>
+<div class="line"><h3>Noon readings · rows 1–5</h3><span id="total"></span></div>
+<div class="scroll"><table><thead><tr><th>Row</th><th>True SR</th><th>Estimate</th><th>Error · pp</th><th>Meter W DC</th><th>Clean W DC</th><th>Gap kWh</th><th>Dust kWh</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p>Gap compares same-day clean output with the noisy DC meter after PVWatts conversion to AC over one hour. Dust compares clean and soiled model output without meter noise. A washed row can show a meter gap even at 100% SR.</p>
+<p>SR estimates use eligible measured row/reference ratios through noon. Row 0 is the clean reference. Battery consumption includes drive, idle and payload.</p>
+</section>
+<section id="lab">
+<div class="tag">Interactive experiment · simulated DC</div>
+<h2>What changes panel power?</h2>
+<p>Start from the selected replay scenario. Adjust one control and compare with the original model. The recorded video and meter readings above stay fixed.</p>
+<nav><button id="reset">Reset to noon</button><button class="secondary" id="storm">Dusty week</button><button class="secondary" id="shower">Rain wash</button><button class="secondary" id="cloud">Passing cloud</button></nav>
+<div class="labgrid">
+<div class="card controls"><div id="sliders"></div>
+<label>Ground soil<select id="soil"><option value="1">Dry sand</option><option value="1.6">Fine silt</option><option value=".35">Packed gravel</option></select></label>
+<p id="physics"></p>
+</div>
+<div class="card">
+<div class="line"><div><small>Array DC · 72 panels</small><div class="big" id="kw"></div></div><div id="delta"></div></div>
+<p id="sun"></p>
+<svg id="plot" viewBox="0 0 554 165" role="img" aria-label="Today’s simulated array DC versus recorded-condition model, by hour"></svg>
+<div class="line"><span class="gold">━ Original model</span><b>━ Experiment</b><span>Dubai time</span></div>
+<p>Hourly curve holds these conditions fixed across the day. Select any panel below. Brighter cells mean more DC watts on a fixed 0–570 W scale.</p>
+<div id="matrix"></div>
+<div id="detail"></div><p id="lesson"></p>
+<p>Panel values are modelled shares. There is one simulated meter per row and no individual panel meters. Row totals sum all 12 panels.</p>
+</div></div>
+<div class="scroll rowdata"><table><thead><tr><th>Lab row</th><th>SR</th><th>Clean DC W</th><th>Soiled DC W</th><th>Δ vs original W</th><th>Dust cost W</th></tr></thead><tbody id="labrows"></tbody></table></div>
+<details><summary>How the experiment works</summary>
+<p>Sun position and clear-sky plane-of-array irradiance come from this date’s pvlib records. Sun strength scales irradiance. Cloud cover attenuates up to 80% with a smooth west-to-east variation. SAPM estimates cell temperature from light, air temperature and wind. PVWatts applies the temperature coefficient and SR. Wind cools the panel but can also lift dry soil.</p>
+<p>Each row starts with recorded SR and its seeded Kimber-style daily loss rate. The dust pulse adds percentage points of loss once. Extra dry days accumulate at the selected soil factor × (0.5 + wind/4) × dry fraction. Ground moisture suppresses new dust. Set extra dry days above zero to see the effect of soil and moisture. Rain is applied today after accumulation. More than 6 mm resets loss and starts 14 grace days. Sub-threshold rain does not wash the glass. Row 0 stays clean. Loss is capped at 30%.</p>
+<p>Soil factors (sand 1, silt 1.6, gravel 0.35), clouds and wind-driven uplift are illustrative assumptions. Modules share row SR. Uneven illumination uses additive module power without a series mismatch model. This sensitivity exercise is separate from the frozen dataset and does not simulate a weather forecast or rerender the camera.</p>
+</details></section>
+<section id="wash"><div class="tag">15 → 16 February</div><h2>Overnight cleaning</h2><div id="night"></div>
+<p>Full next-day AC gains compare night and no-cleaning policies, including prior actions. The same inspection energy cancels. Meter-side cleaning energy is charged separately.</p>
+<h3>Row 1 · same camera pose</h3><img id="compare" alt="Clean, dusty and washed glass with modelled row power">
+<p>Clean and dusty controls share 15 February noon lighting. The 2 March common wash uses that day’s sun. Captions show modelled DC before sensor noise.</p></section>
+<script>
+const data=@@TRACKS@@,ev=@@EVENTS@@,model=@@MODEL@@;
+const el=id=>document.getElementById(id), pick=el('pick'), seek=el('seek'), play=el('play');
+const track=()=>data[pick.selectedIndex], pct=x=>(100*x).toFixed(2)+'%', sum=a=>a.reduce((x,y)=>x+y,0);
+const sign=(x,d=2)=>(x>0?'+':'')+x.toFixed(d);
+el('route').setAttribute('points',@@ROUTE@@.map(([x,y])=>[x,30-y]).join(' '));
+data.forEach(t=>pick.add(new Option(t.title)));
+el('compare').src=@@COMPARE@@;
+el('night').innerHTML=ev.map(e=>'<div class="card"><small>Row '+e.row+'</small><h3>'+pct(e.before_sr)+' → '+pct(e.after_sr)+'</h3><b>+'+e.ac_gain_kwh.toFixed(2)+' kWh AC</b> · '+(1000*e.charge_kwh).toFixed(1)+' Wh charge<p>Noon meter '+Math.round(e.none_measured_w)+' W without vs '+Math.round(e.night_measured_w)+' W with cleaning.</p></div>').join('');
+function update(){
+ const t=track(),f=t.frames[+seek.value],r=t.rows.slice(1);
+ seek.max=t.frames.length-1;el('cam').src=f.src;
+ el('dot').setAttribute('cx',f.x);el('dot').setAttribute('cy',30-f.y);
+ el('clock').textContent='Frame '+f.i+' / 228 · '+f.t.toFixed(2)+' s · '+f.wh.toFixed(3)+' Wh used · '+f.battery.toFixed(2)+' Wh left';
+ el('target').textContent=f.row?'Row '+f.row:'Headland';
+ el('stats').innerHTML=f.row?[['True SR',pct(f.sr)],['Estimated SR',pct(f.est)],['Raw error',sign(100*f.error)+' pp'],['Measured DC',Math.round(f.w)+' W'],['Same-day clean',Math.round(f.clean)+' W'],['Meter gap',f.lost.toFixed(3)+' kWh'],['Model dust loss',f.model_lost.toFixed(3)+' kWh']].map(([label,v])=>'<div><span>'+label+'</span><b>'+v+'</b></div>').join(''):'No target row. Press Play to enter the next corridor.';
+ el('total').textContent='AC gap '+sum(r.map(x=>x.lost)).toFixed(3)+' kWh · Dust '+sum(r.map(x=>x.model_lost)).toFixed(3)+' kWh';
+ el('rows').innerHTML=r.map(x=>'<tr class="'+(x.row===f.row?'active':'')+'">'+[x.row,pct(x.sr),pct(x.est),sign(100*x.error),x.w.toFixed(1),x.clean.toFixed(1),x.lost.toFixed(3),x.model_lost.toFixed(3)].map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('');
+}
+let timer;
+function stop(){clearInterval(timer);timer=null;play.textContent='Play'}
+play.onclick=()=>{if(timer)return stop();timer=setInterval(()=>{seek.value=(+seek.value+1)%(+seek.max+1);update()},180);play.textContent='Pause'};
+seek.oninput=update;
+const inputs=[
+ ['hour','Local hour',0,23,1,12,':00'],['light','Sun strength',0,120,1,100,'%'],
+ ['cover','Cloud cover',0,100,1,0,'%'],['air','Air temperature',5,55,1,model.weather.air_c,' °C'],
+ ['wind','Wind speed',0,16,.5,model.weather.wind_mps,' m/s'],['pulse','Added dust loss',0,25,.5,0,' pp'],
+ ['days','Extra dry days',0,60,1,0,' d'],['moist','Ground moisture',0,100,1,0,'%'],
+ ['rain','Rain today',0,30,.5,0,' mm']];
+let selected=13;
+el('sliders').innerHTML=inputs.map(([id,label,min,max,step,v])=>'<label for="'+id+'">'+label+'<output id="'+id+'Val"></output><input type="range" id="'+id+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+v+'"></label>').join('');
+function settings(){
+ const c={soil:+el('soil').value};
+ for(const [id,label,min,max,step,v,unit] of inputs){
+  c[id]=+el(id).value;el(id+'Val').textContent=c[id]+unit;
+ }
+ return c;
+}
+function calculate(t,c,hour){
+ const [poa,elev,az]=t.hours[hour], {a,b,deltaT}=model.sapm;
+ const washed=c.rain>model.soil.cleaning_threshold_mm;
+ const lift=c.soil*(.5+c.wind/4)*(1-c.moist/100);
+ const rows=t.rows.map(r=>{
+  const loss=washed||!r.row?0:Math.min(model.soil.max_soiling,1-r.sr+c.pulse/100+c.days*lift*model.rates[r.row]);
+  const sr=1-loss;
+  const panels=Array.from({length:model.n},(_,j)=>{
+   const gradient=.8+.2*(j/(model.n-1)-.5);
+   const g=poa*c.light/100*(1-gradient*c.cover/100);
+   const temp=c.air+g*(Math.exp(a+b*c.wind)+deltaT/1000);
+   const clean=Math.max(0,model.rating*g/1000*(1+model.gamma*(temp-25)));
+   return {g,temp,clean,dc:clean*sr};
+  });
+  return {sr,panels,clean:sum(panels.map(p=>p.clean)),dc:sum(panels.map(p=>p.dc))};
+ });
+ return {rows,washed,lift,poa,elev,az,dc:sum(rows.map(r=>r.dc))};
+}
+function plot(base,changed,hour){
+ const x=h=>36+h*21,y=w=>139-w/400;
+ let svg=[0,20,40].map(k=>'<path stroke="#36525f" d="M36 '+y(k*1000)+'H519"/><text fill="#aac4cf" x="4" y="'+(y(k*1000)+4)+'">'+k+'</text>').join('');
+ svg+='<text x="2" y="19" fill="#aac4cf">kW</text>';
+ for(let h of [0,6,12,18,23])svg+='<text x="'+x(h)+'" text-anchor="middle" y="161" fill="#aac4cf">'+h+':00</text>';
+ for(const [series,color,width] of [[base,'#f6c679',5],[changed,'#83e6c3',2.5]]){
+  svg+='<polyline fill="none" stroke="'+color+'" stroke-width="'+width+'" points="'+series.map((w,h)=>x(h)+','+y(w)).join(' ')+'"/>';
+ }
+ el('plot').innerHTML=svg+'<path d="M'+x(hour)+' 8V139" stroke="#dceff9" stroke-dasharray="3 4"/><circle cx="'+x(hour)+'" cy="'+y(changed[hour])+'" r="5" fill="#83e6c3"/>';
+}
+function lab(){
+ const t=track(),c=settings(),defaults=Object.fromEntries(inputs.map(i=>[i[0],i[5]]));defaults.soil=1;
+ const z=calculate(t,c,c.hour),orig=calculate(t,defaults,c.hour);
+ const curve=params=>t.hours.map((_,h)=>calculate(t,params,h).dc);
+ plot(curve(defaults),curve(c),c.hour);
+ el('kw').textContent=(z.dc/1000).toFixed(2)+' kW';
+ el('delta').textContent=sign((z.dc-orig.dc)/1000)+' kW vs original at '+c.hour+':00';
+ el('sun').textContent=t.title.split(' · ')[1].slice(0,10)+' · Elevation '+z.elev.toFixed(1)+'° · Azimuth '+z.az.toFixed(1)+'° · Clear POA '+Math.round(z.poa)+' W/m²';
+ el('physics').textContent=z.washed?'Wash triggered. All rows are clean. The 14-day rain grace period starts today.':'No rain reset. Soil uplift ×'+z.lift.toFixed(2)+'. Row 1 adds '+(100*model.rates[1]*z.lift).toFixed(3)+' pp per dry day before the cap. Use extra dry days to test soil and moisture.';
+ let html='';
+ z.rows.forEach((r,i)=>{
+  html+='<span>R'+i+'</span>';
+  r.panels.forEach((p,j)=>{
+   let index=i*model.n+j;
+   html+='<button type="button" data-index="'+index+'" aria-pressed="'+(selected===index)+'" aria-label="Row '+i+' panel '+j+', '+p.dc.toFixed(1)+' watts" style="background:hsl(164 53% '+(38+45*Math.min(1,p.dc/model.rating))+'%)">'+Math.round(p.dc)+'</button>';
+  });
+ });
+ el('matrix').innerHTML=html;
+ const row=Math.floor(selected/model.n),j=selected%model.n,r=z.rows[row],p=r.panels[j];
+ const id='r'+String(row).padStart(3,'0')+'_p'+String(j).padStart(3,'0');
+ el('detail').innerHTML='<strong>'+id+' · '+p.dc.toFixed(1)+' W DC</strong> · Clean '+p.clean.toFixed(1)+' W · SR '+pct(r.sr)+'<br>'+p.g.toFixed(1)+' W/m² · Cell '+p.temp.toFixed(1)+' °C · Row '+row+' total '+r.dc.toFixed(1)+' W';
+ const at25=model.rating*p.g/1000;
+ el('lesson').textContent='At this light level a clean panel at 25 °C would produce '+at25.toFixed(1)+' W. Cell temperature changes that by '+sign(p.clean-at25,1)+' W. Surface dust then removes '+(p.clean-p.dc).toFixed(1)+' W.';
+ el('labrows').innerHTML=z.rows.map((r,i)=>'<tr class="'+(i===row?'active':'')+'">'+[i===0?'0 · reference':i,pct(r.sr),r.clean.toFixed(1),r.dc.toFixed(1),sign(r.dc-orig.rows[i].dc,1),(r.clean-r.dc).toFixed(1)].map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('');
+}
+el('matrix').onclick=e=>{if(e.target.dataset.index!==undefined){selected=+e.target.dataset.index;lab();el('matrix').querySelector('[aria-pressed=true]').focus({preventScroll:true})}};
+function preset(overrides={}){
+ inputs.forEach(([id,label,min,max,step,v])=>el(id).value=overrides[id]??v);
+ el('soil').value=overrides.soil??1;lab();
+}
+el('reset').onclick=()=>preset();
+el('storm').onclick=()=>preset({wind:7,days:7,pulse:4,soil:1.6});
+el('cloud').onclick=()=>preset({cover:70});
+el('shower').onclick=()=>{el('rain').value=10;lab()};
+el('soil').onchange=lab;el('sliders').oninput=lab;
+pick.onchange=()=>{stop();seek.value=0;update();preset()};
+update();preset();
+</script></html>

@@ -1,0 +1,82 @@
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+import sys
+out=Path('../runs/v7/studio').resolve()
+out.mkdir(exist_ok=True,parents=True)
+with sync_playwright() as pw:
+    b=pw.chromium.launch(args=['--enable-unsafe-swiftshader','--use-angle=swiftshader'])
+    p=b.new_page(viewport={'width':1420,'height':980},accept_downloads=True)
+    p.set_default_timeout(12000)
+    p.context.set_offline(True)
+    errs=[]
+    p.on('pageerror',lambda e:errs.append(str(e)))
+    p.on('console',lambda m:print(m.type,m.text[:1600]) if m.type=='error' else None)
+    p.goto(Path('dist/SolarLab-Studio.html').resolve().as_uri())
+    p.wait_for_timeout(1000)
+    print('Errors',errs,p.locator('#fallback').inner_text(),p.locator('#ac').inner_text(),flush=True)
+    p.screenshot(path=out/'home.png')
+    if 'short' in sys.argv:sys.exit()
+    assert not errs and not p.inner_text('#fallback')
+    def shot(name):
+        p.wait_for_timeout(430)
+        p.locator('#stage').screenshot(path=out/(name+'.png'))
+    def setval(id,v):
+        p.locator('#'+id).evaluate('(el,v)=>{el.value=v;el.dispatchEvent(new Event("input",{bubbles:true}))}',str(v))
+    def value(id):return p.inner_text('#'+id)
+    p.click('[data-mode=fly]')
+    shot('before')
+    p.keyboard.down('w')
+    p.wait_for_timeout(700)
+    p.keyboard.up('w')
+    shot('after')
+    assert (out/'before.png').read_bytes()!=(out/'after.png').read_bytes()
+    p.click('[data-mode=follow]');shot('follow')
+    p.click('[data-mode=rover]');shot('rover')
+    p.click('[data-mode=orbit]')
+    p.click('#clear');clear=value('ac')
+    p.click('#step');elapsed=value('energy')
+    p.click('#grey');cloud=value('ac')
+    assert float(clear.split()[0])>float(cloud.split()[0])>0 and elapsed==value('energy')
+    p.click('#step');p.click('#broken')
+    p.select_option('#speed',label='30×')
+    p.click('#run');p.wait_for_function('parseInt(document.querySelector("#elapsed").textContent.split(" ")[1])>=10')
+    p.click('#run')
+    print('AC',clear,cloud,value('energy'),value('elapsed'),flush=True)
+    p.click('#dust');dirty=value('ac');p.click('#wash')
+    assert float(value('ac').split()[0])>float(dirty.split()[0])
+    p.click('#clear')
+    kwh=value('energy')
+    with p.expect_download() as d:p.click('#save')
+    d.value.save_as(out/'live.json')
+    p.click('[data-tab=data]')
+    p.click('#until')
+    with p.expect_download(timeout=30000) as d:p.click('#zip')
+    d.value.save_as(out/'elapsed.zip')
+    import json,zipfile
+    with zipfile.ZipFile(out/'elapsed.zip') as archive:
+        energy=json.loads(archive.read('manifest.json'))['ac_wh']
+        assert abs(energy/1000-float(kwh.split()[0]))<.000051
+    p.click('#restart')
+    p.locator('#load').set_input_files(out/'live.json')
+    p.wait_for_function('document.querySelector("#notice").textContent.includes("Loaded state")')
+    assert value('energy')==kwh
+    with p.expect_download(timeout=30000) as d:p.click('#export')
+    d.value.save_as(out/'live.zip')
+    print(value('result'),flush=True)
+    p.click('[data-tab=farm]')
+    setval('f-rows',4);setval('f-columns',7);setval('f-seed',102)
+    p.click('#farm .apply')
+    assert p.locator('#panel option').count()==28
+    p.click('[data-tab=robot]')
+    setval('f-battery',1);setval('f-passes',3)
+    p.click('#robot .apply')
+    assert 'Battery cannot' in value('notice')
+    p.select_option('#speed',label='120×');p.click('#run')
+    p.wait_for_function('document.querySelector("#mission").textContent.startsWith("Depleted")')
+    p.click('#run')
+    assert value('battery')=='0.00 Wh'
+    p.set_viewport_size({'width':390,'height':844})
+    assert p.evaluate('document.documentElement.scrollWidth<=390')
+    assert not errs,errs
+    print('PASS offline',b.version)
+    b.close()
