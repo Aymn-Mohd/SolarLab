@@ -4,7 +4,7 @@ from pathlib import Path
 import numpy as np
 from scipy.spatial.transform import Rotation
 from twin.metrics import trajectory
-base=Path('data/v7');out=base/'orb';out.mkdir(parents=True,exist_ok=True)
+base=Path('data/v7');out=Path('data/v87/c/orb-grid') if '--fast-orb' in sys.argv else base/'orb';out.mkdir(parents=True,exist_ok=True)
 up=Path('.local/v6/orb').resolve()
 os.environ['LD_LIBRARY_PATH']=str(up.parent/'prefix/lib')+':'+os.getenv('LD_LIBRARY_PATH','')
 R=Rotation.from_euler('x',110,degrees=True).as_matrix()
@@ -44,8 +44,8 @@ def trial(job):
  (dst/'camera.yaml').write_text(settings)
  start=time.monotonic()
  with (dst/'run.log').open('w') as f:
-  try:rc=subprocess.run([up/'track',up/'Vocabulary/ORBvoc.txt','camera.yaml',mode,seq.resolve(),'pred.txt'],cwd=dst,stdout=f,stderr=f,timeout=1800).returncode
-  except subprocess.TimeoutExpired:rc=124
+  from v87.orb_runner import run
+  rc=run(up,mode,seq,dst,f,1800)
  m=score(seq,dst/'pred.txt',mode)
  log=(dst/'run.log').read_text(errors='replace')
  resets=log.count('New Map created')+log.count('New map created')+log.count('Creation of new map with id')-1
@@ -57,7 +57,7 @@ def trial(job):
 if __name__=='__main__':
  import fcntl
  lock=(out/'lock').open('a');fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
- with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
+ with concurrent.futures.ThreadPoolExecutor(max_workers=3 if '--fast-orb' in sys.argv else 6) as pool:
   seen=set();pending=[]
   while True:
    for done in sorted((base/'dense').glob('*/10[01]-??/done.json'),key=lambda p:p.stat().st_mtime):

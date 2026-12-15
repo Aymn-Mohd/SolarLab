@@ -20,8 +20,8 @@ for view,mode in ([('nav','rgbd')] if '--forward-rgbd' in sys.argv else itertool
   if not (obs/n).exists():(obs/n).symlink_to('../'+n)
  assert sorted(x.name for x in obs.iterdir())==['depth','rgb','rgb.txt']
  with (dst/'tracker.log').open('w') as f:
-  try:rc=subprocess.run([up/'track',up/'Vocabulary/ORBvoc.txt','camera.yaml',mode,obs.resolve(),'pred.txt'],cwd=dst,stdout=f,stderr=f,timeout=180).returncode
-  except subprocess.TimeoutExpired:rc=124
+  from v87.orb_runner import run
+  rc=run(up,mode,obs,dst,f,180)
  log=(dst/'tracker.log').read_text(errors='replace')
  gt=np.loadtxt(seq/'groundtruth.txt')
  path=dst/'pred.txt'

@@ -1,4 +1,10 @@
 #include "System.h"
+#ifdef SOLAR_FAST_ORB
+#include "../v87/vocabulary.hpp"
+#define SOLAR_EOL char(10)
+#else
+#define SOLAR_EOL std::endl
+#endif
 #include <fstream>
 #include <iomanip>
 int main(int argc,char **v){
@@ -22,7 +28,7 @@ int main(int argc,char **v){
    tf=slam.TrackRGBD(im,d,t);
   }
   auto p=tf.inverse();
-  out<<stamp<<" "<<slam.GetTrackingState()<<" "<<p.translation().transpose()<<" "<<p.unit_quaternion().coeffs().transpose()<<std::endl;
+  out<<stamp<<" "<<slam.GetTrackingState()<<" "<<p.translation().transpose()<<" "<<p.unit_quaternion().coeffs().transpose()<<SOLAR_EOL;
  }
  slam.Shutdown();
  return 0;
