@@ -38,6 +38,9 @@ p.add_argument('--lidar-noise', type=float, default=0.02, help='Gaussian range n
 p.add_argument('--imu-acc-noise', type=float, default=0.002)
 p.add_argument('--imu-gyr-noise', type=float, default=0.001)
 p.add_argument('--warmup-s', type=float, default=2.0, help='Stationary IMU/LiDAR warmup for FAST-LIO2')
+p.add_argument('--seed', type=int, default=100, help='Deterministic sensor RNG seed (100=dev; 0..4=sealed test)')
+p.add_argument('--reverse', action='store_true', help='Traverse route in reverse direction (VPR Protocol 3)')
+p.add_argument('--lateral-offset', type=float, default=0.0, help='Lateral corridor offset in metres (VPR Protocol 3 = 0.5)')
 args = p.parse_args()
 
 gui = not args.out and not args.check and not args.sweeps_only
@@ -462,7 +465,7 @@ def run():
 
     # ---------- Headless benchmark / self-check mode ----------
     out = args.out
-    rng = np.random.default_rng([100, hash(current) & 0xFFFF])
+    rng = np.random.default_rng([int(args.seed), sum(ord(c) for c in current)])
     speed = args.speed
     dt = args.step_m / speed  # default 0.10 m / 0.5 m/s = 0.20 s (5 Hz) or 0.05 m / 0.5 = 0.10 s (10 Hz)
     # Use 10 Hz LiDAR ticks (dt_lidar = 0.10 s) so FAST-LIO2 matches scan_rate=10 exactly.
@@ -510,8 +513,9 @@ def run():
     for step_i in range(n_steps):
         guard()
         t_cur = step_i * dt_lidar
-        d_cur = d_at(t_cur)
-        A = route.pose(d_cur)
+        d_raw = d_at(t_cur)
+        d_cur = (route.length - d_raw) if args.reverse else d_raw
+        A = route.pose(d_cur, offset=args.lateral_offset, reverse=args.reverse)
         move(A, d_cur)
         cam_usd = A @ CAM_LOCAL
         cam_op.Set(Gf.Matrix4d(cam_usd.T.tolist()))
@@ -542,6 +546,8 @@ def run():
                 im.linear_acceleration.x, im.linear_acceleration.y, im.linear_acceleration.z = map(float, acc)
                 im.angular_velocity.x, im.angular_velocity.y, im.angular_velocity.z = map(float, gyr)
                 pubs['imu'].publish(im)
+                if k % 5 == 4:
+                    rclpy.spin_once(node, timeout_sec=0.001)
                 # Integrate all 20 IMU gyro substeps (200 Hz, 0.005 s) into wheel+gyro dead-reckoning.
                 R_o = R_o @ Rot.from_rotvec(gyr * 0.005).as_matrix()
                 if k == 19:
@@ -563,8 +569,10 @@ def run():
                     clouds_f.write(pts.tobytes())
             pubs['clock'].publish(msgs['Clock'](clock=ros_stamp(ns)))
             publish_tf(pubs, msgs, ns, A, origin_A)
-            # Let FAST-LIO2 process in real-time-ish pace without dropping packets.
-            for _ in range(6):
+            # B4 fix: wait briefly for FAST-LIO2 to consume each scan before publishing the next.
+            prev_lio_n = len(fastlio_poses)
+            t_spin0 = time.monotonic()
+            while len(fastlio_poses) == prev_lio_n and (time.monotonic() - t_spin0) < (0.15 if t_cur >= warmup_s else 0.025):
                 rclpy.spin_once(node, timeout_sec=0.004)
 
             # Reference IMU pose in camera_init (initial IMU) frame for direct ATE comparison with FAST-LIO2.
@@ -577,7 +585,7 @@ def run():
             rgb = rgb_ann.get_data()[:, :, :3].copy()
             dep = depth_ann.get_data().reshape(args.height, args.width)
             rgb = apply_haze(rgb, dep, args.aod, route.site.preset)
-            depth_u16 = np.where((dep > 0.04) & (dep < 25.0) & np.isfinite(dep), 5000.0 * dep, 0.0).astype(np.uint16)
+            depth_u16 = np.where((dep > 0.04) & (dep < 13.0) & np.isfinite(dep), np.clip(5000.0 * dep, 0.0, 65535.0), 0.0).astype(np.uint16)
             Image.fromarray(rgb).save(nav / 'rgb' / f'{tag}.png', compress_level=1)
             Image.fromarray(depth_u16).save(nav / 'depth' / f'{tag}.png', compress_level=1)
             cam_tum = tum(cam_usd @ flip)
@@ -640,7 +648,7 @@ def run():
                 pts_map = np.asarray(list(map_voxels.values()), dtype=np.float32)
                 write_pcd_xyzi(out / 'fastlio_map.pcd', pts_map)
         summary = dict(
-            map=args.map, preset=route.site.preset, layout=route.site.hash, seed=route.site.seed,
+            map=args.map, preset=route.site.preset, layout=route.site.hash, seed=int(args.seed), reverse=bool(args.reverse), lateral_offset_m=float(args.lateral_offset),
             route_length_m=round(route.length, 3), speed_mps=speed, dt_s=dt_lidar,
             width=args.width, height=args.height, camera_K=cam_K,
             hour=args.hour, aod=args.aod, cloud=args.cloud, weather=args.weather,
