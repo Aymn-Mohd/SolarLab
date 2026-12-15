@@ -28,6 +28,35 @@ VELO_DTYPE = np.dtype([
 T0: int = 1802678400 * 10**9
 
 
+
+def reconstruct_scan_steps(run_dir: Path, n_scans: int, dt_lidar: float, n_total_steps: int) -> np.ndarray:
+    """Return exact integer step index for each scan in clouds.bin (zero silent fallback)."""
+    steps_npy = run_dir / "clouds_steps.npy"
+    if steps_npy.exists():
+        steps = np.load(steps_npy).astype(int)
+        if len(steps) != n_scans:
+            raise RuntimeError(f"clouds_steps.npy length {len(steps)} != clouds.bin scans {n_scans}")
+        return steps
+    if n_scans == n_total_steps:
+        return np.arange(n_scans, dtype=int)
+    lio_p = run_dir / "fastlio.tum"
+    if not lio_p.exists():
+        raise RuntimeError(f"Cannot align {n_scans} scans to {n_total_steps} steps without clouds_steps.npy or fastlio.tum")
+    lio_t = np.loadtxt(lio_p)[:, 0]
+    offset = float(np.median(lio_t - np.floor(lio_t / dt_lidar) * dt_lidar))
+    post_steps = np.rint((lio_t - offset) / dt_lidar).astype(int)
+    n_init = int(post_steps[0])
+    init_steps = np.arange(n_init, dtype=int)
+    rem = n_scans - len(init_steps) - len(post_steps)
+    if rem < 0 or rem > 10:
+        raise RuntimeError(f"Unexpected scan alignment residual rem={rem} (n_scans={n_scans}, n_init={n_init}, n_lio={len(post_steps)})")
+    tail_steps = np.arange(int(post_steps[-1]) + 1, int(post_steps[-1]) + 1 + rem, dtype=int)
+    steps = np.concatenate([init_steps, post_steps, tail_steps])
+    if len(steps) != n_scans or not np.all(np.diff(steps) > 0):
+        raise RuntimeError(f"Non-monotonic reconstructed scan steps for {run_dir}")
+    return steps
+
+
 def load_clouds_bin(path: Path) -> list[np.ndarray]:
     scans: list[np.ndarray] = []
     with path.open("rb") as f:
@@ -71,7 +100,9 @@ def run_fastlio_replay(
     gyr_clean = kin["gyr"]
     ds_clean = kin["ds"]
     dt_lidar = float(kin["dt_lidar"])
-    n_steps = min(len(scans), len(ds_clean))
+    scan_steps = reconstruct_scan_steps(run_dir, len(scans), dt_lidar, len(ds_clean))
+    step_to_scan = {int(s): idx for idx, s in enumerate(scan_steps) if int(s) < len(ds_clean)}
+    n_steps = len(ds_clean)
 
     def ros_stamp(ns: int) -> Time:
         return Time(sec=int(ns // 10**9), nanosec=int(ns % 10**9))
@@ -155,7 +186,10 @@ def run_fastlio_replay(
                     q_o = Rot.from_matrix(R_o).as_quat()
                     odom_rows.append([t_cur, *pos_o.tolist(), *q_o.tolist()])
 
-            pts, st = apply_lidar_dust_structured(scans[step_i], aod=aod, rng=rng_dust, k_l=k_l)
+            scan_idx = step_to_scan.get(step_i)
+            if scan_idx is None:
+                continue
+            pts, st = apply_lidar_dust_structured(scans[scan_idx], aod=aod, rng=rng_dust, k_l=k_l)
             total_in += st["n_in"]
             total_dropped += st["n_dropped"]
             total_bs += st["n_backscatter"]

@@ -185,3 +185,64 @@ Ayman requested the three-map shipping candidate and individual electrical recor
 Use frame-derived module poses, 20 mm gaps, stable IDs, per-module shading and power with row sums. UI row numbers are one-based and data IDs zero-based. The previous table proxy is excluded. A 24-hour export freezes deposits and weather. Studio, sensor and native state share the calculator. Launcher motion is prescribed, contact tests separate. Full European patrol 4460.9/4461.7 m within the 1 m stop rule, 0/39962 samples outside padded clearance, previous 79/41360. A longitudinal under-table probe passed under the structure. Five obstructed approaches stopped. Sand and agri each tested one lane and fence. The three-map RTX smoke verified 18 paired RGB-D frames. Three recordings passed 1188 CDR comparisons.
 
 A repeated-beam point matcher drifted, strict rejection suppressed every update. Retained regularized local point-to-plane ICP for visualization with its negative comparison against assisted odometry. The agrisolar 6 m range truncated the high canopy, so the analytic cameras there use 12 m and a 55 degree inspection tilt. Three thermal false regions on 324 negatives. No field claims or redistribution decision. See runs/maps/rc, runs/v3/maps-*.log and release evidence. Historical failures are kept.
+
+---
+
+## v0.9 Phase A: bug hunt (dev seed 100) (2026-12-15)
+Status: EXPLORATORY (dev seed 100 only; sealed test seeds 0 to 4 untouched)
+
+All nine items (B1 to B9) from the v0.9 specification were investigated on dev seed 100 before freezing any pipeline parameters or touching sealed seeds.
+
+### B1: Agrisolar sun geometry
+- Verdict: PIPELINE BUG.
+- Evidence: In `data/maps/rc2/inputs.json`, Sand (Dubai, 25.20 N, 55.30 E, Asia/Dubai) used `2027-03-20` (noon elevation 63.81 deg) and Europe (Freiburg, 47.99 N, 7.84 E, Europe/Berlin) used `2027-03-20` (noon elevation 41.24 deg), whereas Agrisolar (47.85 N, 9.18 E, Europe/Berlin) used `2027-06-21` (summer solstice, noon elevation 60.32 deg, max 65.09 deg), artificially inflating daily DC to 776.2 kWh and specific yield to 7.06 kWh/kWp.
+- Fix: Added `maps/equinox_sky.py` computing unified pvlib Ineichen clear-sky tables for one shared date (`2027-03-20`) and true site coordinates (Dubai 25.20 N 55.27 E, Freiburg 47.99 N 7.84 E, Lake Constance 47.60 N 9.40 E). Updated `maps/paper_energy_weather.mjs`, `maps/agri_v2.py`, `v88/configs/agrisolar.json`, and `maps/paper_energy_electrical.py`. Recomputed Lake Constance noon elevation is 41.82 deg, daily DC is 535.70 kWh, and specific yield is 4.87 kWh/kWp (consistent with Freiburg 5.01 kWh/kWp). Commit: `af83c78`.
+
+### B2: Seasonal ROI monotonicity
+- Verdict: PIPELINE BUG (plus documented REAL EFFECT of fixed-interval saturation).
+- Evidence: Two separate causes were found. First, in v0.8.5 (`9d6425e`), `edge_from_soiling` redistributed dust across an extra cell row when `n = ceil(s * r / 0.6)` stepped from 1 to 2, causing DC power to jump upward as soiling increased (PIPELINE BUG). Second, even after replacing `edge_from_soiling` with `edge_from_soiling_monotone` (`tau_min = 0.40`), comparing fixed 15-day biweekly washing against 30-day washing measures a second difference on a saturating curve (bottom cell row saturates at optical loss 0.05 on `full72` and 0.025 on `half144`), so high-soiling Sand (0.45 %/day) already saturated during the 15-day interval and showed smaller incremental 15d vs 30d gain than Europe (0.18 %/day).
+- Fix: Replaced 4-day solstice/equinox quadrature in `maps/paper_energy_electrical.py` with direct hour-by-hour cell-resolved I-V solves across all 8,760 PVGIS TMY hours on a daily SR grid of step 0.005 (finer than 0.01), computing annual recoverable AC energy (clean minus 30-day uncleaned accumulation cycle). Verified strict monotonicity with unit tests in `tests/test_v09_energy.py` (`full72` edge_deposit: Europe 1,287.6 < Agrisolar 1,668.9 < Sand 3,833.7 kWh; `half144` edge_deposit: Europe 1,113.2 < Agrisolar 1,250.5 < Sand 2,361.4 kWh). Commit: `1007520`.
+
+### B3: Agrisolar daily DC mismatch between map run and crop-stage run
+- Verdict: PIPELINE BUG.
+- Evidence: `maps/paper_energy_weather.mjs` computed map daily DC via `day(l, mDay)` in `maps/model.mjs` (776.2 kWh in RC2; 349.3 kWh in v0.8.5), while the crop-stage loop read precomputed Python PVWatts `l.meta.daily_dc_kwh` (817.2 kWh in RC2; 371.6 kWh in v0.8.5).
+- Fix: Extracted a single `computeDailyEnergy` code path in `maps/paper_energy_weather.mjs` used by both loops and added a hard assertion `rel_diff < 1e-6` (`b3_rel_diff = 0.0`) plus a unit test in `tests/test_v09_energy.py`. Commit: `af83c78`.
+
+### B4: FAST-LIO2 processed scans vs reported 100 % tracked
+- Verdict: PIPELINE BUG.
+- Evidence: `maps/paper_tables.py` hardcoded `tracked_pct = 100.0%` for FAST-LIO2 and did not report `processed_pct`. Forensic inspection of `clouds.bin` vs `done.json` and `.local/v6/fast/src/laserMapping.cpp` showed two issues: (1) `done.json` logged total simulation steps (`2048 / 3787 / 4717`) rather than non-empty published scans (`1961 / 3671 / 4537`), because 3.2 to 4.4 % of Isaac Sim RTX ticks returned 0 points within the 8-tick poll; FAST-LIO2 actually processed 99.80 to 99.91 % of published scans (skipping only 3 to 4 initial IMU-init warmup scans); (2) `fastlio_mapping` subscribes with `SensorDataQoS` (depth 5) and `/imu/data` (depth 10), risking drops under unpaced 20-message IMU bursts.
+- Fix: Paced IMU publishing (5-sample sub-batches) and added synchronized pose-advance wait in `maps/live_slam.py` and `maps/replay_fastlio.py` (verified 1957/1961 = 99.80 % processed, 0.0638 m ATE on Sand). Separated `processed_pct` and `tracked_pct` as distinct columns in `maps/paper_eval_slam.py` and `results/v09/slam_runs.csv`. Commit: `f2ddcaa`.
+
+### B5: Europe corridor count inconsistency
+- Verdict: PIPELINE BUG.
+- Evidence: `maps/paper_tables.py` hardcoded "3-corridor loop + southern gate return" while the scene table reported 4 corridors. `maps/routes.py` defines 4 traversed corridors on Europe (`corridor_ids = [0, 1, 2, 3]`, lengths 3.8, 54.1, 54.7, 54.7 m: 1 short southern gate lane + 3 panel corridors; empirical chance WRR = 68.11 %).
+- Fix: Added canonical `Route.corridor_summary()` in `maps/routes.py` as the single source of truth for corridor counts and empirical chance WRR across all tables, figures, and summaries. Commit: `fa02bca`.
+
+### B6: Hand-written payback text ("< 15 minutes")
+- Verdict: PIPELINE BUG.
+- Evidence: `docs/paper/SOLARLAB_BENCHMARK_REPORT.md` contained hand-written prose "< 15 minutes of sun".
+- Fix: Generated `payback_sun_minutes` directly from daily AC gain and equinox daylight hours in `maps/paper_energy_electrical.py`, verified by unit test in `tests/test_v09_energy.py`, and emitted via `numbers.tex` macros only. Commit: `1007520`.
+
+### B7: KISS-ICP high drift (4.9 to 17.9 %)
+- Verdict: REAL EFFECT (partially amplified by PIPELINE BUG in stride=5 subsampling).
+- Evidence: Dev-seed sweep on `runs/paper_v085/slam/{sand,agri,europe}_clean/clouds.bin`:
+  - Old (`stride=5` 2 Hz, `voxel_size=0.8`, `min_motion_th=0.05`): Sand 4.939 m (4.87 %), Agri 1.013 m (0.54 %), Europe 42.095 m (17.92 %).
+  - `stride=1` (10 Hz), `voxel_size=1.0`, default adaptive threshold: Sand 9.480 m (9.35 %), Agri 1.019 m (0.54 %), Europe 25.079 m (10.68 %).
+  - `stride=1` (10 Hz), `voxel_size=0.5`, default adaptive threshold: Sand 4.267 m (4.21 %), Agri 1.064 m (0.56 %), Europe 22.531 m (9.59 %).
+- Fix: Selected best dev-seed config (`stride=1` 10 Hz, `voxel_size=0.5`, default adaptive threshold) and replaced `np.linspace` timestamps with exact reconstructed scan timestamps (`reconstruct_scan_steps`). Even at 10 Hz `voxel_size=0.5`, pure LiDAR-only KISS-ICP still drifts 4.21 % on Sand and 9.59 % on Europe due to geometric corridor degeneracy without IMU fusion (REAL EFFECT). Will freeze this config in `configs/v09_frozen.yaml`.
+
+### B8: ORB-SLAM3 RGB-D 6.7 to 21.3 m ATE at 95 to 100 % tracked
+- Verdict: REAL EFFECT (perceptual aliasing false loop closures) plus PIPELINE BUG (`uint16` depth overflow above 13.107 m).
+- Evidence: Checked `DepthMapFactor = 5000`, intrinsics (`fx=fy=384, cx=319.5, cy=239.5`), TUM timestamps, and camera optical frame (`cam_usd @ flip`) against the FAST-LIO2 LiDAR map across 12 rendered overlays (`results/v09/overlays/b8_depth_lidar_12_overlays.png`): GT-pose depth back-projection aligns to 0.157 m (Sand, 97.1 % < 0.25 m), 0.117 m (Agri, 90.2 % < 0.25 m), and 0.088 m (Europe, 98.3 % < 0.25 m). Over the first 100 frames (~5 m straight corridor), ORB-SLAM3 RGB-D achieves 0.005 to 0.007 m SE(3) ATE (scale 0.998 to 1.003). Full-route ATE spikes to 6.7 to 21.3 m because DBoW2 triggers false loop closures across repetitive solar corridors (`*Loop detected` in `tracker.log` producing 12.2 m jump = 2x row pitch on Sand and 39.9 m jump on Agri) and creates 7 disconnected Atlas maps on Europe. Separately, `maps/live_slam.py` line 580 cast `5000.0 * dep` with `dep < 25.0` directly to `uint16`, wrapping pixels in `[13.107, 25.0) m` modulo 65536 (0.19 to 0.70 % of pixels in `(0, 0.5 m)`).
+- Fix: Capped valid depth to `< 13.0 m` with `np.clip(..., 0, 65535)` in `maps/live_slam.py` (`f2ddcaa`). Kept full-trajectory SE(3) scoring honest so false loop closures and Atlas fragmentation remain reflected in ATE.
+
+### B9: Wheel+gyro odometry 7.8 % drift on Europe
+- Verdict: PIPELINE BUG.
+- Evidence: In v0.8.5 (`9d6425e`), `maps/live_slam.py` integrated only a single gyro sample per 0.1 s step (`gyr * 0.1 s` at `k=19`), producing 18.3705 m (7.822 %) ATE on Europe's sloped turns (Sand 0.1172 m / 0.116 %, Agri 0.3018 m / 0.160 %). Testing 200 Hz integration on Europe: body-z-only flat 2D = 0.1107 m (0.047 %), gravity-aligned yaw 2D = 0.1281 m (0.055 %), full 3D SO(3) 200 Hz = 0.0596 m (0.025 %). Note: kinematic replay uses zero-mean white noise without wheel slip or gyro bias, so this idealized odometry baseline is lower-bound and must be interpreted with that caveat.
+- Fix: Retained 200 Hz full 3D SO(3) integration in `maps/live_slam.py` and `maps/replay_fastlio.py`, reporting both old buggy 10 Hz (7.82 %) and fixed 200 Hz (0.025 %) in `DEV_DIFF.md`.
+
+### Calibration check (Section 5.4)
+- Status: CALIBRATION BLOCKED: no real data (`data/real/` absent). Built and unit-tested `maps/calibrate_real.py` on synthetic fixtures (recovering known rover energy and PV rig band-height parameters within 5 %); logged in `notes/calibration.md` (`0a9a36e`). Placeholder wash cost 60.28 Wh/wash remains active and explicitly labelled uncalibrated.
+
+### LiDAR dust extinction coefficient k_l (Section 5.3)
+- Value: `k_l = 0.042` (`beta_l = k_l * max(0, AOD - 0.05)`), labelled ASSUMED (matched to camera Beer-Lambert extinction `beta = 0.042 * max(0, AOD - 0.05)` in `maps/live_slam.py`; for coarse mineral dust particles much larger than both 550 nm visible and 865 nm near-IR wavelengths, Angstrom exponent is near zero). Backscatter false-return probability `0.50 * beta_l`, uniform in `[0.5, r_hit]`. Unit-tested in `tests/test_lidar_dust.py` (`22fc12b`).
