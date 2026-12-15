@@ -40,7 +40,7 @@ fi
 
 mkdir -p runs/slam .local
 exec 9>.local/gpu.lock
-flock -n 9 || { echo 'Another SolarLab GPU job holds the lock.'; exit 75; }
+flock 9
 
 export PYTHONPATH="$PWD"
 export ROS_DISTRO=humble
