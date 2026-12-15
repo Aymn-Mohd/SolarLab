@@ -137,15 +137,16 @@ class Bridge:
         if not self.n:
             for k,m in messages.items():
                 if k not in self.node.pubs:self.node.pubs[k]=self.node.create_publisher(type(m),topic(k),STATIC if k=='/tf_static' else SENSOR if k in SENSORS else 10)
-            time.sleep(.5)
+            if not getattr(self,"fast_discovery",False) or any(p.get_subscription_count() for p in self.node.pubs.values()):time.sleep(.5)
         for k,m in messages.items():self.node.send(k,m)
         self.pump();self.n+=1
     def close(self):
         self.node.destroy_node();self.rec.destroy_node()
 class Writer:
-    def __init__(self,path):
+    def __init__(self,path,large=False,hashes=True):
+        self.hashes=hashes
         self.w=bag.SequentialWriter()
-        self.w.open(bag.StorageOptions(uri=str(path),storage_id='mcap',storage_config_uri=str(HERE/'mcap.yaml')),bag.ConverterOptions('cdr','cdr'))
+        self.w.open(bag.StorageOptions(uri=str(path),storage_id='mcap',storage_config_uri=str(HERE/('mcap_large.yaml' if large else 'mcap.yaml'))),bag.ConverterOptions('cdr','cdr'))
         self.names=set()
     def write(self,messages,ns):
         hashes={}
@@ -155,7 +156,7 @@ class Writer:
                 self.w.create_topic(bag.TopicMetadata(name=name,type=cls(m),serialization_format='cdr'))
                 self.names.add(name)
             data=serialize_message(m)
-            self.w.write(name,data,ns);hashes[name]=hashlib.sha256(data).hexdigest()
+            self.w.write(name,data,ns);hashes[name]=hashlib.sha256(data).hexdigest() if self.hashes else None
         return hashes
     def close(self):del self.w
 

@@ -62,6 +62,11 @@ def config(a):
     opts['events'].sort(key=lambda e:e['t'])
     for e in opts['events']:
         if e['t']<0 or not isinstance(e['t'],int):raise ValueError('event time')
+    compact=getattr(a,'compact_recording',False)
+    loose=getattr(a,'export_loose',None)
+    if compact or loose is False or any(getattr(a,k,False) for k in ('large_mcap','no_cdr_hashes','headless','fast_discovery')):
+        opts['recording']=dict(loose=not compact if loose is None else loose,static_once=compact,
+            hashes=not a.no_cdr_hashes,large=a.large_mcap,headless=a.headless,fast=a.fast_discovery)
     return opts
 class FrameWriter:
     """Keep chunk text logs open across frames instead of reopening five files per frame."""
@@ -77,12 +82,12 @@ class FrameWriter:
         for f in (self.gt,self.rgb,self.depth,self.elec_f,self.frames):f.close()
     def __enter__(self):return self
     def __exit__(self,*exc):self.close()
-def save_frame(path,i,ns,wall,s,images,points,obs,label,hashes,events,handles=None):
+def save_frame(path,i,ns,wall,s,images,points,obs,label,hashes,events,handles=None,loose=True):
     tag=str(ns//10**9)+'.%09d'%(ns%10**9)
-    for k,img in images.items():
+    for k,img in (images.items() if loose else ()):
         if k=='rgb':img=cv2.cvtColor(img,cv2.COLOR_RGB2BGR)
         if not cv2.imwrite(str(path/k/(tag+'.png')),img):raise OSError('image write failed')
-    points.tofile(path/'velodyne'/('%08d.bin'%i))
+    if loose:points.tofile(path/'velodyne'/('%08d.bin'%i))
     r=s['rover']
     extra={k:v for k,v in obs.items() if k!='channels'}
     record=dict(frame=i,sim_ns=ns,wall_ns=wall,tag=tag,observations=extra,gt=r,label=label,sun=s['sun'],sr=[row['sr'] for row in s['rows']],cloud=s['cloud'],ac_w=s['ac'],wh=s['wh'],events=events,cdr=hashes)
@@ -91,8 +96,8 @@ def save_frame(path,i,ns,wall,s,images,points,obs,label,hashes,events,handles=No
     from .terrain import quat
     with (nullcontext(handles) if handles is not None else FrameWriter(path)) as logs:
         print(tag,r['x'],r['y'],r.get('z',0),*(quat(r) if 'pitch' in r else [0,0,math.sin(r['yaw']/2),math.cos(r['yaw']/2)]),file=logs.gt)
-        print(tag,'rgb/'+tag+'.png',file=logs.rgb)
-        print(tag,'depth/'+tag+'.png',file=logs.depth)
+        if loose:print(tag,'rgb/'+tag+'.png',file=logs.rgb)
+        if loose:print(tag,'depth/'+tag+'.png',file=logs.depth)
         logs.elec.writerows([i,ns,wall,*row] for row in obs['channels'])
         print(json.dumps(record,allow_nan=False),file=logs.frames)
 def dirs(path):
@@ -119,6 +124,8 @@ def segment(a):
     ck=checkpoint(dest)
     if (dest/'complete.json').exists():print('already complete');return
     meta=dict(seed=a.seed,config_hash=sha(fp),commit=commit(),schema=cfg['schema'])
+    io=cfg.get('recording',{})
+    if io:meta['recording']=io
     if ck and check(ck.parent)['config_hash']!=meta['config_hash']:raise ValueError('changed config')
     from .rates import contract,interleave
     rate=a.sensor_rate
@@ -135,7 +142,9 @@ def segment(a):
         for k in ['rgb','depth','semantic','instance','camera_info']:meta['streams'][k]['source']='Isaac RTX replay'
     clock=['node',str(ROOT/'twin/clock.mjs'),str(fp)]+([str(ck)] if ck else [])
     start=time.monotonic();start_t=None;last_t=0;count=0;tmp=None;w=None;fw=None;model=None
+    if io.get('static_once'):meta['streams']['/tf_static']=dict(cadence='first frame per chunk',source='analytic')
     rclpy.init();bridge=Bridge(.01 if rate else a.period)
+    bridge.fast_discovery=io.get('fast',False)
     if a.model:
         from .models import Live
         model=Live(a,bridge)
@@ -155,7 +164,7 @@ def segment(a):
             if start_t is None:start_t=s['t'];origin=time.monotonic()
             if tmp is None:
                 if shutil.disk_usage(dest).free<a.reserve_gb*1024**3:raise SystemExit('disk reserve reached before next chunk')
-                tmp=dest/('.pending-%09d'%i);dirs(tmp);w=Writer(tmp/'bag');fw=FrameWriter(tmp);first=i
+                tmp=dest/('.pending-%09d'%i);dirs(tmp);w=Writer(tmp/'bag',io.get('large',False),io.get('hashes',True));fw=FrameWriter(tmp);first=i
             delay=(s['t']-start_t)/a.speed-(time.monotonic()-origin)
             bridge.wait(time.monotonic()+delay)
             ns=int(s['ms'])*1000000 if rate else round(s['ms']*1e6);wall=time.time_ns();tic=time.monotonic()
@@ -178,13 +187,14 @@ def segment(a):
                 if i%round(rate*a.period):
                     del messages['electrical']
                     obs['channels']=[]
+            if io.get('static_once') and i!=first:messages.pop('/tf_static',None)
             bridge.publish(messages)
             if model:model.predict(messages,ns,tmp)
             hashes=w.write(messages,ns)
-            save_frame(tmp,i,ns,wall,s,images,points,obs,label,hashes,blob['log'],handles=fw)
+            save_frame(tmp,i,ns,wall,s,images,points,obs,label,hashes,blob['log'],handles=fw,loose=io.get('loose',True))
             bridge.latency=(time.monotonic()-tic)*1000
             count+=1;last_t=s['t']
-            if time.monotonic()-getattr(bridge,'preview',0)>.5 or last_t>=cfg['duration']:
+            if not io.get('headless') and (time.monotonic()-getattr(bridge,'preview',0)>.5 or last_t>=cfg['duration']):
                 write(dest/'latest.json',dict(frame=i,streams=meta["streams"],state=s,clock=state['state'],images={k:base64.b64encode(cv2.imencode('.png',v[:,:,::-1] if k=='rgb' else cv2.convertScaleAbs(v,alpha=.01))[1]).decode() for k,v in images.items() if k in ['rgb','depth','thermal']}))
                 bridge.preview=time.monotonic()
             if bridge.reset or i-first+1>=a.chunk or last_t>=cfg['duration'] or shutil.disk_usage(dest).free<a.reserve_gb*1024**3:

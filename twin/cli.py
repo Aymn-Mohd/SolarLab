@@ -4,6 +4,9 @@ def main():
     p=argparse.ArgumentParser(prog='solarlab')
     q=p.add_subparsers(dest='op',required=True)
     t=q.add_parser('twin')
+    for flag in ('compact-recording','no-cdr-hashes','headless','large-mcap','fast-discovery'):
+        t.add_argument('--'+flag,action='store_true')
+    t.add_argument('--export-loose',action=argparse.BooleanOptionalAction,default=None)
     t.add_argument('--hours',required=True,type=float)
     g=t.add_mutually_exclusive_group()
     g.add_argument('--speed',type=float,default=1.)
@@ -27,6 +30,7 @@ def main():
         sub.add_argument('--device',default='cpu')
         sub.add_argument('--weights',type=Path)
     for name in ['eval','audit','monitor']:q.choices[name].add_argument('--data',type=Path,required=True)
+    q.choices['replay'].add_argument('--fast-discovery',action='store_true')
     q.choices['replay'].add_argument('bag',type=Path)
     q.choices['replay'].add_argument('--speed',type=float,default=1)
     q.choices['eval'].add_argument('--mono',action='store_true')
