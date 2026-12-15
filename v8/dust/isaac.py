@@ -4,6 +4,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 from isaacsim import SimulationApp
+fast='--fast-dust' in sys.argv
+dynamic='--atlas' in sys.argv
 ui_test='--ui-check' in sys.argv
 gui='--gui' in sys.argv or ui_test;rocky='--rocks' in sys.argv
 root=Path('data/v8dust').resolve();folder=root/os.environ.get('DUST_PROFILE','synced')
@@ -28,6 +30,10 @@ def main():
  print('FIXED',exposure,flush=True)
  # Keep the same calibrated glass plane as the generator. No baked image cards.
  T=Sdf.ValueTypeNames
+ affected=sorted({k for f in movie['frames'] for k in f['textures']})
+ if dynamic:
+  from v87.dust import Atlas
+  atlas=Atlas(folder,affected)
  def create(p):
   key=p['id'];src=st.GetPrimAtPath('/World/'+key)
   matrix=U.Xformable(src).ComputeLocalToWorldTransform(Usd.TimeCode.Default())
@@ -42,19 +48,28 @@ def main():
   assert np.allclose(normal,[0,-np.sin(np.deg2rad(25)),np.cos(np.deg2rad(25))],atol=1e-6)
   obj.CreatePointsAttr(pts);obj.CreateFaceVertexCountsAttr([4]);obj.CreateFaceVertexIndicesAttr([0,1,2,3]);obj.CreateSubdivisionSchemeAttr('none')
   U.PrimvarsAPI(obj).CreatePrimvar('st',T.TexCoord2fArray,'vertex').Set([(0,0),(1,0),(1,1),(0,1)])
+  if fast and key not in affected and key!='r000_p000':
+   S.MaterialBindingAPI.Apply(obj.GetPrim()).Bind(mats['r000_p000'][2])
+   return
+  if dynamic and key in affected:
+   i=affected.index(key);n=len(affected)
+   U.PrimvarsAPI(obj).GetPrimvar('st').Set([((i+u)/n,v) for u,v in ((0,0),(1,0),(1,1),(0,1))])
   path='/World/DustMat_'+key
   mat=S.Material.Define(st,path)
   def shader(name,typ):
    s=S.Shader.Define(st,path+'/'+name);s.CreateIdAttr(typ);return s
   uv=shader('uv','UsdPrimvarReader_float2');uv.CreateInput('varname',T.Token).Set('st')
-  image=shader('texture','UsdUVTexture');tex=image.CreateInput('file',T.Asset);tex.Set(Sdf.AssetPath(str(folder/'clean.png')))
+  image=shader('texture','UsdUVTexture');tex=image.CreateInput('file',T.Asset);tex.Set(Sdf.AssetPath('dynamic://SolarExperiment' if dynamic and key in affected else str(folder/'clean.png')))
   image.CreateInput('st',T.Float2).ConnectToSource(uv.ConnectableAPI(),'result')
   surf=shader('shader','UsdPreviewSurface')
   surf.CreateInput('diffuseColor',T.Color3f).ConnectToSource(image.ConnectableAPI(),'rgb')
   surf.CreateInput('roughness',T.Float).Set(.52);mat.CreateSurfaceOutput().ConnectToSource(surf.ConnectableAPI(),'surface')
   S.MaterialBindingAPI.Apply(obj.GetPrim()).Bind(mat)
   return tex,obj,mat
- mats={p['id']:create(p) for p in site['panels']}
+ mats={}
+ for p in sorted(site['panels'],key=lambda p:p['id']):
+  result=create(p)
+  if result:mats[p['id']]=result
  sky=L.DomeLight.Get(st,'/World/Sky')
  sky.CreateTextureFileAttr(Sdf.AssetPath(str(Path('assets/diffuse.exr').resolve())))
  sky.CreateTextureFormatAttr(L.Tokens.latlong)
@@ -68,9 +83,10 @@ def main():
   proto.CreateRadiusAttr(.5);proto.CreateDisplayColorAttr([color]);pi.CreatePrototypesRel().SetTargets([proto.GetPath()]);return pi
  dust=inst('/World/Airborne',(.87,.56,.26))
  rocks=U.Xform.Define(st,'/World/Rocks')
+ vertices=[];indices=[];colors=[]
  for r in json.loads((root/'rocks-100.json').read_text())['rocks']:
   rng=np.random.default_rng(100+int(r['id'][-4:]))
-  o=U.Mesh.Define(st,'/World/Rocks/'+r['id']);o.CreateSubdivisionSchemeAttr('none')
+  if not fast:o=U.Mesh.Define(st,'/World/Rocks/'+r['id']);o.CreateSubdivisionSchemeAttr('none')
   verts=[];faces=[]
   for j in range(3):
    for i in range(16):
@@ -82,14 +98,24 @@ def main():
      faces.extend([k,l,k+16,l,l+16,k+16])
     else:faces.extend([32+i,32+(i+1)%16,48])
   verts.append((r['x'],r['y'],r['z']+r['h']))
-  o.CreatePointsAttr(verts);o.CreateFaceVertexCountsAttr([3]*(len(faces)//3));o.CreateFaceVertexIndicesAttr(faces)
-  tint=rng.uniform(.66,1.25);o.CreateDisplayColorAttr([(.20*tint,.14*tint,.095*tint)])
+  if not fast:o.CreatePointsAttr(verts);o.CreateFaceVertexCountsAttr([3]*(len(faces)//3));o.CreateFaceVertexIndicesAttr(faces)
+  tint=rng.uniform(.66,1.25);color=(.20*tint,.14*tint,.095*tint)
+  if fast:
+   indices.extend(k+len(vertices) for k in faces)
+   vertices.extend(verts);colors.extend([color]*(len(faces)//3))
+  else:o.CreateDisplayColorAttr([color])
+ if fast:
+  o=U.Mesh.Define(st,'/World/Rocks/All');o.CreateSubdivisionSchemeAttr('none')
+  o.CreatePointsAttr(vertices);o.CreateFaceVertexCountsAttr([3]*len(colors));o.CreateFaceVertexIndicesAttr(indices)
+  o.CreateDisplayColorPrimvar('uniform').Set(colors)
  rocks.CreateVisibilityAttr().Set('inherited' if rocky else 'invisible')
  active={}
  def apply(f):
   if drive_rover:travel(f)
   rows=f['air'];d=movie['displayDiameter']
   dust.GetProtoIndicesAttr().Set([0]*len(rows));dust.GetPositionsAttr().Set([v[1:4] for v in rows]);dust.GetScalesAttr().Set([(d,)*3 for v in rows])
+  if dynamic:
+   atlas.apply(f);return
   for key,(tex,obj,mat) in mats.items():
    value=f['textures'].get(key,'clean.png')
    if active.get(key)!=value:
@@ -147,9 +173,13 @@ def main():
  pose=cam.AddTransformOp();pose.Set(mat)
  rp=rep.create.render_product('/World/DustCamera',(960,640));ann=rep.AnnotatorRegistry.get_annotator('rgb');ann.attach(rp)
  for _ in range(10):app.update()
+ def step(count,sub):
+  if fast:rep.orchestrator.step(rt_subframes=count*sub,delta_time=0,pause_timeline=True)
+  else:
+   for _ in range(count):rep.orchestrator.step(rt_subframes=sub,delta_time=0,pause_timeline=True)
  def shot(key,f):
   apply(f)
-  for _ in range(45 if key in ("washed","rocks","sand","clean","settled") else 18):rep.orchestrator.step(rt_subframes=4,delta_time=0,pause_timeline=True)
+  step(45 if key in ("washed","rocks","sand","clean","settled") else 18,4)
   image=ann.get_data()[:,:,:3].copy()
   Image.fromarray(image).save(out/(key+'.png'));print('CAPTURE',key,image.mean(),flush=True)
  keys={f['name']:f for f in movie['frames'] if f['name']}
@@ -158,16 +188,21 @@ def main():
  # Flush temporal effects after washing using a discarded camera cut.
  apply(keys['washed'])
  pose.Set(Gf.Matrix4d().SetLookAt(Gf.Vec3d(0,-5,6),Gf.Vec3d(*target),Gf.Vec3d(0,0,1)).GetInverse())
- for _ in range(8):rep.orchestrator.step(rt_subframes=3,delta_time=0,pause_timeline=True)
+ step(8,3)
  pose.Set(mat);shot('washed',keys['washed'])
  if '--sequence' in sys.argv:
   seq=out/'motion';seq.mkdir()
+  if fast:
+   from v87.dust import Images
+   writer=Images()
   for j,f in enumerate(movie['frames']):
    if Path('runs/usage-hold/PAUSED').exists():raise RuntimeError('usage hold')
    apply(f)
-   for _ in range(1 if not f['name'] else 6):rep.orchestrator.step(rt_subframes=2,delta_time=0,pause_timeline=True)
-   Image.fromarray(ann.get_data()[:,:,:3]).save(seq/f'{j:04d}.jpg',quality=92)
+   step(1 if not f['name'] else 6,2)
+   if fast:writer.write(ann.get_data()[:,:,:3],seq/f'{j:04d}.jpg')
+   else:Image.fromarray(ann.get_data()[:,:,:3]).save(seq/f'{j:04d}.jpg',quality=92)
    if j%50==0:print('MOVIE',j,flush=True)
+  if fast:writer.close()
  rockeye=[1.9,1.4,1.65];rocktarget=[3.1,4.1,.3]
  pose.Set(Gf.Matrix4d().SetLookAt(Gf.Vec3d(*rockeye),Gf.Vec3d(*rocktarget),Gf.Vec3d(0,0,1)).GetInverse())
  rocks.GetVisibilityAttr().Set('invisible');shot('sand',keys['settled'])

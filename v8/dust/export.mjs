@@ -8,11 +8,21 @@ import {crc32} from 'node:zlib'
 const root='data/v8dust',site=JSON.parse(fs.readFileSync(root+'/site.json'))
 const path=root+'/'+(process.argv[2]||'default')
 fs.mkdirSync(path)
-const cfg=process.argv[3]?JSON.parse(fs.readFileSync(process.argv[3])):{}
+const packed=process.argv.includes('--packed')
+const configPath=process.argv.slice(3).find(v=>!v.startsWith('--'))
+const cfg=configPath?JSON.parse(fs.readFileSync(configPath)):{}
+const bank=packed?fs.openSync(path+'/textures.bin','wx'):null
+let offset=0
+const index={}
 const sim=new Dust(site,cfg)
 const save=(name,obj)=>{fs.writeFileSync(path+'/'+name+'.tmp',JSON.stringify(obj));fs.renameSync(path+'/'+name+'.tmp',path+'/'+name)}
 const uint=x=>{let b=Buffer.alloc(4);b.writeUInt32BE(x);return b}
 function png(name,a){
+ if(packed&&name!=='clean.png'){
+  const bytes=deflateSync(a,{level:1})
+  fs.writeFileSync(bank,bytes);index[name]=[offset,bytes.length];offset+=bytes.length
+  return
+ }
  const record=(k,raw)=>{let b=Buffer.concat([Buffer.from(k),raw]);return Buffer.concat([uint(raw.length),b,uint(crc32(b))])}
  const scan=Buffer.alloc(512*1025)
  for(let j=0;j<512;j++)scan.set(a.subarray(j*1024,(j+1)*1024),j*1025+1)
@@ -54,5 +64,6 @@ sim.wash();sample('washed')
 assert.equal(keys.clean.watts,keys.washed.watts)
 save('impacts.json',sim.state.events)
 save('summary.json',keys)
+if(packed){fs.closeSync(bank);save('textures.json',index)}
 save('movie.json',{config:sim.c,displayDiameter:diameter_m,site:site.stage_sha256,frames})
 console.log('sealed',frames.length,Object.keys(archive).length)

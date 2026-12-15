@@ -13,7 +13,7 @@ checks={k:diff('clean',k) for k in ['repeat','airborne','settled','washed']}
 checks['ground']=diff('sand','rocks',slice(365,640),slice(20,940))
 print(checks,flush=True)
 assert checks['settled']>max(checks['washed'],checks['repeat'])*5 and checks['ground']>1
-dest=Path('releases/v0.8-dust-dev/SolarLab-Isaac-Dust.mp4')
+dest=kit/'replay.mp4' if '--isolated' in sys.argv else Path('releases/v0.8-dust-dev/SolarLab-Isaac-Dust.mp4')
 stream=ff.write_frames(str(dest),(960,720),fps=10,quality=8,codec='libx264',pix_fmt_in='bgr24',output_params=['-movflags','+faststart'])
 stream.send(None)
 def put(a,f,title,n):
@@ -36,5 +36,5 @@ cap=cv2.VideoCapture(str(dest));n=0
 while cap.read()[0]:n+=1
 assert n==count
 checks.update(decoded=n,seconds=n/10,units='Mean absolute 8-bit channel difference from clean glass ROI or sand ground ROI')
-(root/'checks.json').write_text(json.dumps(checks,indent=2))
+((kit if '--isolated' in sys.argv else root)/'checks.json').write_text(json.dumps(checks,indent=2))
 print(n)
