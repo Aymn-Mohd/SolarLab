@@ -18,7 +18,7 @@ import numpy as np
 
 DEFAULT_K_L: float = 0.042
 DEFAULT_K_L_STATUS: str = "ASSUMED"
-DEFAULT_BACKSCATTER_RATE: float = 0.50  # false return probability per unit beta_l (at beta_l=0.04 -> ~2% rays)
+DEFAULT_BACKSCATTER_RATE: float = 0.05  # ASSUMED: ~0.2% rays at AOD 1.00 (~20 false returns/scan)
 MIN_BACKSCATTER_RANGE_M: float = 0.50
 
 

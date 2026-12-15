@@ -34,8 +34,8 @@ def test_dropout_rises_with_range_and_aod() -> None:
     assert p_005 == 0.0 < p_045 < p_100 < 1.0
 
     # Monte Carlo check on point clouds at AOD 0.05, 0.45, 1.00
-    pts_near = np.column_stack([np.full(10000, 5.0), np.zeros(10000), np.zeros(10000)])
-    pts_far = np.column_stack([np.full(10000, 35.0), np.zeros(10000), np.zeros(10000)])
+    pts_near = np.column_stack([np.full(100000, 5.0), np.zeros(100000), np.zeros(100000)])
+    pts_far = np.column_stack([np.full(100000, 35.0), np.zeros(100000), np.zeros(100000)])
     _, st_near_045 = apply_lidar_dust(pts_near, aod=0.45, rng=np.random.default_rng(10))
     _, st_far_045 = apply_lidar_dust(pts_far, aod=0.45, rng=np.random.default_rng(11))
     _, st_far_100 = apply_lidar_dust(pts_far, aod=1.00, rng=np.random.default_rng(12))

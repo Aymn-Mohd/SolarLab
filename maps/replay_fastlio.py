@@ -178,7 +178,8 @@ def run_fastlio_replay(
                 im.angular_velocity.x, im.angular_velocity.y, im.angular_velocity.z = map(float, gyr_n[k])
                 pub_imu.publish(im)
                 if k % 5 == 4:
-                    rclpy.spin_once(node, timeout_sec=0.001)
+                    time.sleep(0.002)
+                    rclpy.spin_once(node, timeout_sec=0.0)
                 R_o = R_o @ Rot.from_rotvec(gyr_n[k] * 0.005).as_matrix()
                 if k == 19:
                     ds = float(ds_clean[step_i]) * (1.0 + float(rng_imu.normal(0.0, 0.005)))
