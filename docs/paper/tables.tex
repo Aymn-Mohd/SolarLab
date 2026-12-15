@@ -1,0 +1,128 @@
+% Auto-generated IEEEtran-compatible tables from SolarLab benchmark JSON outputs.
+% Requires \usepackage{booktabs,multirow,amssymb}
+% All results are synthetic (Isaac Sim 5.1, dev seed 100; sealed test seeds 0-4 untouched).
+
+\begin{table*}[t]
+\centering
+\caption{SolarLab Benchmark Scenes and Shared Ground-Truth Trajectories (Adapted from MarsLab Table~V).}
+\label{tab:scenes}
+\begin{tabular}{lrrrrrrp{6.0cm}}
+\toprule
+Scene & Modules & Rows & Capacity (kWp) & GT Length (m) & RGB-D Frames & LiDAR Scans & Trajectory Role \\
+\midrule
+Sand (Dubai) & 60 & 5 & 33.0 & 101.4 & 2,028 & 2,048 & Flat desert serpentine across 4 corridors; low-contrast sand ground and uniform south-facing racks. \\
+Agrisolar (Lake Constance) & 90 & 3 & 49.5 & 72.3 & 1,447 & 1,467 & Elevated 4.5\,m agrivoltaic canopy across 2 corridors with crop beds (lettuce, wheat, vines). \\
+Europe (Freiburg) & 10,824 & 24 & 2435.4 & 234.8 & 4,697 & 4,717 & 3-corridor loop + southern gate return across sloped 10,824-module scan-converted utility farm. \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table*}[t]
+\centering
+\caption{Multi-Scene SLAM Benchmark: Umeyama ATE RMSE (m), Translational RPE (m), Drift (\% of distance), and Tracking Rate (\%) Across Low Dust ($\mathrm{AOD}=0.05$) and High Dust ($\mathrm{AOD}=1.00$). Sim(3) alignment for monocular ORB-SLAM3; SE(3) for all metric methods. \texttimes{} denotes tracking loss ($<20\%$ tracked).}
+\label{tab:slam}
+\begin{tabular}{llccccccc}
+\toprule
+Scene & Method & Modality & Dust (AOD) & ATE RMSE (m) & RPE (m) & Drift (\%) & Tracked (\%) & Maps / Resets \\
+\midrule
+\multirow{7}{*}{Sand (Dubai)} & ORB-SLAM3 Mono & RGB (Sim3) & 0.05 & 8.570 & 0.656 & 8.45\% & 82.2\% & 3 / 0 \\
+ & ORB-SLAM3 Mono & RGB (Sim3) & 1.00 & 8.453 & 0.727 & 8.33\% & 79.6\% & 7 / 0 \\
+ & ORB-SLAM3 RGB-D & RGB-D (SE3) & 0.05 & 6.726 & 0.895 & 6.63\% & 100.0\% & 1 / 0 \\
+ & ORB-SLAM3 RGB-D & RGB-D (SE3) & 1.00 & 7.058 & 0.920 & 6.96\% & 100.0\% & 1 / 0 \\
+ & Wheel + Gyro Odom & Enc.+IMU & N/A & 0.113 & 0.005 & 0.11\% & 100.0\% & -- \\
+ & KISS-ICP & 3D LiDAR & N/A & 4.939 & 0.647 & 4.87\% & 100.0\% & -- \\
+ & FAST-LIO2 (Live ROS 2) & LiDAR+IMU & N/A & \textbf{0.063} & 0.026 & 0.06\% & 100.0\% & -- \\
+\midrule
+\multirow{7}{*}{Agrisolar (Lake Constance)} & ORB-SLAM3 Mono & RGB (Sim3) & 0.05 & 9.521 & 0.436 & 13.16\% & 90.6\% & 3 / 0 \\
+ & ORB-SLAM3 Mono & RGB (Sim3) & 1.00 & 8.776 & 0.699 & 12.13\% & 77.0\% & 3 / 0 \\
+ & ORB-SLAM3 RGB-D & RGB-D (SE3) & 0.05 & 0.047 & 0.010 & 0.06\% & 100.0\% & 1 / 0 \\
+ & ORB-SLAM3 RGB-D & RGB-D (SE3) & 1.00 & 0.209 & 0.023 & 0.29\% & 100.0\% & 1 / 0 \\
+ & Wheel + Gyro Odom & Enc.+IMU & N/A & 0.101 & 0.004 & 0.14\% & 100.0\% & -- \\
+ & KISS-ICP & 3D LiDAR & N/A & 10.183 & 1.399 & 14.07\% & 100.0\% & -- \\
+ & FAST-LIO2 (Live ROS 2) & LiDAR+IMU & N/A & \textbf{0.052} & 0.028 & 0.07\% & 100.0\% & -- \\
+\midrule
+\multirow{7}{*}{Europe (Freiburg)} & ORB-SLAM3 Mono & RGB (Sim3) & 0.05 & 9.666 & 0.698 & 4.12\% & 63.0\% & 6 / 1 \\
+ & ORB-SLAM3 Mono & RGB (Sim3) & 1.00 & 11.732 & 0.637 & 5.00\% & 44.9\% & 8 / 0 \\
+ & ORB-SLAM3 RGB-D & RGB-D (SE3) & 0.05 & 11.756 & 0.577 & 5.01\% & 90.5\% & 15 / 0 \\
+ & ORB-SLAM3 RGB-D & RGB-D (SE3) & 1.00 & 11.496 & 0.698 & 4.90\% & 89.1\% & 16 / 2 \\
+ & Wheel + Gyro Odom & Enc.+IMU & N/A & 18.396 & 0.385 & 7.83\% & 100.0\% & -- \\
+ & KISS-ICP & 3D LiDAR & N/A & 21.244 & 0.937 & 9.05\% & 100.0\% & -- \\
+ & FAST-LIO2 (Live ROS 2) & LiDAR+IMU & N/A & \textbf{1.134} & 0.074 & 0.48\% & 100.0\% & -- \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table*}[t]
+\centering
+\caption{Visual Place Recognition Benchmark Across All Three Maps (2\,m Radius Recall@$N$ and SolarLab Wrong-Row Rate WRR\,\% on Corridor Queries vs.\ Uniform Corridor Chance).}
+\label{tab:vpr}
+\begin{tabular}{llcccccccc}
+\toprule
+\multirow{2}{*}{Scene (Chance WRR)} & \multirow{2}{*}{Method} & \multicolumn{4}{c}{Protocol 1: Day (12h) $\rightarrow$ Low-Sun (17h)} & \multicolumn{4}{c}{Protocol 2: Clean (AOD 0.05) $\rightarrow$ Dusty (1.00)} \\
+\cmidrule(lr){3-6} \cmidrule(lr){7-10}
+ & & R@1 (\%) & R@5 (\%) & R@10 (\%) & WRR (\%) $\downarrow$ & R@1 (\%) & R@5 (\%) & R@10 (\%) & WRR (\%) $\downarrow$ \\
+\midrule
+\multirow{4}{*}{Sand (Dubai) (75\%)} & NetVLAD & 57.8 & 85.9 & 91.1 & 48.7 & 85.5 & 99.1 & 99.9 & 16.8 \\
+ & MixVPR & 85.0 & 97.3 & 98.9 & 18.2 & 97.4 & 99.9 & 100.0 & 4.3 \\
+ & BoQ & 83.9 & 99.3 & 100.0 & 16.3 & 87.1 & 95.6 & 96.5 & 19.5 \\
+ & Thumbnail & 41.0 & 50.3 & 66.3 & 49.2 & 55.3 & 71.3 & 81.1 & 43.2 \\
+\midrule
+\multirow{4}{*}{Agrisolar (Lake Constance) (50\%)} & NetVLAD & 83.0 & 90.5 & 92.7 & 22.4 & 99.3 & 100.0 & 100.0 & 0.3 \\
+ & MixVPR & 100.0 & 100.0 & 100.0 & 0.5 & 100.0 & 100.0 & 100.0 & 0.0 \\
+ & BoQ & 99.9 & 100.0 & 100.0 & 0.5 & 99.3 & 100.0 & 100.0 & 0.5 \\
+ & Thumbnail & 87.4 & 89.8 & 91.0 & 0.0 & 64.1 & 71.5 & 82.3 & 15.0 \\
+\midrule
+\multirow{4}{*}{Europe (Freiburg) (75\%)} & NetVLAD & 92.4 & 98.2 & 99.1 & 5.0 & 89.4 & 96.8 & 98.7 & 7.0 \\
+ & MixVPR & 99.7 & 99.9 & 99.9 & 0.1 & 98.3 & 99.6 & 99.8 & 0.8 \\
+ & BoQ & 98.6 & 99.2 & 99.6 & 0.1 & 91.3 & 95.9 & 97.5 & 10.3 \\
+ & Thumbnail & 48.1 & 55.0 & 63.3 & 32.4 & 37.5 & 44.2 & 51.2 & 51.8 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table*}[t]
+\centering
+\caption{Optical-to-Electrical Weather Attenuation, Dust Pulse Deposition, Mass Conservation, and 24-Hour Clean Yield Across All Three SolarLab Maps.}
+\label{tab:weather}
+\begin{tabular}{lrrrrrrrr}
+\toprule
+Scene & Installed (kWp) & Noon DC (kW) & AOD 1.0 (\% DC) & Cloud 100\% (\% DC) & Daily DC (kWh) & Spec.\ Yield (kWh/kWp) & Retained Dust (g) & Wash Recov. \\
+\midrule
+Sand (Dubai) & 33.0 & 26.84 & 48.2\% & 21.6\% & 189.0 & 5.73 & 40.76 & 100.0\% \\
+Agrisolar (Lake Constance) & 49.5 & 39.05 & 44.9\% & 18.0\% & 349.3 & 7.06 & 40.78 & 100.0\% \\
+Europe (Freiburg) & 2435.4 & 1727.97 & 32.8\% & 13.2\% & 12159.5 & 4.99 & 40.90 & 100.0\% \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table*}[t]
+\centering
+\caption{Cell-Resolved CEC Single-Diode + Bypass-Diode String Physics (12 Modules, 4.8\,kWp STC) at Matched Area-Mean Optical Transmission ($\mathrm{SR} \in \{0.90, 0.75\}$): Electrical DC Loss, Mismatch Multiplier, Active Bypass Diodes (of 36), and 7-Day Wash AC Gain (Meter-Side Rover Wash Cost $= 0.060$\,kWh/string).}
+\label{tab:bypass}
+\begin{tabular}{lllcccccc}
+\toprule
+Site & Topology & Dust Pattern & Optical SR & DC Loss (\%) & Mismatch Mult. & Bypass Active & 7-Day AC Gain (kWh) & Payback (days) \\
+\midrule
+\multirow{6}{*}{Sand (Dubai)} & \texttt{full72} & Uniform & 0.75 & 25.7\% & 1.03$\times$ & 0/36 & 44.5 & 0.009 \\
+ & \texttt{full72} & One-Substring & 0.75 & 34.5\% & 1.38$\times$ & 12/36 & 60.3 & 0.007 \\
+ & \texttt{full72} & Lower-Edge & 0.75 & 56.2\% & 2.25$\times$ & 0/36 & 97.5 & 0.004 \\
+ & \texttt{half144} & Uniform & 0.75 & 25.6\% & 1.03$\times$ & 0/36 & 44.5 & 0.009 \\
+ & \texttt{half144} & One-Substring & 0.75 & 34.5\% & 1.38$\times$ & 12/36 & 60.3 & 0.007 \\
+ & \texttt{half144} & Lower-Edge & 0.75 & 30.0\% & 1.20$\times$ & 0/36 & 52.1 & 0.008 \\
+\midrule
+\multirow{6}{*}{Agrisolar (Lake Constance)} & \texttt{full72} & Uniform & 0.75 & 25.5\% & 1.02$\times$ & 0/36 & 60.1 & 0.007 \\
+ & \texttt{full72} & One-Substring & 0.75 & 34.5\% & 1.38$\times$ & 12/36 & 81.8 & 0.005 \\
+ & \texttt{full72} & Lower-Edge & 0.75 & 56.3\% & 2.25$\times$ & 0/36 & 132.6 & 0.003 \\
+ & \texttt{half144} & Uniform & 0.75 & 25.5\% & 1.02$\times$ & 0/36 & 60.1 & 0.007 \\
+ & \texttt{half144} & One-Substring & 0.75 & 34.5\% & 1.38$\times$ & 12/36 & 81.8 & 0.005 \\
+ & \texttt{half144} & Lower-Edge & 0.75 & 29.9\% & 1.20$\times$ & 0/36 & 70.5 & 0.006 \\
+\midrule
+\multirow{6}{*}{Europe (Freiburg)} & \texttt{full72} & Uniform & 0.75 & 25.5\% & 1.02$\times$ & 0/36 & 59.7 & 0.007 \\
+ & \texttt{full72} & One-Substring & 0.75 & 34.5\% & 1.38$\times$ & 12/36 & 81.1 & 0.005 \\
+ & \texttt{full72} & Lower-Edge & 0.75 & 56.2\% & 2.25$\times$ & 0/36 & 131.4 & 0.003 \\
+ & \texttt{half144} & Uniform & 0.75 & 25.5\% & 1.02$\times$ & 0/36 & 59.7 & 0.007 \\
+ & \texttt{half144} & One-Substring & 0.75 & 34.5\% & 1.38$\times$ & 12/36 & 81.1 & 0.005 \\
+ & \texttt{half144} & Lower-Edge & 0.75 & 30.0\% & 1.20$\times$ & 0/36 & 69.9 & 0.006 \\
+\bottomrule
+\end{tabular}
+\end{table*}

@@ -1,0 +1,904 @@
+{
+  "meta": {
+    "device": "cuda",
+    "radius_m": 2.0,
+    "frame_spacing_m": 0.1,
+    "protocols": {
+      "day_lowsun": "Protocol 1 (Day / Low-Sun): hour=12 clean queries vs hour=17 clean database",
+      "clean_dust": "Protocol 2 (Dust: Clean -> Dusty): aod=0.05 clean queries vs aod=1.00 dusty+haze database"
+    },
+    "synthetic_disclaimer": "Synthetic Isaac Sim 5.1 VPR evaluation (dev seed 100)."
+  },
+  "results": {
+    "sand": {
+      "day_lowsun": {
+        "netvlad": {
+          "n_queries": 1014,
+          "n_database": 1014,
+          "n_corridor_queries": 600,
+          "n_corridors": 4,
+          "recall_at_1": 57.79,
+          "recall_at_5": 85.9,
+          "recall_at_10": 91.12,
+          "median_err_m": 1.1,
+          "wrr_pct": 48.67,
+          "wrr_chance_uniform_pct": 75.0,
+          "wrr_chance_empirical_pct": 75.0,
+          "wall_s": 88.0
+        },
+        "mixvpr": {
+          "n_queries": 1014,
+          "n_database": 1014,
+          "n_corridor_queries": 600,
+          "n_corridors": 4,
+          "recall_at_1": 85.01,
+          "recall_at_5": 97.34,
+          "recall_at_10": 98.92,
+          "median_err_m": 0.0,
+          "wrr_pct": 18.17,
+          "wrr_chance_uniform_pct": 75.0,
+          "wrr_chance_empirical_pct": 75.0,
+          "wall_s": 28.32
+        },
+        "boq": {
+          "n_queries": 1014,
+          "n_database": 1014,
+          "n_corridor_queries": 600,
+          "n_corridors": 4,
+          "recall_at_1": 83.93,
+          "recall_at_5": 99.31,
+          "recall_at_10": 100.0,
+          "median_err_m": 0.1,
+          "wrr_pct": 16.33,
+          "wrr_chance_uniform_pct": 75.0,
+          "wrr_chance_empirical_pct": 75.0,
+          "wall_s": 35.45
+        },
+        "thumb": {
+          "n_queries": 1014,
+          "n_database": 1014,
+          "n_corridor_queries": 600,
+          "n_corridors": 4,
+          "recall_at_1": 41.03,
+          "recall_at_5": 50.3,
+          "recall_at_10": 66.27,
+          "median_err_m": 3.4,
+          "wrr_pct": 49.17,
+          "wrr_chance_uniform_pct": 75.0,
+          "wrr_chance_empirical_pct": 75.0,
+          "wall_s": 18.07
+        }
+      },
+      "clean_dust": {
+        "netvlad": {
+          "n_queries": 1014,
+          "n_database": 1014,
+          "n_corridor_queries": 600,
+          "n_corridors": 4,
+          "recall_at_1": 85.5,
+          "recall_at_5": 99.11,
+          "recall_at_10": 99.9,
+          "median_err_m": 0.0,
+          "wrr_pct": 16.83,
+          "wrr_chance_uniform_pct": 75.0,
+          "wrr_chance_empirical_pct": 75.0,
+          "wall_s": 88.0
+        },
+        "mixvpr": {
+          "n_queries": 1014,
+          "n_database": 1014,
+          "n_corridor_queries": 600,
+          "n_corridors": 4,
+          "recall_at_1": 97.44,
+          "recall_at_5": 99.9,
+          "recall_at_10": 100.0,
+          "median_err_m": 0.0,
+          "wrr_pct": 4.33,
+          "wrr_chance_uniform_pct": 75.0,
+          "wrr_chance_empirical_pct": 75.0,
+          "wall_s": 28.32
+        },
+        "boq": {
+          "n_queries": 1014,
+          "n_database": 1014,
+          "n_corridor_queries": 600,
+          "n_corridors": 4,
+          "recall_at_1": 87.08,
+          "recall_at_5": 95.56,
+          "recall_at_10": 96.45,
+          "median_err_m": 0.0,
+          "wrr_pct": 19.5,
+          "wrr_chance_uniform_pct": 75.0,
+          "wrr_chance_empirical_pct": 75.0,
+          "wall_s": 35.45
+        },
+        "thumb": {
+          "n_queries": 1014,
+          "n_database": 1014,
+          "n_corridor_queries": 600,
+          "n_corridors": 4,
+          "recall_at_1": 55.33,
+          "recall_at_5": 71.3,
+          "recall_at_10": 81.07,
+          "median_err_m": 1.1,
+          "wrr_pct": 43.17,
+          "wrr_chance_uniform_pct": 75.0,
+          "wrr_chance_empirical_pct": 75.0,
+          "wall_s": 18.07
+        }
+      }
+    },
+    "agri": {
+      "day_lowsun": {
+        "netvlad": {
+          "n_queries": 724,
+          "n_database": 724,
+          "n_corridor_queries": 380,
+          "n_corridors": 2,
+          "recall_at_1": 83.01,
+          "recall_at_5": 90.47,
+          "recall_at_10": 92.68,
+          "median_err_m": 0.1,
+          "wrr_pct": 22.37,
+          "wrr_chance_uniform_pct": 50.0,
+          "wrr_chance_empirical_pct": 50.0,
+          "wall_s": 63.85
+        },
+        "mixvpr": {
+          "n_queries": 724,
+          "n_database": 724,
+          "n_corridor_queries": 380,
+          "n_corridors": 2,
+          "recall_at_1": 100.0,
+          "recall_at_5": 100.0,
+          "recall_at_10": 100.0,
+          "median_err_m": 0.0,
+          "wrr_pct": 0.53,
+          "wrr_chance_uniform_pct": 50.0,
+          "wrr_chance_empirical_pct": 50.0,
+          "wall_s": 19.97
+        },
+        "boq": {
+          "n_queries": 724,
+          "n_database": 724,
+          "n_corridor_queries": 380,
+          "n_corridors": 2,
+          "recall_at_1": 99.86,
+          "recall_at_5": 100.0,
+          "recall_at_10": 100.0,
+          "median_err_m": 0.0,
+          "wrr_pct": 0.53,
+          "wrr_chance_uniform_pct": 50.0,
+          "wrr_chance_empirical_pct": 50.0,
+          "wall_s": 25.06
+        },
+        "thumb": {
+          "n_queries": 724,
+          "n_database": 724,
+          "n_corridor_queries": 380,
+          "n_corridors": 2,
+          "recall_at_1": 87.43,
+          "recall_at_5": 89.78,
+          "recall_at_10": 91.02,
+          "median_err_m": 0.0,
+          "wrr_pct": 0.0,
+          "wrr_chance_uniform_pct": 50.0,
+          "wrr_chance_empirical_pct": 50.0,
+          "wall_s": 12.93
+        }
+      },
+      "clean_dust": {
+        "netvlad": {
+          "n_queries": 724,
+          "n_database": 724,
+          "n_corridor_queries": 380,
+          "n_corridors": 2,
+          "recall_at_1": 99.31,
+          "recall_at_5": 100.0,
+          "recall_at_10": 100.0,
+          "median_err_m": 0.0,
+          "wrr_pct": 0.26,
+          "wrr_chance_uniform_pct": 50.0,
+          "wrr_chance_empirical_pct": 50.0,
+          "wall_s": 63.85
+        },
+        "mixvpr": {
+          "n_queries": 724,
+          "n_database": 724,
+          "n_corridor_queries": 380,
+          "n_corridors": 2,
+          "recall_at_1": 100.0,
+          "recall_at_5": 100.0,
+          "recall_at_10": 100.0,
+          "median_err_m": 0.0,
+          "wrr_pct": 0.0,
+          "wrr_chance_uniform_pct": 50.0,
+          "wrr_chance_empirical_pct": 50.0,
+          "wall_s": 19.97
+        },
+        "boq": {
+          "n_queries": 724,
+          "n_database": 724,
+          "n_corridor_queries": 380,
+          "n_corridors": 2,
+          "recall_at_1": 99.31,
+          "recall_at_5": 100.0,
+          "recall_at_10": 100.0,
+          "median_err_m": 0.0,
+          "wrr_pct": 0.53,
+          "wrr_chance_uniform_pct": 50.0,
+          "wrr_chance_empirical_pct": 50.0,
+          "wall_s": 25.06
+        },
+        "thumb": {
+          "n_queries": 724,
+          "n_database": 724,
+          "n_corridor_queries": 380,
+          "n_corridors": 2,
+          "recall_at_1": 64.09,
+          "recall_at_5": 71.55,
+          "recall_at_10": 82.32,
+          "median_err_m": 0.1,
+          "wrr_pct": 15.0,
+          "wrr_chance_uniform_pct": 50.0,
+          "wrr_chance_empirical_pct": 50.0,
+          "wall_s": 12.93
+        }
+      }
+    },
+    "europe": {
+      "day_lowsun": {
+        "netvlad": {
+          "n_queries": 2349,
+          "n_database": 2349,
+          "n_corridor_queries": 1668,
+          "n_corridors": 4,
+          "recall_at_1": 92.42,
+          "recall_at_5": 98.17,
+          "recall_at_10": 99.11,
+          "median_err_m": 0.0,
+          "wrr_pct": 4.98,
+          "wrr_chance_uniform_pct": 75.0,
+          "wrr_chance_empirical_pct": 68.01,
+          "wall_s": 204.07
+        },
+        "mixvpr": {
+          "n_queries": 2349,
+          "n_database": 2349,
+          "n_corridor_queries": 1668,
+          "n_corridors": 4,
+          "recall_at_1": 99.7,
+          "recall_at_5": 99.87,
+          "recall_at_10": 99.91,
+          "median_err_m": 0.0,
+          "wrr_pct": 0.06,
+          "wrr_chance_uniform_pct": 75.0,
+          "wrr_chance_empirical_pct": 68.01,
+          "wall_s": 64.98
+        },
+        "boq": {
+          "n_queries": 2349,
+          "n_database": 2349,
+          "n_corridor_queries": 1668,
+          "n_corridors": 4,
+          "recall_at_1": 98.64,
+          "recall_at_5": 99.19,
+          "recall_at_10": 99.62,
+          "median_err_m": 0.0,
+          "wrr_pct": 0.06,
+          "wrr_chance_uniform_pct": 75.0,
+          "wrr_chance_empirical_pct": 68.01,
+          "wall_s": 81.59
+        },
+        "thumb": {
+          "n_queries": 2349,
+          "n_database": 2349,
+          "n_corridor_queries": 1668,
+          "n_corridors": 4,
+          "recall_at_1": 48.11,
+          "recall_at_5": 55.04,
+          "recall_at_10": 63.26,
+          "median_err_m": 2.5,
+          "wrr_pct": 32.43,
+          "wrr_chance_uniform_pct": 75.0,
+          "wrr_chance_empirical_pct": 68.01,
+          "wall_s": 42.07
+        }
+      },
+      "clean_dust": {
+        "netvlad": {
+          "n_queries": 2349,
+          "n_database": 2349,
+          "n_corridor_queries": 1668,
+          "n_corridors": 4,
+          "recall_at_1": 89.4,
+          "recall_at_5": 96.85,
+          "recall_at_10": 98.72,
+          "median_err_m": 0.0,
+          "wrr_pct": 6.95,
+          "wrr_chance_uniform_pct": 75.0,
+          "wrr_chance_empirical_pct": 68.01,
+          "wall_s": 204.07
+        },
+        "mixvpr": {
+          "n_queries": 2349,
+          "n_database": 2349,
+          "n_corridor_queries": 1668,
+          "n_corridors": 4,
+          "recall_at_1": 98.3,
+          "recall_at_5": 99.57,
+          "recall_at_10": 99.83,
+          "median_err_m": 0.0,
+          "wrr_pct": 0.78,
+          "wrr_chance_uniform_pct": 75.0,
+          "wrr_chance_empirical_pct": 68.01,
+          "wall_s": 64.98
+        },
+        "boq": {
+          "n_queries": 2349,
+          "n_database": 2349,
+          "n_corridor_queries": 1668,
+          "n_corridors": 4,
+          "recall_at_1": 91.32,
+          "recall_at_5": 95.91,
+          "recall_at_10": 97.49,
+          "median_err_m": 0.0,
+          "wrr_pct": 10.31,
+          "wrr_chance_uniform_pct": 75.0,
+          "wrr_chance_empirical_pct": 68.01,
+          "wall_s": 81.59
+        },
+        "thumb": {
+          "n_queries": 2349,
+          "n_database": 2349,
+          "n_corridor_queries": 1668,
+          "n_corridors": 4,
+          "recall_at_1": 37.51,
+          "recall_at_5": 44.23,
+          "recall_at_10": 51.17,
+          "median_err_m": 7.251,
+          "wrr_pct": 51.8,
+          "wrr_chance_uniform_pct": 75.0,
+          "wrr_chance_empirical_pct": 68.01,
+          "wall_s": 42.07
+        }
+      }
+    }
+  },
+  "qualitative_pairs": {
+    "sand": {
+      "day_lowsun": [
+        {
+          "query_idx": 414,
+          "query_path": "runs/paper/slam/sand_clean/nav/rgb/1802678484.800000000.png",
+          "query_xy": [
+            12.13,
+            9.0
+          ],
+          "query_corridor": 1,
+          "retrieved": {
+            "netvlad": {
+              "db_idx": 874,
+              "db_path": "runs/paper/slam/sand_h17/nav/rgb/1802678574.800000000.png",
+              "db_corridor": 3,
+              "err_m": 12.0,
+              "correct_2m": false,
+              "same_corridor": false
+            },
+            "mixvpr": {
+              "db_idx": 402,
+              "db_path": "runs/paper/slam/sand_h17/nav/rgb/1802678480.400000000.png",
+              "db_corridor": 1,
+              "err_m": 1.2,
+              "correct_2m": true,
+              "same_corridor": true
+            },
+            "boq": {
+              "db_idx": 402,
+              "db_path": "runs/paper/slam/sand_h17/nav/rgb/1802678480.400000000.png",
+              "db_corridor": 1,
+              "err_m": 1.2,
+              "correct_2m": true,
+              "same_corridor": true
+            },
+            "thumb": {
+              "db_idx": 402,
+              "db_path": "runs/paper/slam/sand_h17/nav/rgb/1802678480.400000000.png",
+              "db_corridor": 1,
+              "err_m": 1.2,
+              "correct_2m": true,
+              "same_corridor": true
+            }
+          }
+        },
+        {
+          "query_idx": 750,
+          "query_path": "runs/paper/slam/sand_clean/nav/rgb/1802678552.000000000.png",
+          "query_xy": [
+            12.23,
+            15.0
+          ],
+          "query_corridor": 2,
+          "retrieved": {
+            "netvlad": {
+              "db_idx": 540,
+              "db_path": "runs/paper/slam/sand_h17/nav/rgb/1802678508.000000000.png",
+              "db_corridor": 1,
+              "err_m": 14.05,
+              "correct_2m": false,
+              "same_corridor": false
+            },
+            "mixvpr": {
+              "db_idx": 295,
+              "db_path": "runs/paper/slam/sand_h17/nav/rgb/1802678459.000000000.png",
+              "db_corridor": 0,
+              "err_m": 12.02,
+              "correct_2m": false,
+              "same_corridor": false
+            },
+            "boq": {
+              "db_idx": 294,
+              "db_path": "runs/paper/slam/sand_h17/nav/rgb/1802678458.800000000.png",
+              "db_corridor": 0,
+              "err_m": 12.01,
+              "correct_2m": false,
+              "same_corridor": false
+            },
+            "thumb": {
+              "db_idx": 317,
+              "db_path": "runs/paper/slam/sand_h17/nav/rgb/1802678463.400000000.png",
+              "db_corridor": -1,
+              "err_m": 12.3,
+              "correct_2m": false,
+              "same_corridor": false
+            }
+          }
+        }
+      ],
+      "clean_dust": [
+        {
+          "query_idx": 414,
+          "query_path": "runs/paper/slam/sand_clean/nav/rgb/1802678484.800000000.png",
+          "query_xy": [
+            12.13,
+            9.0
+          ],
+          "query_corridor": 1,
+          "retrieved": {
+            "netvlad": {
+              "db_idx": 414,
+              "db_path": "runs/paper/slam/sand_dust/nav/rgb/1802678482.800000000.png",
+              "db_corridor": 1,
+              "err_m": 0.0,
+              "correct_2m": true,
+              "same_corridor": true
+            },
+            "mixvpr": {
+              "db_idx": 414,
+              "db_path": "runs/paper/slam/sand_dust/nav/rgb/1802678482.800000000.png",
+              "db_corridor": 1,
+              "err_m": 0.0,
+              "correct_2m": true,
+              "same_corridor": true
+            },
+            "boq": {
+              "db_idx": 419,
+              "db_path": "runs/paper/slam/sand_dust/nav/rgb/1802678483.800000000.png",
+              "db_corridor": 1,
+              "err_m": 0.5,
+              "correct_2m": true,
+              "same_corridor": true
+            },
+            "thumb": {
+              "db_idx": 396,
+              "db_path": "runs/paper/slam/sand_dust/nav/rgb/1802678479.200000000.png",
+              "db_corridor": 1,
+              "err_m": 1.8,
+              "correct_2m": true,
+              "same_corridor": true
+            }
+          }
+        },
+        {
+          "query_idx": 750,
+          "query_path": "runs/paper/slam/sand_clean/nav/rgb/1802678552.000000000.png",
+          "query_xy": [
+            12.23,
+            15.0
+          ],
+          "query_corridor": 2,
+          "retrieved": {
+            "netvlad": {
+              "db_idx": 750,
+              "db_path": "runs/paper/slam/sand_dust/nav/rgb/1802678550.000000000.png",
+              "db_corridor": 2,
+              "err_m": 0.0,
+              "correct_2m": true,
+              "same_corridor": true
+            },
+            "mixvpr": {
+              "db_idx": 751,
+              "db_path": "runs/paper/slam/sand_dust/nav/rgb/1802678550.200000000.png",
+              "db_corridor": 2,
+              "err_m": 0.1,
+              "correct_2m": true,
+              "same_corridor": true
+            },
+            "boq": {
+              "db_idx": 751,
+              "db_path": "runs/paper/slam/sand_dust/nav/rgb/1802678550.200000000.png",
+              "db_corridor": 2,
+              "err_m": 0.1,
+              "correct_2m": true,
+              "same_corridor": true
+            },
+            "thumb": {
+              "db_idx": 287,
+              "db_path": "runs/paper/slam/sand_dust/nav/rgb/1802678457.400000000.png",
+              "db_corridor": 0,
+              "err_m": 12.0,
+              "correct_2m": false,
+              "same_corridor": false
+            }
+          }
+        }
+      ]
+    },
+    "agri": {
+      "day_lowsun": [
+        {
+          "query_idx": 279,
+          "query_path": "runs/paper/slam/agri_clean/nav/rgb/1802678457.800000000.png",
+          "query_xy": [
+            9.63,
+            6.5
+          ],
+          "query_corridor": 0,
+          "retrieved": {
+            "netvlad": {
+              "db_idx": 624,
+              "db_path": "runs/paper/slam/agri_h17/nav/rgb/1802678524.800000000.png",
+              "db_corridor": 1,
+              "err_m": 13.14,
+              "correct_2m": false,
+              "same_corridor": false
+            },
+            "mixvpr": {
+              "db_idx": 280,
+              "db_path": "runs/paper/slam/agri_h17/nav/rgb/1802678456.000000000.png",
+              "db_corridor": 0,
+              "err_m": 0.1,
+              "correct_2m": true,
+              "same_corridor": true
+            },
+            "boq": {
+              "db_idx": 280,
+              "db_path": "runs/paper/slam/agri_h17/nav/rgb/1802678456.000000000.png",
+              "db_corridor": 0,
+              "err_m": 0.1,
+              "correct_2m": true,
+              "same_corridor": true
+            },
+            "thumb": {
+              "db_idx": 279,
+              "db_path": "runs/paper/slam/agri_h17/nav/rgb/1802678455.800000000.png",
+              "db_corridor": 0,
+              "err_m": 0.0,
+              "correct_2m": true,
+              "same_corridor": true
+            }
+          }
+        },
+        {
+          "query_idx": 605,
+          "query_path": "runs/paper/slam/agri_clean/nav/rgb/1802678523.000000000.png",
+          "query_xy": [
+            9.6,
+            19.5
+          ],
+          "query_corridor": 1,
+          "retrieved": {
+            "netvlad": {
+              "db_idx": 602,
+              "db_path": "runs/paper/slam/agri_h17/nav/rgb/1802678520.400000000.png",
+              "db_corridor": 1,
+              "err_m": 0.3,
+              "correct_2m": true,
+              "same_corridor": true
+            },
+            "mixvpr": {
+              "db_idx": 605,
+              "db_path": "runs/paper/slam/agri_h17/nav/rgb/1802678521.000000000.png",
+              "db_corridor": 1,
+              "err_m": 0.0,
+              "correct_2m": true,
+              "same_corridor": true
+            },
+            "boq": {
+              "db_idx": 605,
+              "db_path": "runs/paper/slam/agri_h17/nav/rgb/1802678521.000000000.png",
+              "db_corridor": 1,
+              "err_m": 0.0,
+              "correct_2m": true,
+              "same_corridor": true
+            },
+            "thumb": {
+              "db_idx": 605,
+              "db_path": "runs/paper/slam/agri_h17/nav/rgb/1802678521.000000000.png",
+              "db_corridor": 1,
+              "err_m": 0.0,
+              "correct_2m": true,
+              "same_corridor": true
+            }
+          }
+        }
+      ],
+      "clean_dust": [
+        {
+          "query_idx": 279,
+          "query_path": "runs/paper/slam/agri_clean/nav/rgb/1802678457.800000000.png",
+          "query_xy": [
+            9.63,
+            6.5
+          ],
+          "query_corridor": 0,
+          "retrieved": {
+            "netvlad": {
+              "db_idx": 279,
+              "db_path": "runs/paper/slam/agri_dust/nav/rgb/1802678455.800000000.png",
+              "db_corridor": 0,
+              "err_m": 0.0,
+              "correct_2m": true,
+              "same_corridor": true
+            },
+            "mixvpr": {
+              "db_idx": 282,
+              "db_path": "runs/paper/slam/agri_dust/nav/rgb/1802678456.400000000.png",
+              "db_corridor": 0,
+              "err_m": 0.3,
+              "correct_2m": true,
+              "same_corridor": true
+            },
+            "boq": {
+              "db_idx": 282,
+              "db_path": "runs/paper/slam/agri_dust/nav/rgb/1802678456.400000000.png",
+              "db_corridor": 0,
+              "err_m": 0.3,
+              "correct_2m": true,
+              "same_corridor": true
+            },
+            "thumb": {
+              "db_idx": 184,
+              "db_path": "runs/paper/slam/agri_dust/nav/rgb/1802678436.800000000.png",
+              "db_corridor": 0,
+              "err_m": 9.5,
+              "correct_2m": false,
+              "same_corridor": true
+            }
+          }
+        },
+        {
+          "query_idx": 605,
+          "query_path": "runs/paper/slam/agri_clean/nav/rgb/1802678523.000000000.png",
+          "query_xy": [
+            9.6,
+            19.5
+          ],
+          "query_corridor": 1,
+          "retrieved": {
+            "netvlad": {
+              "db_idx": 605,
+              "db_path": "runs/paper/slam/agri_dust/nav/rgb/1802678521.000000000.png",
+              "db_corridor": 1,
+              "err_m": 0.0,
+              "correct_2m": true,
+              "same_corridor": true
+            },
+            "mixvpr": {
+              "db_idx": 605,
+              "db_path": "runs/paper/slam/agri_dust/nav/rgb/1802678521.000000000.png",
+              "db_corridor": 1,
+              "err_m": 0.0,
+              "correct_2m": true,
+              "same_corridor": true
+            },
+            "boq": {
+              "db_idx": 605,
+              "db_path": "runs/paper/slam/agri_dust/nav/rgb/1802678521.000000000.png",
+              "db_corridor": 1,
+              "err_m": 0.0,
+              "correct_2m": true,
+              "same_corridor": true
+            },
+            "thumb": {
+              "db_idx": 605,
+              "db_path": "runs/paper/slam/agri_dust/nav/rgb/1802678521.000000000.png",
+              "db_corridor": 1,
+              "err_m": 0.0,
+              "correct_2m": true,
+              "same_corridor": true
+            }
+          }
+        }
+      ]
+    },
+    "europe": {
+      "day_lowsun": [
+        {
+          "query_idx": 613,
+          "query_path": "runs/paper/slam/europe_clean/nav/rgb/1802678524.600000000.png",
+          "query_xy": [
+            3.33,
+            2.22
+          ],
+          "query_corridor": 1,
+          "retrieved": {
+            "netvlad": {
+              "db_idx": 613,
+              "db_path": "runs/paper/slam/europe_h17/nav/rgb/1802678522.600000000.png",
+              "db_corridor": 1,
+              "err_m": 0.0,
+              "correct_2m": true,
+              "same_corridor": true
+            },
+            "mixvpr": {
+              "db_idx": 613,
+              "db_path": "runs/paper/slam/europe_h17/nav/rgb/1802678522.600000000.png",
+              "db_corridor": 1,
+              "err_m": 0.0,
+              "correct_2m": true,
+              "same_corridor": true
+            },
+            "boq": {
+              "db_idx": 613,
+              "db_path": "runs/paper/slam/europe_h17/nav/rgb/1802678522.600000000.png",
+              "db_corridor": 1,
+              "err_m": 0.0,
+              "correct_2m": true,
+              "same_corridor": true
+            },
+            "thumb": {
+              "db_idx": 1228,
+              "db_path": "runs/paper/slam/europe_h17/nav/rgb/1802678645.600000000.png",
+              "db_corridor": 2,
+              "err_m": 9.68,
+              "correct_2m": false,
+              "same_corridor": false
+            }
+          }
+        },
+        {
+          "query_idx": 1612,
+          "query_path": "runs/paper/slam/europe_clean/nav/rgb/1802678724.400000000.png",
+          "query_xy": [
+            7.39,
+            16.67
+          ],
+          "query_corridor": 3,
+          "retrieved": {
+            "netvlad": {
+              "db_idx": 1508,
+              "db_path": "runs/paper/slam/europe_h17/nav/rgb/1802678701.600000000.png",
+              "db_corridor": 3,
+              "err_m": 10.4,
+              "correct_2m": false,
+              "same_corridor": true
+            },
+            "mixvpr": {
+              "db_idx": 1612,
+              "db_path": "runs/paper/slam/europe_h17/nav/rgb/1802678722.400000000.png",
+              "db_corridor": 3,
+              "err_m": 0.0,
+              "correct_2m": true,
+              "same_corridor": true
+            },
+            "boq": {
+              "db_idx": 1609,
+              "db_path": "runs/paper/slam/europe_h17/nav/rgb/1802678721.800000000.png",
+              "db_corridor": 3,
+              "err_m": 0.3,
+              "correct_2m": true,
+              "same_corridor": true
+            },
+            "thumb": {
+              "db_idx": 1591,
+              "db_path": "runs/paper/slam/europe_h17/nav/rgb/1802678718.200000000.png",
+              "db_corridor": 3,
+              "err_m": 2.1,
+              "correct_2m": false,
+              "same_corridor": true
+            }
+          }
+        }
+      ],
+      "clean_dust": [
+        {
+          "query_idx": 613,
+          "query_path": "runs/paper/slam/europe_clean/nav/rgb/1802678524.600000000.png",
+          "query_xy": [
+            3.33,
+            2.22
+          ],
+          "query_corridor": 1,
+          "retrieved": {
+            "netvlad": {
+              "db_idx": 613,
+              "db_path": "runs/paper/slam/europe_dust/nav/rgb/1802678522.600000000.png",
+              "db_corridor": 1,
+              "err_m": 0.0,
+              "correct_2m": true,
+              "same_corridor": true
+            },
+            "mixvpr": {
+              "db_idx": 613,
+              "db_path": "runs/paper/slam/europe_dust/nav/rgb/1802678522.600000000.png",
+              "db_corridor": 1,
+              "err_m": 0.0,
+              "correct_2m": true,
+              "same_corridor": true
+            },
+            "boq": {
+              "db_idx": 614,
+              "db_path": "runs/paper/slam/europe_dust/nav/rgb/1802678522.800000000.png",
+              "db_corridor": 1,
+              "err_m": 0.1,
+              "correct_2m": true,
+              "same_corridor": true
+            },
+            "thumb": {
+              "db_idx": 417,
+              "db_path": "runs/paper/slam/europe_dust/nav/rgb/1802678483.400000000.png",
+              "db_corridor": 1,
+              "err_m": 19.59,
+              "correct_2m": false,
+              "same_corridor": true
+            }
+          }
+        },
+        {
+          "query_idx": 1612,
+          "query_path": "runs/paper/slam/europe_clean/nav/rgb/1802678724.400000000.png",
+          "query_xy": [
+            7.39,
+            16.67
+          ],
+          "query_corridor": 3,
+          "retrieved": {
+            "netvlad": {
+              "db_idx": 1567,
+              "db_path": "runs/paper/slam/europe_dust/nav/rgb/1802678713.400000000.png",
+              "db_corridor": 3,
+              "err_m": 4.5,
+              "correct_2m": false,
+              "same_corridor": true
+            },
+            "mixvpr": {
+              "db_idx": 1612,
+              "db_path": "runs/paper/slam/europe_dust/nav/rgb/1802678722.400000000.png",
+              "db_corridor": 3,
+              "err_m": 0.0,
+              "correct_2m": true,
+              "same_corridor": true
+            },
+            "boq": {
+              "db_idx": 1613,
+              "db_path": "runs/paper/slam/europe_dust/nav/rgb/1802678722.600000000.png",
+              "db_corridor": 3,
+              "err_m": 0.1,
+              "correct_2m": true,
+              "same_corridor": true
+            },
+            "thumb": {
+              "db_idx": 1590,
+              "db_path": "runs/paper/slam/europe_dust/nav/rgb/1802678718.000000000.png",
+              "db_corridor": 3,
+              "err_m": 2.2,
+              "correct_2m": false,
+              "same_corridor": true
+            }
+          }
+        }
+      ]
+    }
+  }
+}
