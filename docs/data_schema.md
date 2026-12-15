@@ -1,4 +1,6 @@
-# SolarLab raw data 0.5.0
+# SolarLab raw data through 0.8.8-dev
+
+The original twin MCAP contract remains 0.5.0. Version tags identify the producing profile. Park layouts include per-hour electrical output, crop light and time-varying tracker poses. Analytic observations use the units and class map in sensors/summary.json. RTX pilot poses and scores stay outside estimator inputs.
 
 All streams are synthetic. Read config.json and layout.json before combining sequences. Keys are run, sequence, integer sim_ns and channel or instance. Never merge on timestamp alone. Seed denotes a parent and noise_seed a repeated measurement. Group by parent, including gallery and query, if developing predictors. Dev farms 100–109 cannot serve as independent test results. Never mix the earlier estimator splits with the perception protocol.
 

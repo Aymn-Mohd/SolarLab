@@ -1,4 +1,4 @@
-# Distribution review • 0.7-dev
+# Distribution review through 0.8.8-dev
 
 Private research inventory, no project licence selected. Keep runtime dependencies and downloaded weights external. Distinguish source rights from pretrained parameters, data terms, asset terms and binary redistribution. The exact commits are in v6/upstream.lock. Before any distribution check the actual files, licence notices and transitive dependencies with the university.
 
