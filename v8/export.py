@@ -54,7 +54,7 @@ def transfer(src,out,*,compact_recording=False,export_loose=None,large_mcap=Fals
     save_frame(out,i,ns,time.time_ns(),s,imgs,points,obs,label,hashes,[],handles=fw,loose=loose)
  writer.close()
  write(out/'config.json',info)
- manifest(out,dict(frames=n,seed=info['seed'],schema='0.8-dev',streams=info['source'],commit=info['commit']))
+ manifest(out,dict(**({'recording':info['recording']} if 'recording' in info else {}),frames=n,seed=info['seed'],schema='0.8-dev',streams=info['source'],commit=info['commit']))
  print('exported',n,out)
 if __name__=='__main__':
  p=argparse.ArgumentParser()

@@ -7,6 +7,8 @@ for arm in stock compact;do
  if [[ $arm == compact ]];then flags+=(--compact-recording --large-mcap --no-cdr-hashes);fi
  /usr/bin/time -f '%e s' python3 -m v8.export data/v8/stream-100-5-flat "$d/$arm" "${flags[@]}"
  du -sb "$d/$arm"
+ bin/solarlab audit --data "$d/$arm"
+ bin/solarlab replay "$d/$arm" --speed 100 --fast-discovery
 done
 python3 - "$d" <<'PY'
 from twin.bridge import readbag
