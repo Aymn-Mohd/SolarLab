@@ -1,0 +1,24 @@
+name: 02_slam_sand_sealed
+kind: eval
+est_hours: 0.30
+depends_on: []
+cmd: |
+  set -euo pipefail
+  mkdir -p runs/v09/sealed_slam results/v09/shards
+  run_seed() {
+    s="$1"
+    dom=$((120 + s))
+    PYTHONPATH=. .local/v8/bin/python -u maps/paper_eval_slam.py \
+      runs/paper_v085/slam \
+      "runs/v09/sealed_slam/s${s}" \
+      --csv-out "results/v09/shards/slam_sand_s${s}.csv" \
+      --summary-out "results/v09/shards/slam_sand_s${s}.json" \
+      --maps sand \
+      --methods fast_lio2 kiss_icp orb_rgbd orb_mono wheel_gyro \
+      --lidar-aods 0.05 0.45 1.00 \
+      --seed "$s" \
+      --repeats 1 \
+      --ros-domain "$dom"
+  }
+  export -f run_seed
+  printf "0\n1\n2\n3\n4\n" | xargs -n 1 -P 2 -I {} bash -c 'run_seed "$@"' _ {}
