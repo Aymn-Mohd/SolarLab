@@ -12,7 +12,7 @@ def load(path):
  mod=importlib.util.module_from_spec(spec);spec.loader.exec_module(mod)
  return mod
 old=load(root/'data/v87/baseline/v85/thermal.py')
-new=load(root/'v85/thermal.py')
+import thermal as new
 records=json.loads((root/'data/v85/ir/results.json').read_text())
 elapsed=[0.,0.]
 for i,row in enumerate(records):
