@@ -171,17 +171,21 @@ def cluster_bootstrap_wrr_diff(
     }
 
 
-def read_rgb(path: Path) -> np.ndarray:
+def read_rgb(path: Path, noise_std: float = 0.0, rng: np.random.Generator | None = None) -> np.ndarray:
     im = cv2.imread(str(path))
     if im is None:
         raise FileNotFoundError(f"Failed to read RGB frame: {path}")
-    return im[:, :, ::-1].copy()
+    rgb = im[:, :, ::-1].copy()
+    if noise_std > 0.0 and rng is not None:
+        noisy = rgb.astype(np.float32) + rng.normal(0.0, noise_std, rgb.shape).astype(np.float32)
+        rgb = np.clip(noisy, 0.0, 255.0).astype(np.uint8)
+    return rgb
 
 
-def encode_thumb(paths: list[Path]) -> torch.Tensor:
+def encode_thumb(paths: list[Path], noise_std: float = 0.0, rng: np.random.Generator | None = None) -> torch.Tensor:
     vecs = []
     for p in paths:
-        im = read_rgb(p)
+        im = read_rgb(p, noise_std=noise_std, rng=rng)
         sm = cv2.resize(im, (32, 24), interpolation=cv2.INTER_AREA).astype(np.float32).ravel()
         sm = sm - sm.mean()
         nrm = float(np.linalg.norm(sm)) + 1e-8
@@ -189,12 +193,15 @@ def encode_thumb(paths: list[Path]) -> torch.Tensor:
     return torch.from_numpy(np.stack(vecs))
 
 
-def encode_dataset(name: str, net: Any, paths: list[Path], device: str, batch_size: int = 8) -> torch.Tensor:
+def encode_dataset(
+    name: str, net: Any, paths: list[Path], device: str, batch_size: int = 8,
+    noise_std: float = 0.0, rng: np.random.Generator | None = None,
+) -> torch.Tensor:
     if name == "thumb":
-        return encode_thumb(paths)
+        return encode_thumb(paths, noise_std=noise_std, rng=rng)
     chunks = []
     for j in range(0, len(paths), batch_size):
-        imgs = [read_rgb(p) for p in paths[j : j + batch_size]]
+        imgs = [read_rgb(p, noise_std=noise_std, rng=rng) for p in paths[j : j + batch_size]]
         chunks.append(encode(net, "mix" if name == "mixvpr" else name, imgs, device))
     f = torch.cat(chunks, dim=0)
     if not torch.isfinite(f).all():
@@ -276,6 +283,7 @@ def main() -> None:
     ap.add_argument("--stride", type=int, default=2)
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     ap.add_argument("--append-csv", action="store_true")
+    ap.add_argument("--query-noise-std", type=float, default=0.0, help="Gaussian camera readout noise (DN) on queries for sealed seeds")
     args = ap.parse_args()
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
@@ -348,10 +356,12 @@ def main() -> None:
 
         for meth in METHODS:
             t0 = time.monotonic()
-            fq = encode_dataset(meth, nets[meth], q_paths, device)
+            q_rng1 = np.random.default_rng([args.seed, 101, sum(ord(c) for c in map_key)]) if args.query_noise_std > 0 else None
+            q_rng3 = np.random.default_rng([args.seed, 103, sum(ord(c) for c in map_key)]) if args.query_noise_std > 0 else None
+            fq = encode_dataset(meth, nets[meth], q_paths, device, noise_std=args.query_noise_std, rng=q_rng1)
             f1 = encode_dataset(meth, nets[meth], db1_paths, device)
             f2 = encode_dataset(meth, nets[meth], db2_paths, device)
-            fp3 = encode_dataset(meth, nets[meth], p3_paths, device) if has_p3 else None
+            fp3 = encode_dataset(meth, nets[meth], p3_paths, device, noise_std=args.query_noise_std, rng=q_rng3) if has_p3 else None
             wall = round(time.monotonic() - t0, 2)
 
             # Protocol 1: day -> lowsun
