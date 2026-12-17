@@ -1,7 +1,7 @@
 #!/bin/bash
 # Live Isaac Sim + ROS 2 Humble + FAST-LIO2 SLAM for all three SolarLab maps.
 # Usage:
-#   bash studio/isaac-slam.sh [sand|europe|agri] [--rviz] [--check] [--out DIR ...]
+#   bash studio/isaac-slam.sh [sand|europe|agri] [--live-weather] [--live-hour H] [--rviz] [--check] [--out DIR ...]
 # If no map is given, uses `map:` from configs/maps.yaml.
 set -euo pipefail
 cd "$(dirname "$(realpath "$0")")/.."

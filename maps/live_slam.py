@@ -33,7 +33,9 @@ p.add_argument('--cloud', type=float, default=0.0)
 p.add_argument('--wind', type=float, default=0.18)
 p.add_argument('--rain', type=float, default=0.0)
 p.add_argument('--weather', choices=['live', 'clean', 'dust', 'wash'], default='clean')
-p.add_argument('--inputs', default='data/maps/rc2/inputs.json')
+p.add_argument('--live-weather', action='store_true', help='Fetch real-time Open-Meteo + CAMS weather for the active map')
+p.add_argument('--live-hour', type=int, choices=range(24), default=None, help='With --live-weather: preview today Open-Meteo hourly forecast at local hour 0..23')
+p.add_argument('--inputs', default='data/maps/rc3/inputs.json')
 p.add_argument('--lidar-noise', type=float, default=0.02, help='Gaussian range noise std (m)')
 p.add_argument('--imu-acc-noise', type=float, default=0.002)
 p.add_argument('--imu-gyr-noise', type=float, default=0.001)
@@ -368,6 +370,8 @@ def run():
         wind=args.wind,
         aod=args.aod,
         rain=args.rain,
+        live_weather=args.live_weather,
+        live_hour=args.live_hour,
     )
     weather = Native(st, current, route.site, w_args)
 
@@ -445,7 +449,7 @@ def run():
                     point_step=24, row_step=pts.nbytes, is_dense=True, data=pts.tobytes(),
                 )
                 pubs['lidar'].publish(pc)
-            img = apply_haze(rgb_ann.get_data()[:, :, :3].copy(), depth_ann.get_data().reshape(args.height, args.width), args.aod, route.site.preset)
+            img = apply_haze(rgb_ann.get_data()[:, :, :3].copy(), depth_ann.get_data().reshape(args.height, args.width), weather.effective_aod, route.site.preset)
             pubs['rgb'].publish(msgs['RosImage'](
                 header=msgs['Header'](stamp=ros_stamp(ns), frame_id='camera_optical'),
                 height=args.height, width=args.width, encoding='rgb8', step=args.width * 3, data=img.tobytes(),
@@ -576,7 +580,7 @@ def run():
         if out and t_cur >= warmup_s - 1e-6:
             rgb = rgb_ann.get_data()[:, :, :3].copy()
             dep = depth_ann.get_data().reshape(args.height, args.width)
-            rgb = apply_haze(rgb, dep, args.aod, route.site.preset)
+            rgb = apply_haze(rgb, dep, weather.effective_aod, route.site.preset)
             depth_u16 = np.where((dep > 0.04) & (dep < 25.0) & np.isfinite(dep), 5000.0 * dep, 0.0).astype(np.uint16)
             Image.fromarray(rgb).save(nav / 'rgb' / f'{tag}.png', compress_level=1)
             Image.fromarray(depth_u16).save(nav / 'depth' / f'{tag}.png', compress_level=1)
@@ -643,7 +647,11 @@ def run():
             map=args.map, preset=route.site.preset, layout=route.site.hash, seed=route.site.seed,
             route_length_m=round(route.length, 3), speed_mps=speed, dt_s=dt_lidar,
             width=args.width, height=args.height, camera_K=cam_K,
-            hour=args.hour, aod=args.aod, cloud=args.cloud, weather=args.weather,
+            hour=weather.hour if weather.use_live else args.hour,
+            aod=weather.effective_aod, cloud=weather.live_snap['active']['cloud'] if weather.live_snap else args.cloud,
+            weather=args.weather, live_weather=weather.use_live,
+            weather_source=weather.live_snap['source'] if weather.live_snap else 'Synthetic pvlib Ineichen clear-sky',
+            weather_observed_time=weather.live_snap['observed_time'] if weather.live_snap else None,
             rgb_frames=len(frames), lidar_scans=n_steps if use_ros else 0,
             lidar_points_total=int(pts_total), fastlio_poses=len(fastlio_poses) if use_ros else 0,
             fastlio_map_points=len(map_voxels) if use_ros else 0,

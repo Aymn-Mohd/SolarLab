@@ -28,3 +28,7 @@ Keep these attributions wherever the SolarLab maps, renders, datasets, or Studio
 - **Farm Equipment (`farm-tractor`, `grain-trailer`, `round-baler`)** — Author: tevy.dev | License: CC0-1.0 | Sources: `https://tevy.dev/models/farm-tractor`, `https://tevy.dev/models/grain-trailer`, `https://tevy.dev/models/round-baler`
 - **Electrical Infrastructure & Iron Gate (`utility_box_01`, `utility_box_02`, `large_iron_gate`)** — Author: Poly Haven (`polyhaven.com`) | License: CC0-1.0 | Sources: `https://polyhaven.com/a/utility_box_01`, `https://polyhaven.com/a/utility_box_02`, `https://polyhaven.com/a/large_iron_gate`
 - **Wooden Perimeter Fence (`fence_planksDouble`, Kenney Nature Kit)** — Author: Kenney (`kenney.nl`) | License: CC0-1.0 | Source: `https://kenney.nl/assets/nature-kit`
+
+## Live Weather & Aerosol Telemetry (All Maps & Studio, CC-BY-4.0)
+- **Open-Meteo Weather Forecast & Solar Radiation API** — Author: Open-Meteo (`https://open-meteo.com`) | License: CC-BY-4.0 | Live temperature, relative humidity, cloud cover, precipitation/rain, 10 m wind speed/direction, and DNI/DHI/GHI solar irradiance.
+- **Copernicus Atmosphere Monitoring Service (CAMS) via Open-Meteo Air Quality API** — Author: ECMWF / Copernicus Atmosphere Monitoring Service via Open-Meteo (`https://open-meteo.com/en/docs/air-quality-api`) | License: CC-BY-4.0 | Live aerosol optical depth (AOD), mineral dust (µg/m³), and PM10.

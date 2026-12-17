@@ -23,7 +23,19 @@ export function experiment(l,ref,config={}){
   near:(x,y)=>grid.get(key(Math.floor(x/2),Math.floor(y/2)))??empty,rating:l.farm?225:550},{seed:l.seed,...config})
 }
 class Plant extends Dust{
- update(c){super.update(c);this.base=null}
+ constructor(site,config={}){
+  const {ambient_c,wind_speed_mps,...dustCfg}=config
+  super(site,dustCfg)
+  this.ambient_c=Number.isFinite(ambient_c)?ambient_c:25
+  this.wind_speed_mps=Number.isFinite(wind_speed_mps)?wind_speed_mps:null
+ }
+ update(c){
+  const {ambient_c,wind_speed_mps,...dustCfg}=c
+  if(ambient_c!==undefined)this.ambient_c=Number.isFinite(ambient_c)?ambient_c:25
+  if(wind_speed_mps!==undefined)this.wind_speed_mps=Number.isFinite(wind_speed_mps)?wind_speed_mps:null
+  if(Object.keys(dustCfg).length)super.update(dustCfg)
+  this.base=null
+ }
  wash(f=1){super.wash(f);this.last=null}
  tick(pulse,rain){
   if(pulse)this.particles();else this.state.tick++
@@ -32,11 +44,14 @@ class Plant extends Dust{
  read(){
   const s=this.state,c=this.c,h=this.site.sun
   if(!this.base){
-   const am=h.up>0?h.am:null,beam=am===null?0:h.dni*Math.exp(-am*c.aod),direct=beam*(1-c.cloud),diffuse=am===null?0:h.dhi
+   const am=h.up>0?h.am:null
+   const beam=am===null?0:(h.live_irradiance?h.dni:h.dni*Math.exp(-am*c.aod))
+   const direct=h.live_irradiance?beam:beam*(1-c.cloud),diffuse=am===null?0:h.dhi
+   const amb=this.ambient_c??25,ws=this.wind_speed_mps??Math.abs(c.wind)
    const panels={},rows={},rating=this.site.rating
    this.panels.forEach((p,i)=>{
     const shade=h.shade?.[i]??0,poa=direct*(1-shade)*Math.max(0,h.east*p.n[0]+h.north*p.n[1]+h.up*p.n[2])+diffuse*(1+p.c)/2+(direct*Math.max(0,h.up)+diffuse)*.25*(1-p.c)/2
-    const temp=25+poa*(Math.exp(-3.47-.0594*Math.abs(c.wind))+.003),clean=rating*.001*poa*(1-.0029*(temp-25))
+    const temp=amb+poa*(Math.exp(-3.47-.0594*ws)+.003),clean=rating*.001*poa*(1-.0029*(temp-25))
     panels[p.id]={i,row:p.row,shade,poa,temp,clean,dc:clean,kg:0,tr:1,sr:clean?1:null}
     const r=rows[p.row]??={n:0,clean:0};r.n++;r.clean+=clean
    })
@@ -76,15 +91,23 @@ export function csv(l,r,hour,row=null,scope='panels'){
  return out.join('\n')+'\n'
 }
 
-// 24 independent solar hours at the current, frozen surface state and weather.
-export function day(l,m){
- const sun=m.site.sun,base=m.base,last=m.last
+// 24 independent solar hours at the current, frozen surface state and weather (or today's live hourly Open-Meteo series).
+export function day(l,m,live=null){
+ const sun=m.site.sun,base=m.base,last=m.last,origC={...m.c},origAmb=m.ambient_c,origWs=m.wind_speed_mps
  const files={},energy=new Map(),pick=new Map()
  const header='hour,row_number,row,panel_id,dc_w,clean_dc_w,sr,deposit_kg,transmission,poa_w_m2,cell_c,beam_shade'
  const rr=['hour,row_number,row,modules,dc_w,clean_dc_w,sr,ac_w,deposit_kg'],one=[header]
  try{
   for(let h=0;h<24;h++){
-   m.site.sun=l.sky[h];m.base=null
+   const lh=live?.hourly?.[h]
+   if(lh){
+    m.site.sun={...lh.sun,shade:l.sky[h]?.shade}
+    m.c={...m.c,cloud:lh.cloud,aod:lh.aod,wind:lh.wind_east_mps,elev:lh.sun.elevation}
+    m.ambient_c=lh.temp_c;m.wind_speed_mps=lh.wind_mps
+   }else{
+    m.site.sun=l.sky[h]
+   }
+   m.base=null
    const r=m.read(),lines=[header]
    for(const [k,q] of Object.entries(r.rows)){
     rr.push([h,+k+1,k,q.n,q.dc,q.clean,q.sr,q.ac,q.kg].join(','))
@@ -98,12 +121,18 @@ export function day(l,m){
    }
    files['panels-'+String(h).padStart(2,'0')+'.csv']=lines.join('\n')+'\n'
   }
- }finally{m.site.sun=sun;m.base=base;m.last=last}
+ }finally{m.site.sun=sun;m.c=origC;m.ambient_c=origAmb;m.wind_speed_mps=origWs;m.base=base;m.last=last}
  files['rows.csv']=rr.join('\n')+'\n'
  files['one-panel-per-row.csv']=one.join('\n')+'\n'
  files['row-energy.csv']=['row_number,row,dc_kwh,clean_dc_kwh,ac_kwh',...Array.from(energy,([k,a])=>[+k+1,k,...a].join(','))].join('\n')+'\n'
- files['manifest.json']=JSON.stringify({profile:'Maps RC1',layout:l.hash,seed:l.seed,map:l.preset,stage:l.stage,config:m.c,elapsed_s:m.state.tick/30,
-  method:'24 local solar snapshots, fixed deposits, wind, cloud and aerosol. Hourly rectangle integration. No rain, deposition or motion during sweep. Elevation from each hour overrides config.elev. Synthetic only.',
+ files['manifest.json']=JSON.stringify({profile:'Maps RC4',layout:l.hash,seed:l.seed,map:l.preset,stage:l.stage,config:m.c,elapsed_s:m.state.tick/30,
+  weather_mode:live?'live_open_meteo_hourly':'synthetic_clear_sky',
+  weather_source:live?.source??'Synthetic pvlib Ineichen clear-sky',
+  weather_observed_time:live?.observed_time??null,
+  weather_fetched_utc:live?.fetched_utc??null,
+  method:live
+   ?'24 hourly live Open-Meteo weather & CAMS aerosol snapshots for today at fixed surface deposits. Hourly rectangle integration. Synthetic PV/soiling model.'
+   :'24 local solar snapshots, fixed deposits, wind, cloud and aerosol. Hourly rectangle integration. No rain, deposition or motion during sweep. Elevation from each hour overrides config.elev. Synthetic only.',
   keys:'hour + panel_id, row starts at 0, row_number starts at 1. One-panel sample uses first module of each row.',rating_w:m.site.rating},null,2)
  return files
 }

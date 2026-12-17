@@ -12,6 +12,8 @@ p.add_argument('--map',help='with a SolarLab-Maps.usda root: the map to open')
 p.add_argument('--weather',choices=['live','clean','dust','wash'])
 p.add_argument('--inputs',default='data/maps/rc3/inputs.json')
 p.add_argument('--hour',type=int,choices=range(24),default=12)
+p.add_argument('--live-weather',action='store_true',help='Fetch real-time Open-Meteo + CAMS weather for the active map')
+p.add_argument('--live-hour',type=int,choices=range(24),default=None,help='With --live-weather: preview today Open-Meteo hourly forecast at local hour 0..23')
 for opt,value in [('cloud',0.),('wind',.18),('aod',0.),('rain',0.)]:p.add_argument('--'+opt,type=float,default=value)
 args=p.parse_args();gui=not args.out and not args.check
 if args.out:args.out.mkdir(exist_ok=False,parents=True)
@@ -76,7 +78,9 @@ def run():
  tr,rp,ann=product('Beauty',960,540,13.)
  def shot(name,eye,target,n=12):
   tr.Set(Gf.Matrix4d().SetLookAt(eye,target,Gf.Vec3d(0,0,1)).GetInverse())
-  step(n);img=ann[0].get_data()[:,:,:3].copy();assert img.std()>4
+  step(n);img=ann[0].get_data()[:,:,:3].copy()
+  min_std=0.2 if (maps and getattr(args,'live_weather',False) and weather.last_el<=0) else 4.0
+  assert img.std()>min_std,(name,float(img.std()))
   Image.fromarray(img).save(out/name,quality=94)
  shot('ground.png',point([2,-1.16,.86]),point([0,0,.19]),20)
  shot('rover.png',point([0,0,.6]),point([4,0,.49]))

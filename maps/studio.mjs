@@ -3,6 +3,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {zipSync,strToU8} from 'fflate'
 import {experiment,csv,day} from './model.mjs'
+import {fetchLiveWeather} from './live_weather.mjs'
 const $=id=>document.getElementById(id),{parks,textures,ref,maps={}}=window.inputs
 const labels={dubai:'Dubai · Fixed south',tracker:'Desert · Tracking',europe:'Grassland · 2P',agrisolar:'Agrisolar · Crops',...window.inputs.labels}
 const V=(...v)=>new T.Vector3(...v),rad=Math.PI/180
@@ -13,6 +14,7 @@ const controls=new OrbitControls(cam,renderer.domElement);controls.maxDistance=O
 new ResizeObserver(()=>{const w=$('view').clientWidth,h=$('view').clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}).observe($('view'))
 
 let manual=null,scene,site,layout,sim,robot,sun,points,modules,hour,route,mode='orbit',running=false,time=0,d=0,wh=0,energy=0,log=[],pulse=false,rate=0
+const live={enabled:false,mode:'now',data:null,entry:null,timer:null,error:null}
 const select=(id,values,names={})=>{let prior=$(id).value;$(id).replaceChildren(...values.map(v=>new Option(names[v]||v,v)));if(values.map(String).includes(prior))$(id).value=prior}
 const unique=a=>Array.from(new Set(a))
 const all=Object.values(parks)
@@ -104,7 +106,7 @@ function save(name,content){
  el.click();setTimeout(()=>URL.revokeObjectURL(el.href),5000)
 }
 $('day').onclick=()=>{
- const files=day(layout,sim)
+ const files=day(layout,sim,live.enabled&&live.data?live.data:null)
  const data=zipSync(Object.fromEntries(Object.entries(files).map(([k,v])=>[k,strToU8(v)])),{level:1})
  save('24h.zip',data)
 }
@@ -235,6 +237,8 @@ function load(){
  choose();$('panel').value=(layout.targets??[selected])[0];pick()
  $('run').textContent='Drive'
  $('spec').textContent=(layout.modules||sim.panels.length).toLocaleString('en')+' modules · '+layout.terrain+' · '+(land?(layout.length/1000).toFixed(1)+' km patrol':layout.length.toFixed(1)+' m lane')+(maps[layout.preset]?' · Isaac Sim: bash studio/isaac-map.sh '+maps[layout.preset].name:'')
+ if(live.enabled)refreshLive(true)
+ else renderLiveCard()
 }
 function view(name){
  mode=name;controls.enabled=mode==='orbit'||mode==='closeup'
@@ -249,14 +253,94 @@ function view(name){
  cam.near=land&&mode==='orbit'?.5:.025;cam.updateProjectionMatrix()
  if(controls.enabled)controls.update()
 }
+function renderLiveCard(){
+ const card=$('liveCard'),btn=$('liveBtn'),nowBtn=$('liveNow'),refBtn=$('liveRefresh'),hdr=$('hdrMeta')
+ btn.classList.toggle('active',live.enabled)
+ btn.textContent=live.enabled?'Live weather: ON':'Live weather'
+ nowBtn.style.display=live.enabled?'':'none'
+ refBtn.style.display=live.enabled?'':'none'
+ nowBtn.classList.toggle('active',live.enabled&&live.mode==='now')
+ card.classList.remove('live-on','live-err')
+ if(live.error){
+  card.classList.add('live-err')
+  card.innerHTML='<span class=badge>OFFLINE</span>Live fetch failed ('+live.error+'). Manual controls remain active.'
+  if(hdr)hdr.textContent='Maps RC4  /  Manual synthetic weather'
+  return
+ }
+ if(!live.enabled||!live.data||!live.entry){
+  card.innerHTML='<span class=badge>MANUAL</span>Synthetic clear-sky weather · click <b>Live weather</b> for real-time Open-Meteo + CAMS data.'
+  if(hdr)hdr.textContent='Maps RC4  /  Live Weather & Synthetic Physics'
+  return
+ }
+ card.classList.add('live-on')
+ const d=live.data,e=live.entry,isNight=e.sun.elevation<=0
+ const tag=live.mode==='now'?'LIVE NOW':'TODAY '+String(e.hour).padStart(2,'0')+':00'
+ card.innerHTML='<span class="badge on">'+tag+'</span><b>'+d.site_name+'</b><br>'
+  +d.source+' · '+e.time.replace('T',' ')+' '+(d.tz_abbr||d.timezone)+'<br>'
+  +e.temp_c.toFixed(1)+' °C · RH '+e.rh_pct+'% · Cloud '+e.cloud_pct+'% · Wind '+e.wind_mps.toFixed(1)+' m/s<br>'
+  +'Rain '+e.rain_mm_h.toFixed(1)+' mm/h · AOD '+e.aod.toFixed(2)+' · Dust '+e.dust_ug_m3.toFixed(0)+' µg/m³<br>'
+  +(isNight?'Night at site (Sun el '+e.sun.elevation.toFixed(1)+'° · drag Local hour to preview today)':'Sun el '+e.sun.elevation.toFixed(1)+'° · az '+e.sun.azimuth.toFixed(0)+'° · DNI '+e.dni_w_m2.toFixed(0)+' · DHI '+e.dhi_w_m2.toFixed(0)+' W/m²')
+ if(hdr)hdr.textContent='LIVE · '+d.site_name+' · '+e.time.replace('T',' ')+' '+(d.tz_abbr||'')
+}
+function applyLiveEntry(entry){
+ live.entry=entry
+ $('hour').value=String(entry.hour)
+ $('cloud').value=String(Math.round(entry.cloud_pct))
+ $('aod').value=String(Math.min(1,entry.aod).toFixed(2))
+ $('wind').value=String(entry.wind_east_mps.toFixed(2))
+ $('rain').value=String(Math.min(80,Math.round(entry.rain_mm_h/5)*5))
+ rain=entry.rain_mm_h
+ hour=layout.power?.find?.(r=>r.hour===entry.hour)
+ sim.site.sun={...entry.sun,shade:layout.sky[entry.hour]?.shade}
+ sim.update({cloud:entry.cloud,aod:entry.aod,wind:entry.wind_east_mps,wind_speed_mps:entry.wind_mps,ambient_c:entry.temp_c,elev:entry.sun.elevation})
+ for(const [k,u] of Object.entries({hour:':00',wind:' m/s',cloud:'%',aod:'',speed:' m/s'}))$(k+'V').value=$(k).value+u
+ $('rainV').value=entry.rain_mm_h.toFixed(1)+' mm/h'
+ scene.fog.density=haze()+Math.max(0,Math.min(1,entry.aod)-.12)*(maps[layout.preset]?.014:.056)
+ renderLiveCard();sample()
+}
+async function refreshLive(forceNow=false,forceFetch=false){
+ const targetPreset=layout.preset
+ live.error=null
+ $('liveCard').innerHTML='<span class=badge>LOADING</span>Fetching Open-Meteo + CAMS live weather for '+targetPreset+'...'
+ try{
+  const data=await fetchLiveWeather(targetPreset,globalThis.fetch,{force:forceFetch})
+  if(!live.enabled||layout.preset!==targetPreset)return
+  live.data=data
+  if(forceNow||live.mode==='now'){live.mode='now';applyLiveEntry(data.current)}
+  else applyLiveEntry(data.hourly[+$('hour').value]||data.current)
+ }catch(err){
+  live.error=err?.message||String(err)
+  live.enabled=false
+  if(live.timer){clearInterval(live.timer);live.timer=null}
+  renderLiveCard()
+ }
+}
+async function setLiveWeather(on,hourOpt=null){
+ live.enabled=!!on;live.error=null
+ if(live.timer){clearInterval(live.timer);live.timer=null}
+ if(!live.enabled){
+  live.entry=null;weather();renderLiveCard();sample();return
+ }
+ live.mode=hourOpt===null?'now':'hourly'
+ if(hourOpt!==null)$('hour').value=String(hourOpt)
+ await refreshLive(hourOpt===null)
+ if(live.enabled)live.timer=setInterval(()=>{if(live.enabled&&live.mode==='now')refreshLive(true)},300000)
+}
 function weather(){
+ if(live.enabled&&live.data&&live.data.preset===layout.preset){
+  const h=+$('hour').value
+  live.mode='hourly'
+  const entry=live.data.hourly[h]||live.data.current
+  applyLiveEntry(entry)
+  return
+ }
  const cloud=+$('cloud').value/100,aod=+$('aod').value,wind=+$('wind').value
  rain=+$('rain').value
  const h=+$('hour').value
  hour=layout.power?.find?.(r=>r.hour===h);sim.site.sun=layout.sky[h]
- sim.update({cloud,aod,wind,elev:sim.site.sun.elevation})
+ sim.update({cloud,aod,wind,ambient_c:25,wind_speed_mps:null,elev:sim.site.sun.elevation})
  for(const [k,u] of Object.entries({rain:' mm/h',hour:':00',wind:' m/s',cloud:'%',aod:'',speed:' m/s'}))$(k+'V').value=$(k).value+u
- scene.fog.density=haze()+aod*.056
+ scene.fog.density=haze()+aod*(maps[layout.preset]?.014:.056)
 }
 function sample(){
  const r=read(),h=hour||{}
@@ -277,7 +361,7 @@ function sample(){
  const light=Object.values(h.crop_light||{}).map(x=>x.fraction)
  $('note').textContent=(manual?.blocked?'Blocked · ':'')+travel.toFixed(1)+' m travelled · '+time.toFixed(1)+' s · '+sim.site.rating+' W/module · '+(rate/1000).toFixed(3)+' kW AC · direct row shading. '+(light.length?'Clear-sky crop light '+(Math.min(...light)*100).toFixed(0)+'–'+(Math.max(...light)*100).toFixed(0)+'%.':'')
  if(!log.length||time-log.at(-1).elapsed_s>=.999||time===log.at(-1).elapsed_s||!running&&!pulse&&!manual){
-  log.push({row_w:Object.fromEntries(Object.entries(r.rows).map(([k,v])=>[k,v.dc])),panel_id:p.id,panel_dc_w:q.dc,panel_clean_dc_w:q.clean,...q,seed:layout.seed,park:layout.preset,hour:+$('hour').value,elapsed_s:time,distance_m:travel,wh,ac_wh:energy,ac_w:rate,dc_w:r.watts,retained_kg:r.retained,cloud:sim.c.cloud,aod:sim.c.aod,wind:sim.c.wind,rain})
+  log.push({row_w:Object.fromEntries(Object.entries(r.rows).map(([k,v])=>[k,v.dc])),panel_id:p.id,panel_dc_w:q.dc,panel_clean_dc_w:q.clean,...q,seed:layout.seed,park:layout.preset,hour:+$('hour').value,elapsed_s:time,distance_m:travel,wh,ac_wh:energy,ac_w:rate,dc_w:r.watts,retained_kg:r.retained,cloud:sim.c.cloud,aod:sim.c.aod,wind:sim.c.wind,wind_speed_mps:sim.wind_speed_mps??Math.abs(sim.c.wind),ambient_c:sim.ambient_c??25,rain,weather_mode:live.enabled?('live_'+live.mode):'manual',weather_source:live.enabled?live.data?.source:'synthetic_clear_sky',observed_time:live.enabled?live.entry?.time:null,dust_ug_m3:live.enabled?live.entry?.dust_ug_m3:null})
  }
 }
 function sunlight(s,b){
@@ -288,13 +372,18 @@ function sunlight(s,b){
  scene.fog.color.copy(scene.background)
 }
 for(const k of ['park','seed','stage'])$(k).onchange=filter
-for(const k of ['hour','rain','cloud','aod','wind','speed'])$(k).oninput=()=>{weather();sample()}
+$('hour').oninput=()=>{weather();if(!live.enabled)sample()}
+for(const k of ['rain','cloud','aod','wind'])$(k).oninput=()=>{if(live.enabled){live.enabled=false;live.entry=null;if(live.timer){clearInterval(live.timer);live.timer=null}renderLiveCard()}weather();sample()}
+$('speed').oninput=()=>{for(const [k,u] of Object.entries({speed:' m/s'}))$(k+'V').value=$(k).value+u}
+$('liveBtn').onclick=()=>setLiveWeather(!live.enabled)
+$('liveNow').onclick=()=>{if(live.enabled&&live.data){live.mode='now';applyLiveEntry(live.data.current)}}
+$('liveRefresh').onclick=()=>{if(live.enabled)refreshLive(live.mode==='now',true)}
 for(const k of ['orbit','chase','nav','closeup'])$(k).onclick=()=>view(k)
 $('reset').onclick=load
 $('pulse').onclick=()=>{if(pulse)return;sim.state.issued=0;sim.site.injection=[selected];pulse=true;view('closeup')}
 $('wash').onclick=()=>{sim.wash();sample()}
 $('run').onclick=()=>{returning=!!manual&&trail.length>0;if(!returning)manual=null;running=!running;$('run').textContent=running?'Pause':'Drive';if(running)view('chase')}
-$('export').onclick=()=>save('observations.json',JSON.stringify({profile:'Maps RC1',layout:layout.hash,log,events:sim.state.events}))
+$('export').onclick=()=>save('observations.json',JSON.stringify({profile:'Maps RC4',layout:layout.hash,weather_mode:live.enabled?('live_'+live.mode):'manual',weather_source:live.enabled?live.data?.source:'synthetic_clear_sky',weather_observed_time:live.enabled?live.entry?.time:null,log,events:sim.state.events}))
 const keys=new Set(),axis=(a,b)=>+a.some(k=>keys.has(k))-+b.some(k=>keys.has(k))
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(!/^(arrow(up|down|left|right)|[wasd])$/.test(k)||/SELECT|INPUT/.test(document.activeElement.tagName))return;keys.add(k);e.preventDefault()})
 addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));addEventListener('blur',()=>keys.clear())
@@ -310,7 +399,7 @@ function steer(dt){
  if(go&&!manual.blocked){manual.x=x;manual.y=y;travel+=Math.abs(v)}
  return true
 }
-window.studio={get robot(){return robot.position.toArray()},get modules(){return sim.panels.length},get blocked(){return manual?.blocked},clear:(x,y)=>clear(x,y),warp:(x,y,a)=>{manual={x,y,a,blocked:false};view('chase')}}
+window.studio={get ready(){return !!sim},get robot(){return robot.position.toArray()},get modules(){return sim.panels.length},get blocked(){return manual?.blocked},read:()=>read(),get liveWeather(){return {enabled:live.enabled,mode:live.mode,site:live.data?.site_name||null,source:live.data?.source||null,hour:live.entry?.hour??null,observed_time:live.entry?.time||null,temp_c:live.entry?.temp_c??null,cloud_pct:live.entry?.cloud_pct??null,aod:live.entry?.aod??null,dust_ug_m3:live.entry?.dust_ug_m3??null,dni_w_m2:live.entry?.dni_w_m2??null,sun_el:live.entry?.sun?.elevation??null,error:live.error}},enableLiveWeather:(on,h=null)=>setLiveWeather(on,h),clear:(x,y)=>clear(x,y),warp:(x,y,a)=>{manual={x,y,a,blocked:false};view('chase')}}
 let last=performance.now(),acc=0
 function frame(now){
  const dt=Math.min(.15,(now-last)/1000);acc+=dt;last=now
