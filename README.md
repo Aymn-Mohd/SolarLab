@@ -2,7 +2,7 @@
 
 <img src="assets/icon.svg" width="68" height="68" alt="SolarLab logo" />
 
-# ☀️ SolarLab
+# SolarLab
 
 ### A Physics-Coupled Solar-Farm Simulator for Autonomous Rover Inspection, Soiling Estimation & Cleaning Scheduling
 
@@ -43,7 +43,7 @@
 > **SolarLab** is a configuration-driven NVIDIA Isaac Sim 5.1, ROS 2 Humble, and WebGL 2
 > platform for agrisolar and utility-scale PV rover research. It couples photorealistic
 > solar-farm environments, the **UGV Ratel X** inspection rover, physically grounded
-> RGB-D / RTX LiDAR / IMU sensors, 4,096-parcel dust settling & wash transport,
+> RGB-D / RTX LiDAR / IMU / thermal sensors, 4,096-parcel dust settling & wash transport,
 > per-module PVWatts/SAPM electrical modeling, live **Open-Meteo + CAMS** weather,
 > and overnight cleaning energy accounting in one reproducible stack.
 
@@ -58,7 +58,7 @@
 > and packaged `SolarLab-Studio.html` builds. See [Setup](docs/github/setup.md) and
 > [Status & Limits](docs/github/status-and-limits.md) before citing results.
 
-## 🧭 Overview
+## Overview
 
 Every run pairs a declarative site & experiment configuration
 ([`configs/maps.yaml`](configs/maps.yaml) or [`configs/farm.yaml`](configs/farm.yaml))
@@ -71,32 +71,32 @@ navigation checks, and FAST-LIO2 / ORB-SLAM3 / KISS-ICP / VPR benchmarking.
 
 ```mermaid
 flowchart LR
-    CFG["⚙️ configs/maps.yaml\n& configs/farm.yaml"] --> CORE["☀️ SolarLab Shared Physics\n(PVWatts/SAPM + 4,096-Parcel Dust)"]
-    WX["🌦️ Open-Meteo + CAMS\n(Live Weather & AOD)"] -. "optional --live-weather" .-> CORE
-    CORE --> CPU["📊 CPU Energy & Cleaning\n(sim.py -> Parquet / Policies)"]
-    CORE --> STUDIO["🌐 SolarLab Studio RC4\n(WebGL 2 -> Row/Panel CSV & 24h ZIP)"]
-    CORE --> ISAAC["🚀 Isaac Sim 5.1 Runtime\n(/World map variants + UGV Ratel X)"]
+    CFG["configs/maps.yaml\n& configs/farm.yaml"] --> CORE["SolarLab Shared Physics\n(PVWatts/SAPM + 4,096-Parcel Dust)"]
+    WX["Open-Meteo + CAMS\n(Live Weather & AOD)"] -. "optional --live-weather" .-> CORE
+    CORE --> CPU["CPU Energy & Cleaning\n(sim.py -> Parquet / Policies)"]
+    CORE --> STUDIO["SolarLab Studio RC4\n(WebGL 2 -> Row/Panel CSV & 24h ZIP)"]
+    CORE --> ISAAC["Isaac Sim 5.1 Runtime\n(/World map variants + UGV Ratel X)"]
 
-    ISAAC --> SENSOR["📡 RGB-D / OS1-32 RTX LiDAR / 200 Hz IMU"]
-    ISAAC --> GT["📍 Ground Truth Trajectory"]
-    SENSOR --> ROS["🤖 ROS 2 Humble"]
+    ISAAC --> SENSOR["RGB-D / OS1-32 RTX LiDAR / 200 Hz IMU"]
+    ISAAC --> GT["Ground Truth Trajectory"]
+    SENSOR --> ROS["ROS 2 Humble"]
     GT --> ROS
-    ROS --> SLAM["🧭 FAST-LIO2 / KISS-ICP / ORB-SLAM3 / VPR"]
+    ROS --> SLAM["FAST-LIO2 / KISS-ICP / ORB-SLAM3 / VPR"]
 ```
 
-### ✨ Highlights
+### Highlights
 
-- 🏜️ **Three diverse solar-park environments** — switch live via `/World` USD `map` variants across **Al Maktoum Desert (`sand`)**, **European Grassland (`europe`)**, and **Agrisolar (`agri`)** with 4K PBR terrain, HDRI skies, and clean framed glass PV modules.
-- 🛞 **UGV Ratel X 6×6 rover** — consistent visual + PhysX collision footprint across Isaac Sim and WebGL Studio, traversing multi-corridor serpentine routes and headlands with clearance-checked navigation.
-- ⚡ **Per-module electrical & dust coupling** — unique module IDs, row-level and panel-level `dc_w`, `clean_dc_w`, `ac_w`, `sr`, `cell_c`, `poa_w_m2`, `transmission`, and `beam_shade` coupled to 4,096 airborne/settled dust parcels, rainfall wash, and full wash.
-- 🌦️ **Real-time Open-Meteo + CAMS weather** — one-click **Live weather** in Studio and `--live-weather` / `--live-hour` in Isaac Sim inject live temperature, humidity, cloud cover, wind, rain, DNI/DHI irradiance, AOD, and mineral dust (µg/m³) with zero API keys.
-- 📷 **Multi-modal robotics sensing** — synchronized `640×480` RGB-D with Beer-Lambert AOD aerial haze, 32-channel Ouster OS1 RTX LiDAR (`10 Hz`), 200 Hz noisy IMU, wheel+gyro dead-reckoning, and TUM/PCD exports.
-- 🤖 **Live ROS 2 Humble + FAST-LIO2 SLAM** — single-command launcher with optional RViz2, `/rover/cmd_vel` teleoperation, live `/Odometry` & `/cloud_registered` mapping, and reproducible benchmark evaluation.
-- 🧪 **CPU-only energy & cleaning benchmark** — zero-GPU Python 3.12 simulator (`sim.py`) for 120-day seeded soiling trajectories, night-cleaning net-kWh comparisons, and causal GRU/Kalman estimators.
+- **Three diverse solar-park environments** — switch live via `/World` USD `map` variants across **Al Maktoum Desert (`sand`)**, **European Grassland (`europe`)**, and **Agrisolar (`agri`)** with 4K PBR terrain, HDRI skies, and clean framed glass PV modules.
+- **UGV Ratel X 6×6 rover** — consistent visual + PhysX collision footprint across Isaac Sim and WebGL Studio, traversing multi-corridor serpentine routes and headlands with clearance-checked navigation.
+- **Per-module electrical & dust coupling** — unique module IDs, row-level and panel-level `dc_w`, `clean_dc_w`, `ac_w`, `sr`, `cell_c`, `poa_w_m2`, `transmission`, and `beam_shade` coupled to 4,096 airborne/settled dust parcels, rainfall wash, and full wash.
+- **Real-time Open-Meteo + CAMS weather** — one-click **Live weather** in Studio and `--live-weather` / `--live-hour` in Isaac Sim inject live temperature, humidity, cloud cover, wind, rain, DNI/DHI irradiance, AOD, and mineral dust (µg/m³) with zero API keys.
+- **Multi-modal robotics sensing** — synchronized `640×480` RGB-D with Beer-Lambert AOD aerial haze, 32-channel Ouster OS1 RTX LiDAR (`10 Hz`), 200 Hz noisy IMU, analytic thermal/semantic/instance/GNSS/2-D scan streams, and TUM/PCD/MCAP exports.
+- **Live ROS 2 Humble + FAST-LIO2 SLAM** — single-command launcher with optional RViz2, `/rover/cmd_vel` teleoperation, live `/Odometry` & `/cloud_registered` mapping, and reproducible benchmark evaluation.
+- **CPU-only energy & cleaning benchmark** — zero-GPU Python 3.12 simulator (`sim.py`) for 120-day seeded soiling trajectories, night-cleaning net-kWh comparisons, and causal GRU/Kalman estimators.
 
 ---
 
-## 🌦️ Atmosphere, Dust & Live Weather Defaults
+## Atmosphere, Dust & Live Weather Defaults
 
 By default, runs use deterministic **pvlib Ineichen clear-sky** irradiance (`seed 100`, `hour 12`, `cloud 0`, `aod 0`, `rain 0`) so experiments remain strictly reproducible. Dust deposition runs a 4,096-parcel advection/settling model with exponential rainfall wash and full wash resets; **seeds `0–4` are kept permanently sealed** for final thesis evaluation.
 
@@ -144,13 +144,13 @@ Counts reflect the RC3/RC4 baseline. See [Maps, Studio & Exports](docs/github/ma
 
 ---
 
-## 📋 Requirements
+## Requirements
 
 | Component | Requirement |
 |:---|:---|
 | **Operating system** | Ubuntu 22.04 LTS for Isaac Sim / ROS 2; macOS or Linux for CPU sim & browser Studio |
 | **NVIDIA Isaac Sim** | 5.1 standalone (`$HOME/isaac-sim/.../python.sh`) |
-| **ROS 2** | Humble Hawksbill (optional; required for live FAST-LIO2 SLAM & ROS topics) |
+| **ROS 2** | Humble Hawksbill (optional; required for live FAST-LIO2 SLAM, bags & digital-twin bridge) |
 | **Python** | 3.12 for CPU energy simulation, tests, and evaluation scripts |
 | **Node.js** | 20+ for Studio bundling (`maps/web.mjs`) and shared JS physics runtime (`maps/runtime.mjs`) |
 | **GPU** | NVIDIA RTX GPU (verified on RTX 4070 Laptop 8 GB VRAM) |
@@ -163,7 +163,7 @@ Counts reflect the RC3/RC4 baseline. See [Maps, Studio & Exports](docs/github/ma
 
 ---
 
-## ⚙️ Installation
+## Installation
 
 ### 1. Clone SolarLab
 
@@ -202,7 +202,7 @@ See the full workstation guide in [`docs/github/setup.md`](docs/github/setup.md)
 <tr>
 <td width="50%" valign="top">
 
-### 📊 CPU Simulation (Any Machine)
+### CPU Simulation (Any Machine)
 
 Run a seeded 120-day PV energy & cleaning simulation without a GPU:
 
@@ -219,7 +219,7 @@ Outputs hourly & daily Parquet tables, layout JSON, mission log, and run card un
 </td>
 <td width="50%" valign="top">
 
-### 🚀 Isaac Sim + Live Weather & SLAM (GPU)
+### Isaac Sim + Live Weather & SLAM (GPU)
 
 Launch interactive inspection or live ROS 2 FAST-LIO2 SLAM on any map (`sand`, `europe`, `agri`):
 
@@ -260,7 +260,7 @@ bash studio/isaac-slam.sh sand --out runs/my_slam_run --weather clean
 
 ---
 
-## 🔧 Configuration
+## Configuration
 
 [`configs/maps.yaml`](configs/maps.yaml) controls the active Isaac Sim map and asset
 locations; [`configs/farm.yaml`](configs/farm.yaml) controls the CPU farm geometry,
@@ -294,26 +294,68 @@ maps:
 
 ---
 
-## 📡 Runtime Interfaces (ROS 2 Humble)
+## 📡 ROS 2 Humble Interfaces & Topics
 
-When running [`studio/isaac-slam.sh`](studio/isaac-slam.sh) ([`maps/live_slam.py`](maps/live_slam.py)),
-SolarLab exposes standard ROS 2 Humble interfaces (`ROS_LOCALHOST_ONLY=1`, default `ROS_DOMAIN_ID=105`):
+SolarLab exposes **three distinct ROS 2 Humble interfaces** (all with `ROS_LOCALHOST_ONLY=1`). Do not mix their TF trees or RViz configs; see [`docs/github/ros2-slam-sensors.md`](docs/github/ros2-slam-sensors.md) for calibration and domain details.
 
-| Interface | Topic | Type / Frame |
-|:---|:---|:---|
-| Command input | `/rover/cmd_vel` | `geometry_msgs/Twist` (overrides autonomous patrol while active) |
-| RGB image | `/rover/rgb/image_raw` | `sensor_msgs/Image` (`rgb8`, `640×480`, `camera_optical`, Beer-Lambert AOD haze) |
-| Depth image | `/rover/depth/image_raw` | `sensor_msgs/Image` (`camera_optical`) |
-| Camera calibration | `/rover/rgb/camera_info` | `sensor_msgs/CameraInfo` (`camera_optical`) |
-| 3-D RTX LiDAR | `/velodyne_points` | `sensor_msgs/PointCloud2` (Velodyne 24-byte layout, `lidar_link`, `10 Hz`) |
-| IMU | `/imu/data` | `sensor_msgs/Imu` (`imu_link`, `200 Hz`, seeded accel/gyro noise) |
-| Wheel + gyro odometry | `/rover/odom` | `nav_msgs/Odometry` |
-| Ground truth path | `/rover/GT_Trajectory` | `nav_msgs/Path` (`camera_init`) |
-| Live SLAM odometry | `/Odometry` | `nav_msgs/Odometry` (published by FAST-LIO2) |
-| Registered 3-D map | `/cloud_registered` | `sensor_msgs/PointCloud2` (saved to `fastlio_map.pcd`) |
-| Transforms & clock | `/tf`, `/clock` | `tf2_msgs/TFMessage`, `rosgraph_msgs/Clock` |
+### A. Live Isaac Sim + FAST-LIO2 SLAM (`studio/isaac-slam.sh` / `maps/live_slam.py`, `ROS_DOMAIN_ID=105`)
 
-| Sensor (UGV Ratel X) | Mount Offset (`base_link`, m) | Default Specification |
+| Topic | Type | Direction / Source | Frame | Notes |
+|:---|:---|:---|:---|:---|
+| `/rover/cmd_vel` | `geometry_msgs/Twist` | Subscribed (`live_slam.py`) | `base_link` | Manual teleop velocity override |
+| `/rover/rgb/image_raw` | `sensor_msgs/Image` | Published (`live_slam.py`) | `camera_optical` | `rgb8`, `640×480`, `10 Hz`, Beer-Lambert AOD haze |
+| `/rover/depth/image_raw` | `sensor_msgs/Image` | Published (`live_slam.py`) | `camera_optical` | Metric depth image, `10 Hz` |
+| `/rover/rgb/camera_info` | `sensor_msgs/CameraInfo` | Published (`live_slam.py`) | `camera_optical` | Pinhole intrinsics for RGB-D |
+| `/velodyne_points` | `sensor_msgs/PointCloud2` | Published (`live_slam.py`) | `lidar_link` | 32-ch OS1 RTX LiDAR (`x y z intensity time ring`), `10 Hz` |
+| `/imu/data` | `sensor_msgs/Imu` | Published (`live_slam.py`) | `imu_link` | `200 Hz` accel/gyro with seeded noise |
+| `/rover/odom` | `nav_msgs/Odometry` | Published (`live_slam.py`) | `odom` | Wheel + gyro odometry estimate |
+| `/rover/GT_Trajectory` | `nav_msgs/Path` | Published (`live_slam.py`) | `camera_init` | Ground truth trajectory (topic only) |
+| `/Odometry` | `nav_msgs/Odometry` | FAST-LIO2 → `live_slam.py` | `camera_init` | Live LiDAR-inertial SLAM odometry |
+| `/cloud_registered` | `sensor_msgs/PointCloud2` | FAST-LIO2 → `live_slam.py` | `camera_init` | Live registered 3-D map (`fastlio_map.pcd`) |
+| `/path` | `nav_msgs/Path` | FAST-LIO2 (external) | `camera_init` | Live SLAM path displayed in [`maps/slam.rviz`](maps/slam.rviz) |
+| `/tf` | `tf2_msgs/TFMessage` | Published (`live_slam.py`) | `map` → sensors | `map → base_link → imu_link → lidar_link`, `base_link → camera_optical` |
+| `/tf_static` | `tf2_msgs/TFMessage` | Published (`live_slam.py`) | static mounts | Static sensor extrinsics |
+| `/clock` | `rosgraph_msgs/Clock` | Published (`live_slam.py`) | — | Isaac simulation clock |
+
+### B. Recorded Map Sensor Bag (`maps/observe.py` + `maps/bag.py`, `ROS_DOMAIN_ID=85`)
+
+| Topic | Type | Frame | Content |
+|:---|:---|:---|:---|
+| `/clock` | `rosgraph_msgs/Clock` | — | Snapshot timestamp (`ns` from `summary.json`) |
+| `/tf` | `tf2_msgs/TFMessage` | `map`, `lidar`, `inspection_optical` | Estimated `map → lidar` pose and `lidar → inspection_optical` mount |
+| `/solarlab/lidar` | `sensor_msgs/PointCloud2` | `lidar` | `x y z intensity` point cloud in metres |
+| `/solarlab/imu` | `sensor_msgs/Imu` | `lidar` | Linear accelerations (m/s²) and angular rates (rad/s) |
+| `/solarlab/meters` | `std_msgs/String` | — | JSON snapshot: layout, per-row DC power (W), GNSS ENU, wheel angles |
+| `/solarlab/camera_info` | `sensor_msgs/CameraInfo` | `inspection_optical` | `160×120` inspection camera intrinsics |
+| `/solarlab/rgb` | `sensor_msgs/Image` | `inspection_optical` | `rgb8` inspection frame |
+| `/solarlab/depth` | `sensor_msgs/Image` | `inspection_optical` | `16UC1`, metres × 5000 |
+| `/solarlab/instance` | `sensor_msgs/Image` | `inspection_optical` | `16UC1` panel/object instance IDs |
+| `/solarlab/semantic` | `sensor_msgs/Image` | `inspection_optical` | `mono8` semantic class mask |
+| `/solarlab/thermal` | `sensor_msgs/Image` | `inspection_optical` | `16UC1`, centikelvin (`K × 100`) |
+
+### C. Digital-Twin Lifecycle Bridge & Nav2/EKF Stack (`twin/bridge.py`, `twin/nav.py`, `twin/nav.sh`, `ROS_DOMAIN_ID=85`)
+
+| Topic / Service | Type | Frame | Content |
+|:---|:---|:---|:---|
+| `/solarlab/rgb`, `/solarlab/depth`, `/solarlab/semantic`, `/solarlab/instance` | `sensor_msgs/Image` | `camera_link` | Multi-modal visual & mask streams (`rgb8`, `16UC1`, `mono8`) |
+| `/solarlab/thermal` | `sensor_msgs/Image` | `thermal_link` | `16UC1` thermal frame |
+| `/solarlab/camera_info`, `/solarlab/thermal_info` | `sensor_msgs/CameraInfo` | `camera_link` / `thermal_link` | RGB-D and thermal intrinsics |
+| `/solarlab/lidar` | `sensor_msgs/PointCloud2` | `lidar_link` | 3-D point cloud (`x y z intensity`) |
+| `/solarlab/scan` | `sensor_msgs/LaserScan` | `lidar_link` | 360° 2-D laser scan (`0.05–35 m`) |
+| `/solarlab/imu` | `sensor_msgs/Imu` | `imu_link` | IMU accelerations and angular velocities |
+| `/solarlab/gnss` | `sensor_msgs/NavSatFix` | `gnss_link` | Simulated GNSS fix with covariance |
+| `/solarlab/wheel` | `nav_msgs/Odometry` | `odom` → `base_link` | Noisy wheel odometry |
+| `/solarlab/gt/odom` | `nav_msgs/Odometry` | `map` → `gt_base` | Ground-truth odometry (evaluation only) |
+| `/solarlab/joint_states` | `sensor_msgs/JointState` | `base_link` | 4-wheel joint positions (`wheel_0`–`wheel_3`) |
+| `/solarlab/electrical` | `solarlab_msgs/Electrical` | `map` | Per-channel volts, amps, watts, irradiance, cell temperature |
+| `/solarlab/environment` | `solarlab_msgs/Environment` | `map` | Sun angles, cloud, per-row SR, corridor/row ID, mission & battery Wh |
+| `/clock`, `/tf`, `/tf_static`, `/diagnostics` | Standard ROS 2 types | `map` → `odom` → `base_link` | Simulation clock, TF tree, static sensor mounts, bridge diagnostics |
+| `/cmd_vel`, `/local_costmap/costmap`, `/odometry/filtered` | `Twist` / `OccupancyGrid` / `Odometry` | Nav2 / EKF | Used by `twin/nav.py`, `twin/nav.sh` (`robot_localization` + Nav2) |
+| `/solarlab_twin/reset` *(service)* | `std_srvs/srv/Trigger` | — | Checkpoint and restart bridge in a fresh sibling directory |
+
+### UGV Ratel X Sensor Mounts (Live Isaac Sim)
+
+| Sensor | Mount Offset (`base_link`, m) | Default Specification |
 |:---|:---|:---|
 | Forward RGB-D Camera | `[+0.35, 0.00, +0.62]` | `640×480`, `12 mm` focal / `20 mm` aperture, `0.04–25 m` valid depth |
 | 3-D RTX LiDAR (Ouster OS1) | `[0.00, 0.00, +0.85]` | 32 channels, `10 Hz`, `±22.5°` vertical FOV, `0.45–95 m`, `σ = 0.02 m` |
@@ -321,7 +363,7 @@ SolarLab exposes standard ROS 2 Humble interfaces (`ROS_LOCALHOST_ONLY=1`, defau
 
 ---
 
-## 🧩 System Ownership & Frames
+## System Ownership & Frames
 
 ```mermaid
 flowchart TD
@@ -338,7 +380,7 @@ flowchart TD
 
 ---
 
-## 📂 Project Structure
+## Project Structure
 
 <details open>
 <summary><b>Repository layout</b></summary>
@@ -376,7 +418,7 @@ SolarLab/
 │   ├── isaac-map.sh                # Launch Isaac Sim map inspection (GUI / headless / live weather)
 │   ├── isaac-slam.sh               # Launch Isaac Sim + ROS 2 Humble + FAST-LIO2 (+ RViz2)
 │   └── engine.js                   # Inverter & AC power model
-├── twin/                           # ROS 2 digital-twin bridge & sensor replay helpers
+├── twin/                           # ROS 2 digital-twin bridge, Nav2/EKF & sensor replay
 ├── v8/                             # Dust parcel engine (v8/dust/engine.mjs) & pose transforms
 ├── v86/                            # UGV Ratel X rover USD loader & materials
 └── v88/                            # Headless/GUI Isaac Sim driver (drive.py) & GPU lock wrapper
@@ -400,6 +442,6 @@ SolarLab/
 
 ---
 
-## 📄 Attribution & Licence
+## Attribution & Licence
 
 No public repository licence is assigned yet (see [`docs/licences.md`](docs/licences.md)); treat this repository as private research code. Third-party 3D models, 4K PBR textures, HDRIs, rover geometry, and live weather data retain their respective CC0-1.0, CC-BY-4.0, and Apache-2.0 licences as recorded in [`maps/CREDITS.md`](maps/CREDITS.md).
