@@ -1,11 +1,10 @@
 """CPU verification of native stage, materials, control packets and obstacles."""
 from pxr import Usd,UsdPhysics,UsdUtils
-import argparse,json
+import argparse
 from pathlib import Path
 from maps.native import Native
 from maps.farm import Farm
 from v88.site import Site
-import numpy as np
 root=Path('data/maps/rc1/SolarLab-Maps.usda')
 layers,assets,missing=UsdUtils.ComputeAllDependencies(str(root))
 print('dependencies',len(layers),len(assets),missing)

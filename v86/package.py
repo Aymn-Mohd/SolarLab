@@ -1,5 +1,5 @@
 from pathlib import Path
-import json,shutil,cv2,numpy as np
+import json,shutil,cv2
 r=Path('releases/v0.8.6-dev');d=Path('data/v86')
 metrics={}
 def read(path):return json.loads(path.read_text())

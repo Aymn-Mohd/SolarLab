@@ -4,7 +4,7 @@ The survey photo is read from above. Panel tables are found by colour and their 
 white frame lines. Each table's height, tilt and bend come from the scan surface. The scanned tables are
 then cut out, the ground below them is filled in, and everything solid gets collision geometry.
 """
-import json, math, zipfile, hashlib, base64, cv2, numpy as np
+import json, math, zipfile, hashlib, cv2, numpy as np
 from pathlib import Path
 from scipy import ndimage as nd
 from scipy.interpolate import griddata

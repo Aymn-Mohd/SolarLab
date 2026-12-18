@@ -1,5 +1,5 @@
 """Collect generated layouts and downsampled visual assets for the offline Studio."""
-import cv2,numpy as np,base64,sys,json,hashlib
+import cv2,numpy as np,base64,sys,json
 from pathlib import Path
 from .site import Site
 out=Path(sys.argv[1]);out.mkdir(exist_ok=False,parents=True)

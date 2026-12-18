@@ -4,7 +4,6 @@ from v86.ground import bind
 from pathlib import Path
 from pxr import UsdShade as S,Usd,UsdGeom as U,UsdLux as L,Gf,Sdf
 import numpy as np,sys,json,math,cv2
-from scipy.spatial.transform import Rotation
 def make(site,out,state='dusty'):
  if out.exists():raise FileExistsError(out)
  s=Usd.Stage.CreateNew(str(out.resolve()))

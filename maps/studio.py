@@ -3,7 +3,6 @@ from .modules import modules,shade
 import sys, json, base64, zipfile, yaml, cv2, numpy as np
 from pathlib import Path
 from pxr import Usd, UsdGeom as U
-from scipy.spatial.transform import Rotation
 from maps.farm import CELL, OCC, PX
 from scipy.ndimage import distance_transform_edt, label
 

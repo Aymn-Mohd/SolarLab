@@ -8,7 +8,7 @@ Supports:
     for KISS-ICP), and synchronized TUM RGB-D frames (for ORB-SLAM3 Mono/RGB-D and VPR).
 """
 from pathlib import Path
-import argparse, json, math, os, sys, time, traceback
+import argparse, json, os, sys, time, traceback
 import numpy as np
 from PIL import Image
 from scipy.spatial.transform import Rotation as Rot

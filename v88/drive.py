@@ -20,7 +20,7 @@ if args.out:args.out.mkdir(exist_ok=False,parents=True)
 app=SimulationApp(dict(headless=not gui,width=960,height=540,multi_gpu=False,renderer='RaytracedLighting',anti_aliasing=1))
 import omni.usd,omni.replicator.core as rep,carb
 from isaacsim.core.utils.viewports import set_camera_view
-from pxr import UsdGeom as U,Usd,Gf
+from pxr import UsdGeom as U,Gf
 from v86.ground import rover
 from v88.site import Site as Park
 from maps.farm import Farm

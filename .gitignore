@@ -27,3 +27,20 @@ studio/dist/
 .pytest_cache/
 .env
 .env.local
+
+# OS / editor / cache junk
+Thumbs.db
+*.py[cod]
+*.swp
+*.swo
+*~
+*.tmp
+*.bak
+*.orig
+*.rej
+.idea/
+.vscode/
+.ipynb_checkpoints/
+.ruff_cache/
+.mypy_cache/
+node_modules/

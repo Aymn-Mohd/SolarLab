@@ -13,7 +13,7 @@ a=pa.parse_args();gui=not a.out and not a.check
 if a.out:a.out.mkdir(exist_ok=False,parents=True)
 app=SimulationApp(dict(headless=not gui,width=960,height=540,multi_gpu=False,renderer='RaytracedLighting',anti_aliasing=1))
 import omni.usd,omni.replicator.core as rep,carb
-from pxr import UsdGeom as U,Usd,Sdf,Gf,UsdLux as L
+from pxr import UsdGeom as U,Sdf,Gf,UsdLux as L
 from v86.ground import rover,bind
 from isaacsim.core.utils.viewports import set_camera_view
 def run():
