@@ -1,10 +1,10 @@
 # Maps, Studio and exports
 
-> **Track A: RC3 baseline.** These guides describe commit `f14b921` (SolarLab RC3) in this repository. Anything they name is tracked here, unless the text marks it as a private prerequisite. A clone does not include those prerequisites.
+> **Track A: RC3/RC4 baseline.** These guides describe the SolarLab RC3 layout (commit `f14b921`) plus the RC4 / Final Revision changes in this repository. Anything they name is tracked here, unless the text marks it as a private prerequisite. A clone does not include those prerequisites.
 
 Three things use the same maps: the browser **Maps Studio** (offline HTML), the **Isaac Sim** stage (GPU), and the **day and snapshot exports** (CSV, from Node). The counts and IDs below are read from `configs/maps.yaml` and the RC3 `inputs.json` workstation build, not from older notes.
 
-## Maps at a glance (RC3)
+## Maps at a glance (RC3/RC4)
 
 | Config key | Title | Preset in inputs | Modules | Physical rows | Notes |
 | --- | --- | --- | ---: | ---: | --- |
@@ -12,16 +12,18 @@ Three things use the same maps: the browser **Maps Studio** (offline HTML), the 
 | `europe` | Solar Farm in Europe | `europe` (stage `mature`) | 10,824 | 24 (keys 0 to 23) | Whole drone scan. The farm width is an assumed 210 m, because the scan has no scale |
 | `agri` | Agriculture PhotoVoltaic | `agrisolar` (stage `mature`) | 200 | 5 (keys 0 to 4) | 110 kWp at 550 W per module. `inputs.json` also has `harvested`, `mid` and `seedling` stages |
 
+RC4 adds the UGV Ratel X rover and optional real-time weather from Open-Meteo + CAMS (`--live-weather`, with `--live-hour 0..23` to preview a forecast hour) in the Isaac drive and SLAM scripts. Live weather needs internet and is CC-BY-4.0 data. All simulated data stay synthetic and are not calibrated against physical hardware.
+
 Module counts and row counts are from `inputs.json` (`catalogue` entries of kind `panel`). Europe's layout hash, `546f808f…`, matches the historical RC1 Europe export, so the Europe row structure is unchanged.
 
-**Historical RC1 numbers (do not cite as RC3):** sand had 60 modules in 5 rows and agri had 90 modules in 3 rows. Old exports and the `samples.mjs` assertions still use those counts. See [Status and limits](status-and-limits.md#rc3-versus-historical).
+**Historical RC1 numbers (do not cite as RC3):** sand had 60 modules in 5 rows and agri had 90 modules in 3 rows. Old exports still use those counts, and `samples.mjs` only accepts them as a legacy fallback. See [Status and limits](status-and-limits.md#rc3-versus-historical).
 
 ## Two Studios, one file name
 
 Two builds write a file called `SolarLab-Studio.html`. Check the page title before you cite a result.
 
-- **Standalone Studio** (`studio/`). `studio/build.js` writes `studio/dist/SolarLab-Studio.html`. The engine exports `VERSION = '0.7-dev'` (`studio/engine.js`, line 4), and `studio/cli.js` compares ZIP versions with it. `studio/package.json` says `0.4.0`. The two numbers are not reconciled here.
-- **Maps Studio** (`maps/web.mjs`). It writes `OUT/SolarLab-Studio.html` from the park inputs. Its page title is `SolarLab | Maps RC1` (`maps/studio.html`, line 1), and its observation export is labelled `Maps RC1` (`maps/studio.mjs`, line 297). Those are RC1 labels left in RC3 source.
+- **Standalone Studio** (`studio/`). `studio/build.js` writes `studio/dist/SolarLab-Studio.html`. The engine exports `VERSION = '0.7-dev'` (`studio/engine.js`, line 4), and `studio/cli.js` compares ZIP versions with it. `studio/package.json` is `0.7.0-dev`, aligned on the same line. The engine string is unchanged because `studio/kimber.test.js` and saved files pin it.
+- **Maps Studio** (`maps/web.mjs`). It writes `OUT/SolarLab-Studio.html` from the park inputs. Its page title is `SolarLab | Maps RC4` (`maps/studio.html`), its header and its observation export are labelled `Maps RC4` (`maps/studio.mjs`).
 
 ## Open the Maps Studio
 
@@ -36,7 +38,7 @@ Panels and controls seen in the RC3 template (`maps/studio.html`, labels verifie
 - Views and motion: **Overview**, **Drive**, **Follow**, **Rover**, **Reset**, **Mission**. After you click the view, W, A, S, D or the arrow keys steer the rover (`maps/studio.mjs` ignores keys while a select or input has focus).
 - Exports: **Row panels CSV**, **Rows CSV**, **All panels CSV**, **24 h dataset · ZIP**, **Export observation log**.
 
-Export behaviour (what a button does and when a reset happens) is described in `maps/README.md`. That page is an RC1 guide, so check its statements against the Studio you are using.
+Export behaviour (what a button does and when a reset happens) is described in `maps/README.md`. That page is now titled RC4, but some sections were written for RC1, so check its statements against the Studio you are using.
 
 The Studio does not read exports back. To reproduce one, re-run the same inputs (see [Reload and reproduce](#dataset-generation-and-reload)).
 
@@ -88,7 +90,7 @@ These steps need private inputs. A clone can only do the Node part once the inpu
 2. **Inputs.** `bash maps/inputs.sh OUT` runs `v88.build` on the sand and agri site folders named in the script, then `maps.studio`. `OUT` must not exist. It writes `OUT/inputs.json`. The script does not name the Europe site folder, so check that your `inputs.json` contains the `europe-100-mature` park (the RC3 workstation file does) before you build the HTML.
 3. **HTML.** `node maps/web.mjs OUT` bundles `maps/studio.mjs` with `studio/node_modules` and writes `OUT/SolarLab-Studio.html`. It refuses to overwrite.
 
-The Studio HTML embeds three.js and fflate, and it carries their licence notices. It is private until the owner decides on distribution.
+The Studio HTML embeds three.js and fflate, and it carries their licence notices. SolarLab source is MIT (root `LICENSE`); the embedded libraries and any third-party assets keep their own terms.
 
 ## Dataset generation and reload
 
@@ -114,22 +116,15 @@ node maps/days.mjs data/maps/rc3/inputs.json runs/maps/my-days
 
 The code path is `day()` in `maps/model.mjs`. It produced the historical Europe export used below. This pass did not run it on RC3 inputs, because a full day export takes a long CPU run.
 
-### Snapshot export (currently failing on RC3)
+### Snapshot export (fixed for RC3/RC4)
 
 ```bash
 node maps/samples.mjs data/maps/rc3/inputs.json runs/maps/my-samples
 ```
 
-On the RC3 inputs this fails at the first park with:
+`maps/samples.mjs` asserts the unique panel IDs equal the panel count, then checks the RC3/RC4 counts (`sand` 576 modules and 12 rows, `agri` 200 and 5, `europe` 10,824 and 24). If a legacy RC1 `inputs.json` is passed (sand 60 and 5, agri 90 and 3), it falls back to those counts, and it prints the detected profile for each park (`detected profile RC3/RC4` or `legacy RC1`). Any other count still fails. The fix is syntax-checked (`node --check`) but this pass did not re-run the full snapshot export, which is a long CPU run.
 
-```
-AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
-576 !== 60
-```
-
-The asserts in `maps/samples.mjs` still use the RC1 counts (`sand:60`, `agri:90`, rows `sand:5`, `agri:3`). They need the RC3 counts (`sand` 576 and 12 rows, `agri` 200 and 5 rows) before this command works. The file is identical on Track A and Track B, so the failure is in the tracked source. Do not use its output until the counts are updated.
-
-**Working alternative on RC3 (not run in this revision).** Use the day export. `maps/days.mjs` has no RC1 counts: it takes the mature park of each map, checks its own totals, and writes the files that `rows_example.py` reads. Run it where `data/` exists, then check each park:
+**Day export (not run in this revision).** `maps/days.mjs` has no RC1 counts: it takes the mature park of each map, checks its own totals, and writes the files that `rows_example.py` reads. Run it where `data/` exists, then check each park:
 
 ```bash
 node maps/days.mjs data/maps/rc3/inputs.json runs/maps/my-days
@@ -271,5 +266,5 @@ Run the same command with `--hour 0` for night. Power is zero, and `sr` is blank
 
 - Synthetic only. Module ratings, dust retention, thermal response and the Europe 210 m width are modelling assumptions. See [Status and limits](status-and-limits.md).
 - The 24-hour sweep holds the deposits, wind and cloud constant over the day. The `manifest.json` `method` text says so.
-- Exported manifests say `"profile": "Maps RC1"`. That label is written by the RC3 code (`maps/model.mjs`, line 105), so it is not a sign of an old file.
+- Exported manifests say `"profile": "Maps RC4"`, written by `maps/model.mjs`. Historical exports on the workstation still say `Maps RC1`.
 - No row or panel is a surveyed or metered quantity. Do not use the values as site loading or as field measurements.

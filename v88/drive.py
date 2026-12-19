@@ -9,6 +9,10 @@ p.add_argument('root',type=Path);p.add_argument('--out',type=Path)
 p.add_argument('--video',action='store_true');p.add_argument('--pilot',type=int,default=0)
 p.add_argument('--check',action='store_true')
 p.add_argument('--map',help='with a SolarLab-Maps.usda root: the map to open')
+p.add_argument('--config',default='configs/solarlab.yaml',help='Validated SolarLab scenario YAML')
+p.add_argument('--robot',default=None,help='Robot profile override from configs/robots/')
+p.add_argument('--aa',choices=['fxaa','dlss','dlaa'],default=None,help='Anti-aliasing override (dlaa=4, dlss=3, fxaa=1)')
+p.add_argument('--night',action='store_true',help='Night mode (22:00 local hour, dark sky)')
 p.add_argument('--weather',choices=['live','clean','dust','wash'])
 p.add_argument('--inputs',default='data/maps/rc3/inputs.json')
 p.add_argument('--hour',type=int,choices=range(24),default=12)
@@ -16,8 +20,15 @@ p.add_argument('--live-weather',action='store_true',help='Fetch real-time Open-M
 p.add_argument('--live-hour',type=int,choices=range(24),default=None,help='With --live-weather: preview today Open-Meteo hourly forecast at local hour 0..23')
 for opt,value in [('cloud',0.),('wind',.18),('aod',0.),('rain',0.)]:p.add_argument('--'+opt,type=float,default=value)
 args=p.parse_args();gui=not args.out and not args.check
+if args.night:args.hour=22
+aa_op=4
+if Path(args.config).is_file():
+ from maps.config_schema import load_config
+ _cfg=load_config(args.config,robot_override=args.robot,map_override=args.map)
+ aa_op=_cfg.scenario.rendering.antialiasing_op
+if args.aa:aa_op={'fxaa':1,'dlss':3,'dlaa':4}[args.aa]
 if args.out:args.out.mkdir(exist_ok=False,parents=True)
-app=SimulationApp(dict(headless=not gui,width=960,height=540,multi_gpu=False,renderer='RaytracedLighting',anti_aliasing=1))
+app=SimulationApp(dict(headless=not gui,width=960,height=540,multi_gpu=False,renderer='RaytracedLighting',anti_aliasing=aa_op))
 import omni.usd,omni.replicator.core as rep,carb
 from isaacsim.core.utils.viewports import set_camera_view
 from pxr import UsdGeom as U,Gf
@@ -79,7 +90,7 @@ def run():
  def shot(name,eye,target,n=12):
   tr.Set(Gf.Matrix4d().SetLookAt(eye,target,Gf.Vec3d(0,0,1)).GetInverse())
   step(n);img=ann[0].get_data()[:,:,:3].copy()
-  min_std=0.2 if (maps and getattr(args,'live_weather',False) and weather.last_el<=0) else 4.0
+  min_std=0.2 if (args.night or (maps and getattr(args,'live_weather',False) and weather.last_el<=0)) else 4.0
   assert img.std()>min_std,(name,float(img.std()))
   Image.fromarray(img).save(out/name,quality=94)
  shot('ground.png',point([2,-1.16,.86]),point([0,0,.19]),20)

@@ -1,0 +1,75 @@
+# UGV Ratel X (CC-BY-4.0, FLIGHTCLUB) at scale 0.54: the inspection rover on every SolarLab map.
+# Dimensions match v86/ground.py; sensor mounts match maps/live_slam.py (T_BASE_*) and maps/lio.yaml (extrinsic_T).
+# base_link sits on the ground between the mid wheels (tires flush at z=0), +X forward, +Z up (REP-103).
+name: ugv_ratel_x
+title: UGV Ratel X
+asset: ../../data/maps/assets/rover/UGV_Ratel_X.usdz
+scale: 0.54
+dimensions:
+  width_m: 0.645
+  length_m: 1.024
+  height_m: 0.717
+  chassis_height_m: 0.34
+  wheel_radius_m: 0.165
+  wheel_width_m: 0.085
+  track_width_m: 0.56
+  wheelbase_m: 0.64
+drive:
+  type: skid_steer
+  wheels: [front_left, mid_left, rear_left, front_right, mid_right, rear_right]
+mass_kg: 38.0
+power:
+  battery_wh: 480.0
+  drive_w: 60.0
+  idle_w: 15.0
+  payload_w: 10.0
+dynamics:
+  mode: physics            # physics (PhysX articulation) | kinematic (pose replay)
+  max_linear_mps: 1.0
+  max_angular_rps: 1.2
+  longitudinal_slip_coeff: 0.04
+  lateral_slip_coeff: 0.08
+  lookahead_m: 1.2
+  kp_linear: 1.4
+  kp_angular: 2.2
+  wheel_damping: 12.0
+  chassis_linear_damping: 0.4
+  chassis_angular_damping: 0.8
+sensors:
+  imu:
+    frame_id: imu_link
+    xyz: [0.0, 0.0, 0.40]
+    rate_hz: 200
+    acc_noise: 0.002
+    gyr_noise: 0.001
+  lidar:
+    frame_id: lidar_link
+    xyz: [0.0, 0.0, 0.85]
+    extrinsic_to_imu: [0.0, 0.0, 0.45]
+    config: OS1
+    variant: OS1_REV6_32ch10hz512res
+    rate_hz: 10
+    range_min: 0.45
+    range_max: 95.0
+    range_noise: 0.02
+  camera:
+    frame_id: camera_optical
+    xyz: [0.35, 0.0, 0.62]
+    width: 640
+    height: 480
+    focal_mm: 12.0
+    aperture_mm: 20.0
+    depth_min: 0.04
+    depth_max: 25.0
+    night_disable_rgb: true
+  thermal:
+    frame_id: thermal_link
+    xyz: [0.35, 0.0, 0.70]
+  gnss:
+    frame_id: gnss_link
+    xyz: [-0.25, 0.0, 0.80]
+ros2:
+  domain_id: 105
+  localhost_only: true
+  publish_odom_tf: true
+  urdf_path: ../../assets/robots/ugv_ratel_x/ugv_ratel_x.urdf

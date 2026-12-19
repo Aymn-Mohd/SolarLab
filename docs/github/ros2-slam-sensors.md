@@ -1,27 +1,52 @@
 # ROS 2, SLAM and sensors
 
-> **Track A: RC3 baseline.** These guides describe commit `f14b921` (SolarLab RC3) in this repository. Anything they name is tracked here, unless the text marks it as a private prerequisite. A clone does not include those prerequisites.
+> **Track A: RC4 final revision.** These guides describe SolarLab's unified RC4 baseline in this repository. Anything they name is tracked here, unless the text marks it as a private prerequisite. A clone does not include those prerequisites.
 
-There are two ROS 2 interfaces. They use different topic names and frame names, so do not mix their TF trees or their RViz configurations.
+All three ROS 2 Humble interfaces now share one canonical contract defined in [`maps/ros2_schema.py`](../../maps/ros2_schema.py) (default `ROS_DOMAIN_ID=105`, `ROS_LOCALHOST_ONLY=1`, REP-105 TF tree `map → odom → base_link → sensors`, and RELIABLE QoS for FAST-LIO2 compatibility). Legacy `/solarlab/*` names remain available via `--legacy` (`maps/bag.py`) or `SOLARLAB_ROS_SCHEMA=legacy` (`twin/bridge.py`).
 
 | Interface | Source | Topics | Status |
 | --- | --- | --- | --- |
-| **A. Live Isaac SLAM** | `studio/isaac-slam.sh` and `maps/live_slam.py`, inside Isaac Sim, with FAST-LIO2 | Absolute names (`/velodyne_points`, `/imu/data`, `/rover/...`) | Experimental. Needs Isaac Sim 5.1, a GPU and the FAST-LIO2 build |
-| **B. Recorded sensor bag** | `maps/observe.py` output replayed by `maps/bag.py` | `/clock`, `/tf` and `/solarlab/<name>` | Implemented. Needs ROS 2 Humble and the sensor snapshots |
+| **A. Live Isaac SLAM + Localizer** | `studio/isaac-slam.sh`, `maps/live_slam.py`, `maps/localizer.py`, `maps/physx_rover.py`, `launch/rover_state_publisher.launch.py` | Canonical (`maps/ros2_schema.py`: `/velodyne_points`, `/imu/data`, `/rover/*`, `/solarlab/localization/*`) | Verified on ZBOX (6×6 PhysX wheel drive, variable-speed, night LiDAR-only, live FAST-LIO2 + `SolarParkLocalizer`) |
+| **B. Recorded sensor bag** | `maps/observe.py` output replayed by `maps/bag.py` | Canonical by default (`--legacy` for `/solarlab/*` + `inspection_optical`) | Implemented; `maps/samples.mjs` fixed for RC3/RC4 (`576 / 10,824 / 200` modules) |
+| **C. Digital-twin bridge & Nav2/EKF** | `twin/bridge.py`, `twin/nav.sh`, `twin/env.sh` | Canonical by default (`SOLARLAB_ROS_SCHEMA=legacy` for `/solarlab/*`) | Implemented; default `ROS_DOMAIN_ID=105` |
 
-## A. Live Isaac SLAM
+## A. Live Isaac SLAM, 6×6 PhysX Drive & Night Autonomy
 
-Run from the repository root, on a Linux GPU workstation.
+Run from the repository root, on a Linux GPU workstation. Rover geometry, sensor extrinsics, PhysX dynamics, renderer anti-aliasing (`4 = DLAA`, `3 = DLSS`), and ROS 2 TF ownership are validated pre-launch from [`configs/solarlab.yaml`](../../configs/solarlab.yaml) and [`configs/robots/ugv_ratel_x.yaml`](../../configs/robots/ugv_ratel_x.yaml).
 
 ```bash
-bash studio/isaac-slam.sh sand --check            # headless self-check
-bash studio/isaac-slam.sh europe --out runs/slam/my-europe      # headless; writes the FAST-LIO2 log and map
-bash studio/isaac-slam.sh agri --rviz             # window; also starts rviz2 with maps/slam.rviz
+bash studio/isaac-slam.sh sand --physics --variable-speed --out runs/slam/sand-physx   # 6x6 PhysX wheel drive + variable speed
+bash studio/isaac-slam.sh sand --night --physics --target-row 2 --out runs/slam/night  # pitch-black night LiDAR-only dispatch
+bash studio/isaac-slam.sh agri --live-weather --rviz                                   # live weather + FAST-LIO2 + RSP + RViz2
+bash studio/isaac-slam.sh europe --night --kinematic --check                           # headless self-check
 ```
 
-`--out DIR` must not exist yet. The script starts FAST-LIO2 (`.local/v6/fast/fastlio_mapping`) with `maps/lio.yaml` and then Isaac with `maps/live_slam.py`. Its other flags pass to `live_slam.py`: `--rgb-only`, `--sweeps-only`, `--speed` (default 0.5 m/s), `--warmup-s` (default 2.0 s stationary), `--weather clean|dust|wash|live`, `--hour`, `--cloud`, `--wind`, `--aod`, `--rain`, and the simulated sensor noise `--lidar-noise` (0.02 m), `--imu-acc-noise` (0.002), `--imu-gyr-noise` (0.001).
+`--out DIR` must not exist yet. The script starts FAST-LIO2 (`.local/v6/fast/fastlio_mapping` with `maps/lio.yaml`), `robot_state_publisher` (`launch/rover_state_publisher.launch.py` with `assets/robots/ugv_ratel_x/ugv_ratel_x.urdf`, unless `--no-rsp`), and Isaac Sim (`maps/live_slam.py`). Supported flags include `--physics` / `--kinematic`, `--night` (22:00 local hour, dark sky, RGB disabled), `--variable-speed` (`0.25–0.85 m/s` with corner slowdowns), `--target-row N` (closed-loop autonomous navigation using `SolarParkLocalizer` estimates only), `--aa dlaa|dlss|fxaa`, `--live-weather`, `--live-hour H`, `--rgb-only`, `--sweeps-only`, `--speed`, `--warmup-s`, and sensor noise flags.
 
-On exit the script copies `fastlio.log` and the FAST-LIO2 map (`fastlio_map.pcd`) into `--out`. The `live_slam.py` header says it also saves `fastlio.tum`, `reference.tum` and `odom.tum`. Check those files in the output folder. Without `--out` or `--check` it needs a display.
+On exit the script copies `fastlio.log` and `fastlio_map.pcd` into `--out`. `live_slam.py` also saves `fastlio.tum`, `reference.tum`, `reference_map.tum`, `odom.tum`, `localized.tum` (from `SolarParkLocalizer`), and `done.json` (including live localization ATE, wrong-row rate, wheel slip, physics clock per tick, and target-row arrival error).
+
+### Live 6×6 PhysX verification (ZBOX, RTX 4070, 19 Dec 2026)
+
+Closed-loop PhysX wheel drive, live FAST-LIO2 and `SolarParkLocalizer` in the map frame, with no ground truth in the loop. Outputs are in `runs/final_v2/<case>/done.json`.
+
+| Case | Command flags | Route | Loc. ATE | Wrong row | Max cross-track | Wheel slip | Result |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Sand, day | `sand --physics --variable-speed` | 228.9 m | 0.149 m | 0 % | 0.34 m | 7.9 % | Route finished |
+| Sand, night dispatch | `sand --physics --night --variable-speed --target-row 2` | — | 0.091 m | 0 % | — | 10.8 % | Row 2 reached in 55 s, true arrival error 0.37 m |
+| Agrisolar, night | `agri --physics --night --variable-speed` | 188.4 m | 0.531 m | 0 % | 0.32 m | 2.4 % | Route finished |
+| Europe, night | `europe --physics --night --variable-speed` | 234.8 m | 0.733 m | 0 % | 1.08 m | 16.2 % | Route finished |
+
+Physics advanced exactly 0.10 s per tick in every run (`physx_sim_dt_s`). Localizer runtime was 1.0–2.3 ms per frame.
+
+Known limits:
+- **Agrisolar:** along-row error builds to 0.6–0.9 m mid-corridor and corrects at the row ends.
+- **Europe:** single headland excursions reach 2.5 m, although the median error is 0.14 m.
+
+Fixes made in this revision:
+- **Physics clock:** `world.step(render=True)` had been adding a `rendering_dt` of hidden physics steps to every tick, which made odometry under-count motion by 1.9×. Physics substeps now run with `render=False`, followed by `World.render()`.
+- **Odometry noise:** `sigma_ds` was raised from 0.05 to 0.3, because skid-steer wheels over-report travel when stalled in headland turns.
+- **Arrival tolerance:** the controller now stops at 0.25 m, inside the 0.35 m arrival tolerance.
+- **Wrong-row metric:** it now uses the route's corridor numbering.
 
 ### Topics published or used
 
@@ -37,20 +62,25 @@ On exit the script copies `fastlio.log` and the FAST-LIO2 map (`fastlio_map.pcd`
 | `/rover/rgb/camera_info` | `sensor_msgs/CameraInfo` | `live_slam.py` | Per camera tick | Camera intrinsics for RGB |
 | `/rover/odom` | `nav_msgs/Odometry` | `live_slam.py` | Depth 20 | Wheel and gyro estimate |
 | `/rover/GT_Trajectory` | `nav_msgs/Path` | `live_slam.py` | Depth 10 | Ground truth. Frame `camera_init` |
+| `/rover/joint_states` | `sensor_msgs/JointState` | `live_slam.py` | 10 Hz | 6-wheel UGV Ratel X joint positions/velocities consumed by `robot_state_publisher` |
+| `/solarlab/localization/pose` | `geometry_msgs/PoseStamped` | `live_slam.py` (`SolarParkLocalizer`) | 10 Hz | Live map-frame pose estimate (day, haze, variable-speed, or night LiDAR-only) |
+| `/solarlab/localization/status` | `std_msgs/String` (JSON) | `live_slam.py` (`SolarParkLocalizer`) | 10 Hz | `corridor_id`, `corridor_conf`, `scan_score`, `vpr_used`, `mode`, `runtime_ms` |
 | `/Odometry` | `nav_msgs/Odometry` | FAST-LIO2 (external) | Depth 50 | Subscribed by `live_slam.py` |
 | `/cloud_registered` | `sensor_msgs/PointCloud2` | FAST-LIO2 (external) | Depth 20 | Registered LiDAR map, shown in RViz |
 | `/path` | `nav_msgs/Path` | Not in the repository (FAST-LIO2 external; shown in `slam.rviz`) | — | SLAM trajectory, as configured in RViz |
 
 Rates come from the publisher calls in `maps/live_slam.py`. The camera and LiDAR both produce a frame on the 0.1 s simulation tick, so they match each other, not the IMU.
 
-### TF tree (live)
+### TF tree (REP-105 unified)
 
 ```
-map ── base_link ── imu_link ── lidar_link
-          └──────── camera_optical
+map ── odom ── base_link ── imu_link ── lidar_link
+  │               ├── camera_link ── camera_optical
+  │               ├── thermal_link / gnss_link / 6 wheel links (robot_state_publisher)
+  └── camera_init (FAST-LIO2 origin)
 ```
 
-`map → base_link` is the simulated pose relative to the start. The offsets below `base_link` come from `maps/live_slam.py`. They are exact by construction, because they are simulator geometry, not a field calibration.
+`map → odom` is published by `SolarParkLocalizer`, `odom → base_link` is published by odometry when `ros2.publish_odom_tf: true`, and `base_link → sensors/wheels` is owned by `robot_state_publisher` (or `/tf_static` when `--no-rsp` is passed). No child frame has two parents.
 
 ## B. Recorded sensor bag
 
@@ -63,7 +93,7 @@ source twin/env.sh
 ros2 bag play BAG_DIR
 ```
 
-`SAMPLES_DIR` is an output of `maps/samples.mjs`, which currently fails on RC3 inputs (see [Maps, Studio and exports](maps-and-studio.md#snapshot-export-currently-failing-on-rc3)). `maps/observe.py` reads only `<SAMPLES_DIR>/<park>-mature/dust-rows.csv` and `dust-panels.csv`, and only `samples.mjs` writes them. The day export does not, so this route has no RC3 alternative yet. `maps.observe` and `maps.bag` need the private inputs. `bag.py` checks every message's SHA-256 after it writes the bag and prints `<name> <count> messages PASS`.
+`SAMPLES_DIR` is produced by `node maps/samples.mjs data/maps/rc3/inputs.json SAMPLES_DIR`, which now supports the RC3/RC4 module counts (`576 / 10,824 / 200` modules, `12 / 24 / 5` rows) as well as legacy RC1 inputs. `maps/bag.py` writes canonical topics/frames from `maps/ros2_schema.py` by default (pass `--legacy` for the older `/solarlab/*` and `inspection_optical` names), verifies every message's SHA-256, and prints `<name> <count> messages PASS canonical`.
 
 `bag.py` expects `sand/`, `europe/` and `agri/` folders under `SENSORS_DIR`, each with `summary.json` and one `NNN.npz` per frame.
 
@@ -91,7 +121,7 @@ Encodings: depth and thermal are written by `v8/sensors.py` (`round(z × 5000)` 
 
 - **Live.** `bash studio/isaac-slam.sh <map> --rviz` opens `maps/slam.rviz`. Its fixed frame is `camera_init`, which FAST-LIO2 uses. Displays: TF, Live 3D SLAM Map (`/cloud_registered`), Live LiDAR Scan (`/velodyne_points`), SLAM Trajectory (`/path`), Ground Truth (`/rover/GT_Trajectory`) and Forward RGB Camera (`/rover/rgb/image_raw`).
 - **Replay.** Open RViz2 with the same ROS environment (`source twin/env.sh`), set the fixed frame to `map` and add `/solarlab/lidar` as a `PointCloud2`, with decay time 20 s. The RC3 guide `maps/README.md` gives the same steps.
-- **Domains.** `twin/env.sh` sets `ROS_DOMAIN_ID` to 85 by default. `studio/isaac-slam.sh` uses `SOLAR_SLAM_DOMAIN`, default 105. Set the same value in each terminal, or RViz will see nothing. Both scripts set `ROS_LOCALHOST_ONLY=1`.
+- **Domains.** Both `twin/env.sh` and `studio/isaac-slam.sh` now default to `ROS_DOMAIN_ID=105` (`maps/ros2_schema.py` `DEFAULT_DOMAIN_ID = 105`) and `ROS_LOCALHOST_ONLY=1`.
 
 ## Calibration and FAST-LIO2 settings
 
@@ -137,6 +167,6 @@ The extrinsic is exact in simulation. There is no online extrinsic estimation an
 | `ros2` cannot find topics | ROS overlay not sourced | `source twin/env.sh` (needs `/opt/ros/humble` and `.local/rosinstall`) |
 | Native weather fails with a `node` error | Headless runs call `/usr/bin/node` | Install Node at that path, or use the browser Studio for electrical views |
 | FAST-LIO2 starts, no `/cloud_registered` | LiDAR or IMU topic names do not match `maps/lio.yaml` | Check `/velodyne_points` and `/imu/data` with `ros2 topic list` |
-| `samples.mjs` fails with `576 !== 60` | Stale RC1 counts in the script | Known. See [Maps, Studio and exports](maps-and-studio.md#snapshot-export-currently-failing-on-rc3) |
+| `samples.mjs` fails with count mismatch | Passing an unsupported custom park layout | RC3/RC4 (`576/10,824/200`) and legacy RC1 (`60/10,824/90`) counts are both supported in `maps/samples.mjs` |
 | WebGL 2 unavailable in the browser Studio | Hardware acceleration off | Enable acceleration in the browser settings and restart |
 | Studio download blocked | The browser blocks local downloads | Allow downloads for the local file |

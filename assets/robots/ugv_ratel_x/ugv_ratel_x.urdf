@@ -1,0 +1,125 @@
+<?xml version="1.0"?>
+<!-- UGV Ratel X (scale 0.54) 6x6 skid-steer for SolarLab. Generated from configs/robots/ugv_ratel_x.yaml:
+     keep both in sync (tests/test_config_and_ros_schema.py checks every offset).
+     base_link: ground plane between the mid wheels, +X forward, +Z up. Total mass 38 kg
+     (29 kg chassis + 6 x 1.5 kg wheels). Overall 1.024 x 0.645 x 0.717 m. -->
+<robot name="ugv_ratel_x">
+  <material name="body"><color rgba="0.32 0.34 0.30 1"/></material>
+  <material name="tire"><color rgba="0.08 0.08 0.08 1"/></material>
+  <material name="sensor"><color rgba="0.15 0.15 0.18 1"/></material>
+
+  <!-- KDL ignores inertia on the root link, so the chassis mass lives on chassis_link. -->
+  <link name="base_link"/>
+
+  <link name="chassis_link">
+    <visual><geometry><box size="1.024 0.645 0.34"/></geometry><material name="body"/></visual>
+    <collision><geometry><box size="1.024 0.645 0.34"/></geometry></collision>
+    <inertial><mass value="29"/><inertia ixx="1.2848" ixy="0" ixz="0" iyy="2.8134" iyz="0" izz="3.5395"/></inertial>
+  </link>
+  <joint name="chassis_link_joint" type="fixed">
+    <parent link="base_link"/><child link="chassis_link"/><origin xyz="0 0 0.3" rpy="0 0 0"/>
+  </joint>
+
+  <link name="mast_link">
+    <visual><origin xyz="0 0 0.1725"/><geometry><cylinder radius="0.03" length="0.3450"/></geometry><material name="body"/></visual>
+  </link>
+  <joint name="mast_link_joint" type="fixed">
+    <parent link="base_link"/><child link="mast_link"/><origin xyz="0 0 0.47" rpy="0 0 0"/>
+  </joint>
+
+  <link name="front_left_wheel">
+    <visual><origin xyz="0 0 0" rpy="1.5707963 0 0"/><geometry><cylinder radius="0.165" length="0.085"/></geometry><material name="tire"/></visual>
+    <collision><origin xyz="0 0 0" rpy="1.5707963 0 0"/><geometry><cylinder radius="0.165" length="0.085"/></geometry></collision>
+    <inertial><mass value="1.5"/><inertia ixx="0.011112" ixy="0" ixz="0" iyy="0.020419" iyz="0" izz="0.011112"/></inertial>
+  </link>
+  <joint name="front_left_wheel_joint" type="continuous">
+    <parent link="base_link"/><child link="front_left_wheel"/>
+    <origin xyz="0.32 0.28 0.165" rpy="0 0 0"/><axis xyz="0 1 0"/>
+    <dynamics damping="12"/>
+  </joint>
+  <link name="mid_left_wheel">
+    <visual><origin xyz="0 0 0" rpy="1.5707963 0 0"/><geometry><cylinder radius="0.165" length="0.085"/></geometry><material name="tire"/></visual>
+    <collision><origin xyz="0 0 0" rpy="1.5707963 0 0"/><geometry><cylinder radius="0.165" length="0.085"/></geometry></collision>
+    <inertial><mass value="1.5"/><inertia ixx="0.011112" ixy="0" ixz="0" iyy="0.020419" iyz="0" izz="0.011112"/></inertial>
+  </link>
+  <joint name="mid_left_wheel_joint" type="continuous">
+    <parent link="base_link"/><child link="mid_left_wheel"/>
+    <origin xyz="0 0.28 0.165" rpy="0 0 0"/><axis xyz="0 1 0"/>
+    <dynamics damping="12"/>
+  </joint>
+  <link name="rear_left_wheel">
+    <visual><origin xyz="0 0 0" rpy="1.5707963 0 0"/><geometry><cylinder radius="0.165" length="0.085"/></geometry><material name="tire"/></visual>
+    <collision><origin xyz="0 0 0" rpy="1.5707963 0 0"/><geometry><cylinder radius="0.165" length="0.085"/></geometry></collision>
+    <inertial><mass value="1.5"/><inertia ixx="0.011112" ixy="0" ixz="0" iyy="0.020419" iyz="0" izz="0.011112"/></inertial>
+  </link>
+  <joint name="rear_left_wheel_joint" type="continuous">
+    <parent link="base_link"/><child link="rear_left_wheel"/>
+    <origin xyz="-0.32 0.28 0.165" rpy="0 0 0"/><axis xyz="0 1 0"/>
+    <dynamics damping="12"/>
+  </joint>
+  <link name="front_right_wheel">
+    <visual><origin xyz="0 0 0" rpy="1.5707963 0 0"/><geometry><cylinder radius="0.165" length="0.085"/></geometry><material name="tire"/></visual>
+    <collision><origin xyz="0 0 0" rpy="1.5707963 0 0"/><geometry><cylinder radius="0.165" length="0.085"/></geometry></collision>
+    <inertial><mass value="1.5"/><inertia ixx="0.011112" ixy="0" ixz="0" iyy="0.020419" iyz="0" izz="0.011112"/></inertial>
+  </link>
+  <joint name="front_right_wheel_joint" type="continuous">
+    <parent link="base_link"/><child link="front_right_wheel"/>
+    <origin xyz="0.32 -0.28 0.165" rpy="0 0 0"/><axis xyz="0 1 0"/>
+    <dynamics damping="12"/>
+  </joint>
+  <link name="mid_right_wheel">
+    <visual><origin xyz="0 0 0" rpy="1.5707963 0 0"/><geometry><cylinder radius="0.165" length="0.085"/></geometry><material name="tire"/></visual>
+    <collision><origin xyz="0 0 0" rpy="1.5707963 0 0"/><geometry><cylinder radius="0.165" length="0.085"/></geometry></collision>
+    <inertial><mass value="1.5"/><inertia ixx="0.011112" ixy="0" ixz="0" iyy="0.020419" iyz="0" izz="0.011112"/></inertial>
+  </link>
+  <joint name="mid_right_wheel_joint" type="continuous">
+    <parent link="base_link"/><child link="mid_right_wheel"/>
+    <origin xyz="0 -0.28 0.165" rpy="0 0 0"/><axis xyz="0 1 0"/>
+    <dynamics damping="12"/>
+  </joint>
+  <link name="rear_right_wheel">
+    <visual><origin xyz="0 0 0" rpy="1.5707963 0 0"/><geometry><cylinder radius="0.165" length="0.085"/></geometry><material name="tire"/></visual>
+    <collision><origin xyz="0 0 0" rpy="1.5707963 0 0"/><geometry><cylinder radius="0.165" length="0.085"/></geometry></collision>
+    <inertial><mass value="1.5"/><inertia ixx="0.011112" ixy="0" ixz="0" iyy="0.020419" iyz="0" izz="0.011112"/></inertial>
+  </link>
+  <joint name="rear_right_wheel_joint" type="continuous">
+    <parent link="base_link"/><child link="rear_right_wheel"/>
+    <origin xyz="-0.32 -0.28 0.165" rpy="0 0 0"/><axis xyz="0 1 0"/>
+    <dynamics damping="12"/>
+  </joint>
+
+  <link name="imu_link"></link>
+  <joint name="imu_link_joint" type="fixed">
+    <parent link="base_link"/><child link="imu_link"/><origin xyz="0 0 0.4" rpy="0 0 0"/>
+  </joint>
+
+  <link name="lidar_link">
+    <visual><geometry><cylinder radius="0.043" length="0.07"/></geometry><material name="sensor"/></visual>
+  </link>
+  <joint name="lidar_link_joint" type="fixed">
+    <parent link="imu_link"/><child link="lidar_link"/><origin xyz="0 0 0.45" rpy="0 0 0"/>
+  </joint>
+
+  <link name="camera_link">
+    <visual><origin xyz="-0.02 0 0"/><geometry><box size="0.04 0.09 0.04"/></geometry><material name="sensor"/></visual>
+  </link>
+  <joint name="camera_link_joint" type="fixed">
+    <parent link="base_link"/><child link="camera_link"/><origin xyz="0.35 0 0.62" rpy="0 0 0"/>
+  </joint>
+  <!-- REP-103 optical frame: z forward, x right, y down. -->
+
+  <link name="camera_optical"></link>
+  <joint name="camera_optical_joint" type="fixed">
+    <parent link="camera_link"/><child link="camera_optical"/><origin xyz="0 0 0" rpy="-1.5707963 0 -1.5707963"/>
+  </joint>
+
+  <link name="thermal_link"></link>
+  <joint name="thermal_link_joint" type="fixed">
+    <parent link="base_link"/><child link="thermal_link"/><origin xyz="0.35 0 0.7" rpy="0 0 0"/>
+  </joint>
+
+  <link name="gnss_link"></link>
+  <joint name="gnss_link_joint" type="fixed">
+    <parent link="base_link"/><child link="gnss_link"/><origin xyz="-0.25 0 0.8" rpy="0 0 0"/>
+  </joint>
+</robot>

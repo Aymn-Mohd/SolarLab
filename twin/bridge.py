@@ -1,6 +1,7 @@
 from pathlib import Path
-import math,time,hashlib,shutil,subprocess
+import math,os,time,hashlib,shutil,subprocess
 import numpy as np
+from maps.ros2_schema import canonical_topic as _canonical_topic, TOPIC_SPECS as _TOPIC_SPECS
 import rclpy,rosbag2_py as bag
 from rclpy.serialization import serialize_message,deserialize_message
 from rclpy.lifecycle import LifecycleNode
@@ -31,7 +32,14 @@ _POINT_FIELDS=[PointField(name=k,offset=i*4,datatype=7,count=1) for i,k in enume
 _TAN_30_5=math.tan(math.radians(30.5))
 _ANGLE_MAX=math.radians(359)
 _ANGLE_INC=math.pi/180
-def topic(k):return k if k.startswith('/') else '/solarlab/'+k
+_USE_CANONICAL_ROS = os.environ.get('SOLARLAB_ROS_SCHEMA', 'canonical').lower() == 'canonical'
+_TWIN_KEY_MAP = {'wheel': 'wheel_odom', 'gt/odom': 'gt_odom'}
+def topic(k):
+    if k.startswith('/'):return k
+    if _USE_CANONICAL_ROS:
+        mapped=_TWIN_KEY_MAP.get(k,k)
+        if mapped in _TOPIC_SPECS:return _canonical_topic(mapped,legacy=False)
+    return '/solarlab/'+k
 def cls(m):return type(m).__module__.split('.')[0]+'/msg/'+type(m).__name__
 def rot(q,yaw):q.z=math.sin(yaw/2);q.w=math.cos(yaw/2)
 def tf(stamp,parent,child,x=0.,y=0.,z=0.,yaw=0.):
@@ -97,7 +105,8 @@ class Stage(LifecycleNode):
     def active(self):return self._state_machine.current_state[1]=='active'
     def send(self,k,m):
         if k not in self.pubs:
-            self.pubs[k]=self.create_publisher(type(m),topic(k),STATIC if k=='/tf_static' else SENSOR if k in SENSORS else 10)
+            q=STATIC if k=='/tf_static' else (10 if _USE_CANONICAL_ROS else (SENSOR if k in SENSORS else 10))
+            self.pubs[k]=self.create_publisher(type(m),topic(k),q)
         self.pubs[k].publish(m)
 
 class Bridge:
@@ -136,7 +145,9 @@ class Bridge:
         self.previous_ns=ns
         if not self.n:
             for k,m in messages.items():
-                if k not in self.node.pubs:self.node.pubs[k]=self.node.create_publisher(type(m),topic(k),STATIC if k=='/tf_static' else SENSOR if k in SENSORS else 10)
+                if k not in self.node.pubs:
+                    q=STATIC if k=='/tf_static' else (10 if _USE_CANONICAL_ROS else (SENSOR if k in SENSORS else 10))
+                    self.node.pubs[k]=self.node.create_publisher(type(m),topic(k),q)
             if not getattr(self,"fast_discovery",False) or any(p.get_subscription_count() for p in self.node.pubs.values()):time.sleep(.5)
         for k,m in messages.items():self.node.send(k,m)
         self.pump();self.n+=1

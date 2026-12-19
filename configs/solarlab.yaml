@@ -1,0 +1,25 @@
+# SolarLab master scenario. Composes a map (from maps_config) with a robot profile (configs/robots/<robot>.yaml).
+# Validated by maps/config_schema.py: unknown keys and out-of-range values fail loudly.
+map: sand                  # sand | europe | agri (keys of maps.yaml `maps`)
+robot: ugv_ratel_x
+maps_config: maps.yaml
+runtime:
+  headless: false
+  ros2_enabled: true
+  live_weather: false
+  night_mode: false
+  variable_speed: false
+  physics_mode: physics    # physics | kinematic; overrides the robot profile's dynamics.mode
+rendering:
+  mode: ray_tracing        # ray_tracing | path_tracing
+  antialiasing_op: 4       # 4 = DLAA, 3 = DLSS, 1 = FXAA
+  dlss_exec_mode: 1        # 0 performance, 1 balanced, 2 quality (used when antialiasing_op = 3)
+  width: 960
+  height: 540
+localization:
+  method: fast_lio2
+  lio_config: ../maps/lio.yaml
+  speed_mps: 0.5
+  step_m: 0.10
+  warmup_s: 2.0
+  voxel_res_m: 0.12

@@ -1,6 +1,9 @@
 import {experiment,csv} from './model.mjs'
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
+// RC3/RC4 layout counts; RC1 inputs (60/90 modules, 5/3 rows) are still accepted so old files do not hard-fail.
+const RC4={count:{sand:576,agri:200,europe:10824},rows:{sand:12,agri:5,europe:24}}
+const RC1={count:{sand:60,agri:90,europe:10824},rows:{sand:5,agri:3,europe:24}}
 const {parks,ref,maps}=JSON.parse(fs.readFileSync(process.argv[2])),out=process.argv[3]
 fs.mkdirSync(out)
 for(const l of Object.values(parks)){
@@ -10,8 +13,10 @@ for(const l of Object.values(parks)){
  const write=(name,data)=>fs.writeFileSync(dir+'/'+name,data,{flag:'wx'})
  const stats=[],ids=new Set(m.panels.map(p=>p.id)),rows=Object.keys(m.read().rows)
  assert.equal(ids.size,m.panels.length)
- assert.equal(ids.size,{sand:60,agri:90,europe:10824}[key])
- assert.equal(rows.length,{sand:5,agri:3,europe:24}[key])
+ const prof=ids.size===RC4.count[key]?RC4:RC1,name=prof===RC4?'RC3/RC4':'legacy RC1'
+ assert.equal(ids.size,prof.count[key],key+' module count matches neither RC3/RC4 nor RC1')
+ assert.equal(rows.length,prof.rows[key],key+' row count does not match the '+name+' profile')
+ console.log(key,l.stage,'detected profile',name,ids.size,'modules',rows.length,'rows')
  function save(label,h=12){
   m.site.sun=l.sky[h];m.update({elev:m.site.sun.elevation})
   const r=m.read()

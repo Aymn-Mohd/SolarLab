@@ -1,7 +1,7 @@
 #!/bin/bash
 # Live Isaac Sim + ROS 2 Humble + FAST-LIO2 SLAM for all three SolarLab maps.
 # Usage:
-#   bash studio/isaac-slam.sh [sand|europe|agri] [--live-weather] [--live-hour H] [--rviz] [--check] [--out DIR ...]
+#   bash studio/isaac-slam.sh [sand|europe|agri] [--physics|--kinematic] [--night] [--variable-speed] [--target-row N] [--live-weather] [--live-hour H] [--rviz] [--no-rsp] [--check] [--out DIR ...]
 # If no map is given, uses `map:` from configs/maps.yaml.
 set -euo pipefail
 cd "$(dirname "$(realpath "$0")")/.."
@@ -10,6 +10,7 @@ test ! -e runs/usage-hold/PAUSED || exit 75
 name=
 if [[ $# -gt 0 && $1 != --* ]]; then name=$1; shift; fi
 use_rviz=0
+use_rsp=1
 rgb_only=0
 sweeps_only=0
 out_dir=
@@ -17,6 +18,7 @@ pass=()
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --rviz) use_rviz=1; shift ;;
+    --no-rsp) use_rsp=0; pass+=("$1"); shift ;;
     --rgb-only) rgb_only=1; pass+=("$1"); shift ;;
     --sweeps-only) sweeps_only=1; pass+=("$1"); shift ;;
     --out) out_dir=$2; pass+=("$1" "$2"); shift 2 ;;
@@ -51,12 +53,14 @@ export ROS_LOCALHOST_ONLY=1
 kit="${ISAAC_PYTHON:-$HOME/isaac-sim/isaac-sim-standalone-5.1.0-linux-x86_64/python.sh}"
 bridge_lib="$HOME/isaac-sim/isaac-sim-standalone-5.1.0-linux-x86_64/exts/isaacsim.ros2.bridge/humble/lib"
 lio_pid=
+rsp_pid=
 rviz_pid=
 lio_dir="runs/slam/lio-$name-$(date +%s)-$$"
 mkdir -p "$lio_dir/PCD"
 
 cleanup() {
   if [[ -n $rviz_pid ]]; then kill "$rviz_pid" 2>/dev/null || true; fi
+  if [[ -n $rsp_pid ]]; then kill "$rsp_pid" 2>/dev/null || true; fi
   if [[ -n $lio_pid ]]; then
     kill -INT "$lio_pid" 2>/dev/null || true
     wait "$lio_pid" 2>/dev/null || true
@@ -89,6 +93,19 @@ if [[ $rgb_only == 0 && $sweeps_only == 0 ]]; then
   ) >"$lio_dir/fastlio.log" 2>&1 9>&- &
   lio_pid=$!
   sleep 1
+fi
+
+if [[ $rgb_only == 0 && $sweeps_only == 0 && $use_rsp == 1 ]]; then
+  (
+    set +u
+    source twin/env.sh
+    set -u
+    export ROS_DOMAIN_ID="${SOLAR_SLAM_DOMAIN:-105}"
+    export RMW_IMPLEMENTATION=rmw_fastrtps_cpp
+    export ROS_LOCALHOST_ONLY=1
+    exec ros2 launch "$PWD/launch/rover_state_publisher.launch.py" config:="$PWD/configs/solarlab.yaml"
+  ) >"$lio_dir/rsp.log" 2>&1 9>&- &
+  rsp_pid=$!
 fi
 
 if [[ $use_rviz == 1 ]]; then

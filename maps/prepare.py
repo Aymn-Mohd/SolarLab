@@ -1,4 +1,4 @@
-"""Build a fresh Maps release from the verified v6 conversion, never edit the survey."""
+"""Build a fresh Maps release (default profile maps-rc4) from a verified conversion (--src, data/maps/rc3 else v6), never edit the survey."""
 from pathlib import Path
 import hashlib, json, shutil, sys, yaml
 import numpy as np
@@ -27,7 +27,7 @@ def solids(stage,site):
             w=a.get('section_m',.075)
             box([*a['xy'],a['ground_z']+a['length']/2],[w,w,a['length']])
     print(site.preset,n,'static contact boxes')
-def prepare(src,out):
+def prepare(src,out,profile='maps-rc4'):
     shutil.copytree(src,out)
     path=out/'SolarLab-Maps.usda'
     path.write_text(path.read_text().replace(str(src.resolve()),str(out.resolve())))
@@ -36,7 +36,7 @@ def prepare(src,out):
     j['bounds']=[*g['lo'],*(g['lo']+(np.array(g['ground'].shape[::-1])-1)*CELL)]
     r=j['report'];r['route_m']=float(np.linalg.norm(np.diff(q,axis=0),axis=1).sum())
     r['built_module_m']=(g['frames'][:,7:9].astype(float).mean(0)-.02).round(5).tolist()
-    j['seed']=100;j['profile']='maps-rc1'
+    j['seed']=100;j['profile']=profile
     j['hash']=hashlib.sha256(json.dumps(j,sort_keys=True).encode()+q.tobytes()+g['frames'].tobytes()+g['ground'].tobytes()).hexdigest()
     (f/'farm.json').write_text(json.dumps(j));np.savez_compressed(f/'farm.npz',**g)
     print('repaired',r['route_m'],j['bounds'])
@@ -44,4 +44,9 @@ def prepare(src,out):
         s=Usd.Stage.Open(str(out/k/'map.usdc'))
         solids(s,Site(yaml.safe_load(Path('configs/maps.yaml').read_text())['maps'][k]['site']))
         s.GetRootLayer().Save()
-if __name__=='__main__':prepare(Path('data/maps/v6'),Path(sys.argv[1]))
+if __name__=='__main__':
+    import argparse
+    a=argparse.ArgumentParser();a.add_argument('out',type=Path)
+    a.add_argument('--src',type=Path,default=Path('data/maps/rc3') if Path('data/maps/rc3').exists() else Path('data/maps/v6'))
+    a.add_argument('--profile',default='maps-rc4')
+    x=a.parse_args();prepare(x.src,x.out,x.profile)

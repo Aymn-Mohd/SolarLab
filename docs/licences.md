@@ -1,6 +1,6 @@
 # Distribution review through 0.8.8-dev
 
-Private research inventory, no project licence selected. Keep runtime dependencies and downloaded weights external. Distinguish source rights from pretrained parameters, data terms, asset terms and binary redistribution. The exact commits are in v6/upstream.lock. Before any distribution check the actual files, licence notices and transitive dependencies with the university.
+SolarLab's own source code is released under the MIT licence (root `LICENSE`, Copyright (c) 2026 Ayman Mohammed). That licence does not cover third-party assets (`maps/CREDITS.md`), live weather feeds (Open-Meteo and CAMS, CC-BY-4.0) or external software (Isaac Sim, ROS 2, FAST-LIO2) listed below, which keep their own terms. Keep runtime dependencies and downloaded weights external. Distinguish source rights from pretrained parameters, data terms, asset terms and binary redistribution. The exact commits are in v6/upstream.lock. Before any distribution check the actual files, licence notices and transitive dependencies with the university.
 
 | Component | Evidence | Distribution decision for SolarLab |
 |---|---|---|
@@ -29,7 +29,7 @@ Each entry stays external. Code licences alone do not resolve the rights in para
 
 ## Decisions for Dr. Afsari
 
-Who owns the simulator, benchmark and generated data? Should original code use MIT, Apache-2.0 with its explicit patent grant, or a copyleft licence after compatibility review? Should the data have separate attribution or research terms? Can the linked ORB adapter be distributed with corresponding source? Who will confirm the FAST_LIO conflict, model rights and Isaac output terms? Until those decisions, keep the package private.
+Original code is MIT (root `LICENSE`). Still open: who owns the simulator, benchmark and generated data? Should the data have separate attribution or research terms? Can the linked ORB adapter be distributed with corresponding source? Who will confirm the FAST_LIO conflict, model rights and Isaac output terms? Until those decisions, treat third-party components, model weights and generated data as private and do not redistribute them. The FAST-LIO2 conflict (GPL-2.0 `LICENSE` versus BSD `package.xml`) remains unresolved upstream, so FAST-LIO2 stays external.
 
 
 ## 0.8.6 • Ground surfaces, 14 December 2026

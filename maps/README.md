@@ -1,6 +1,8 @@
-# SolarLab Maps RC1
+# SolarLab Maps RC4 (Final Revision)
 
-Private local build • 15 December 2026 • synthetic data • seed 100
+Private local build • synthetic data • seed 100
+
+Baseline: `sand` 576 modules in 12 rows, `europe` 10,824 modules in 24 rows, `agri` 200 modules in 5 rows. Rover is UGV Ratel X. Weather can be real-time Open-Meteo + CAMS (`--live-weather`, `--live-hour 0..23`). `maps/samples.mjs` accepts RC3/RC4 counts and still recognises legacy RC1 inputs (60/90 modules). Some sections below were written for RC1, so their older figures (for example the 60-module sand and 90-module agri layouts) are historical. All data are synthetic and unvalidated against physical hardware.
 
 Open **SolarLab-Studio.html** directly on a Mac with a WebGL 2 browser. No server or internet connection is needed. Select the park, then the physical row and module ID. Double-click visible glass to focus that module. Drag to orbit, right-drag to pan, scroll to zoom. Drive follows a route. WASD and arrows let you steer after clicking the view. Drive retraces a manual detour. Use Reset to start again. The two smaller parks use one inspection lane, Europe uses a 31-lane route. Studio steering uses conservative clearance tests. It does not run PhysX.
 
@@ -37,7 +39,7 @@ cd ~/Desktop/SolarLab-72h/SolarLab
 test ! -e runs/usage-hold/PAUSED || exit 75
 run=runs/maps/check-$(date +%s)
 mkdir "$run"
-inp=data/maps/rc1/inputs.json
+inp=data/maps/rc3/inputs.json
 node maps/samples.mjs "$inp" "$run/cases"
 node maps/days.mjs "$inp" "$run/day"
 cp "$inp" "$run/inputs.json"
@@ -45,7 +47,7 @@ node maps/web.mjs "$run"
 .local/v8/bin/python -m maps.validate
 bash maps/sensor_test.sh "$run/observations" "$run/cases"
 bash studio/isaac-map.sh europe --out "$run/europe" --pilot 6
-bash v85/gpu.sh maps-drive-$(date +%s) maps/drive_farm.py data/maps/rc1/SolarLab-Maps.usda --map europe --out "$run/patrol"
+bash v85/gpu.sh maps-drive-$(date +%s) maps/drive_farm.py data/maps/rc3/SolarLab-Maps.usda --map europe --out "$run/patrol"
 .local/v8/bin/python -m maps.check_run "$run/patrol" "$run/europe"
 ```
 
@@ -64,4 +66,4 @@ The 3D map uses encoder and gyro prediction with point-to-plane local ICP. There
 
 Thermal comparisons put the original at left and an injected +8 °C compact spot at right. Tests use a 3 K local ring contrast and three connected pixels. Three simulated controls were detected. Across 324 unmodified images there were three false regions. The controls were used in development and have no claim to field accuracy.
 
-All prior releases remain separate. This is a private candidate for the existing installation. Source and map snapshots require that installation, including local USD references and external assets. No project redistribution licence is assigned. See CREDITS.md.
+All prior releases remain separate. This is a private candidate for the existing installation. Source and map snapshots require that installation, including local USD references and external assets. Source code is MIT (root LICENSE). Third-party assets, weather feeds and external software keep their own licences. See CREDITS.md and docs/licences.md.

@@ -2,7 +2,8 @@
 #   bash studio/isaac-map.sh            (uses `map` below)
 #   bash studio/isaac-map.sh europe     (overrides it once)
 # Inside Isaac Sim, select /World and change its `map` variant in the Property panel.
-# Rebuild after editing anything except `map`: use maps/prepare.py with a fresh output for this conversion.
+# Rebuild after editing anything except `map`: use maps/prepare.py <NEW_OUT> --src data/maps/rc3 --profile maps-rc4.
+# Full rover, sensor, renderer, and ROS 2 settings live in configs/solarlab.yaml and configs/robots/ugv_ratel_x.yaml.
 map: sand
 out: data/maps/rc3
 maps:

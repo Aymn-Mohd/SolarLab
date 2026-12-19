@@ -1,6 +1,6 @@
 # SolarLab researcher guides
 
-> **Track A: RC3 baseline.** These guides describe commit `f14b921` (SolarLab RC3) in this repository. Anything they name is tracked here, unless the text marks it as a private prerequisite. A clone does not include those prerequisites.
+> **Track A: RC3/RC4 baseline.** These guides describe the SolarLab RC3 layout (commit `f14b921`) plus the RC4 / Final Revision changes in this repository. Anything they name is tracked here, unless the text marks it as a private prerequisite. A clone does not include those prerequisites.
 
 SolarLab is a synthetic solar-farm simulator for ground-robot navigation, panel inspection and energy effects of dust, cloud and rain. These guides say what runs, how to run it, what it writes and what is still missing. Every measurement is synthetic unless a page says otherwise.
 
@@ -42,10 +42,10 @@ it, and its uncommitted work is not in any clone.
 
 ## Known issues on RC3
 
-- **Snapshot export fails.** `maps/samples.mjs` asserts the RC1 counts (`576 !== 60`). Use the day export instead, see [Maps, Studio and exports](maps-and-studio.md#snapshot-export-currently-failing-on-rc3). The recorded-bag route reads the same snapshot output and has no RC3 alternative yet.
-- **RC1 labels remain** in the Maps Studio title, its observation export and the day-export manifest.
-- **Two Studios share one file name**, and the standalone Studio's version strings disagree (`0.4.0` in `package.json`, `0.7-dev` in the engine). See [two Studios](maps-and-studio.md#two-studios-one-file-name).
-- **FAST-LIO2 licence** conflict: the bundled upstream `LICENSE` is GPL-2.0 text and its `package.xml` says BSD. No licence is chosen here.
+- **Snapshot export fixed.** `maps/samples.mjs` now asserts the RC3/RC4 counts (sand 576/12, agri 200/5, europe 10,824/24) and still recognises legacy RC1 inputs. It is syntax-checked (`node --check`) but was not re-run end to end on RC4 inputs in this pass. See [Maps, Studio and exports](maps-and-studio.md#snapshot-export-fixed-for-rc3rc4).
+- **Studio labels are RC4** (Maps Studio title, observation export and day-export manifest).
+- **Two Studios share one file name**, and the standalone Studio's version strings are aligned on the 0.7 line (`0.7.0-dev` in `package.json`, `0.7-dev` in the engine; the engine string is pinned by `kimber.test.js` and by saved files). See [two Studios](maps-and-studio.md#two-studios-one-file-name).
+- **FAST-LIO2 licence** conflict: the bundled upstream `LICENSE` is GPL-2.0 text and its `package.xml` says BSD. This is upstream's conflict and is not resolved here.
 
 The full list, with file paths, is in [status and limits](status-and-limits.md#known-stale-items).
 
@@ -58,4 +58,4 @@ The full list, with file paths, is in [status and limits](status-and-limits.md#k
 
 ## Licence
 
-No project licence is assigned yet (see [docs/licences.md](../licences.md)). Third-party assets keep their own terms, listed in [maps/CREDITS.md](../../maps/CREDITS.md). Treat the repository as private until the owner decides on distribution.
+SolarLab source code is MIT-licensed (root [LICENSE](../../LICENSE), see [docs/licences.md](../licences.md)). Third-party assets keep their own terms, listed in [maps/CREDITS.md](../../maps/CREDITS.md), as do the live weather feeds (Open-Meteo and CAMS, CC-BY-4.0) and external software (Isaac Sim, ROS 2, FAST-LIO2). Redistribution of those parts, model weights and generated data still needs separate review.
