@@ -1,0 +1,274 @@
+{
+  "meta": {
+    "synthetic_disclaimer": "Synthetic Isaac Sim 5.1 benchmark (dev seed 100)."
+  },
+  "maps": {
+    "sand": {
+      "route_length_m": 228.943,
+      "rgb_frames": 4579,
+      "lidar_scans": 4599,
+      "lidar_points_total": 48234684,
+      "fastlio_map_points": 631324,
+      "rgbd_map_points": 292913,
+      "odom": {
+        "status": "ok",
+        "n": 4599,
+        "ate_rmse_m": 0.0312,
+        "ate_max_m": 0.0547,
+        "rpe_trans_m": 0.0029,
+        "drift_pct": 0.0136,
+        "scale": 1.0
+      },
+      "kiss_icp": {
+        "status": "ok",
+        "n": 879,
+        "ate_rmse_m": 19.2909,
+        "ate_max_m": 30.5906,
+        "rpe_trans_m": 0.5733,
+        "drift_pct": 8.4261,
+        "scale": 1.0
+      },
+      "fast_lio2": {
+        "status": "ok",
+        "n": 4409,
+        "ate_rmse_m": 12.5391,
+        "ate_max_m": 23.5181,
+        "rpe_trans_m": 0.3555,
+        "drift_pct": 5.477,
+        "scale": 1.0
+      },
+      "orb_mono_clean": {
+        "mode": "mono",
+        "loop_closing": true,
+        "status": "ok",
+        "rc": 0,
+        "wall_s": 54.07,
+        "n_frames": 4579,
+        "n_tracked": 4438,
+        "tracked_pct": 96.92,
+        "longest_span": 1525,
+        "maps": 5,
+        "resets": 0,
+        "ate_rmse_m": 18.8291,
+        "ate_max_m": 39.0064,
+        "rpe_trans_m": 0.701,
+        "drift_pct": 8.2244,
+        "scale": 1.8827,
+        "segments": {
+          "n_maps_scored": 5,
+          "map_id_available": true,
+          "per_map_ate_rms_m": 2.867,
+          "largest_map_share_pct": 34.4,
+          "largest_map_ate_m": 0.2569,
+          "corridor_segments": 0,
+          "corridor_ate_median_m": null,
+          "corridor_ate_max_m": null,
+          "corridor_drift_median_pct": null,
+          "per_map": [
+            {
+              "map": 0,
+              "n": 1525,
+              "path_m": 76.34,
+              "ate_rmse_m": 0.2569,
+              "ate_max_m": 1.027,
+              "scale": 3.5965
+            },
+            {
+              "map": 1,
+              "n": 906,
+              "path_m": 45.33,
+              "ate_rmse_m": 0.186,
+              "ate_max_m": 0.7694,
+              "scale": 5.9101
+            },
+            {
+              "map": 2,
+              "n": 83,
+              "path_m": 4.18,
+              "ate_rmse_m": 0.077,
+              "ate_max_m": 0.2334,
+              "scale": 11.9625
+            },
+            {
+              "map": 3,
+              "n": 1022,
+              "path_m": 51.23,
+              "ate_rmse_m": 5.9584,
+              "ate_max_m": 12.3868,
+              "scale": 2.5821
+            },
+            {
+              "map": 4,
+              "n": 902,
+              "path_m": 45.05,
+              "ate_rmse_m": 0.263,
+              "ate_max_m": 0.8429,
+              "scale": 4.0096
+            }
+          ],
+          "per_corridor": []
+        }
+      },
+      "orb_mono_dust": {
+        "mode": "mono",
+        "loop_closing": true,
+        "status": "ok",
+        "rc": -6,
+        "wall_s": 38.05,
+        "n_frames": 4579,
+        "n_tracked": 3255,
+        "tracked_pct": 71.09,
+        "longest_span": 1523,
+        "maps": 4,
+        "resets": 0,
+        "ate_rmse_m": 15.598,
+        "ate_max_m": 33.7701,
+        "rpe_trans_m": 0.573,
+        "drift_pct": 6.813,
+        "scale": 2.1084,
+        "segments": {
+          "n_maps_scored": 4,
+          "map_id_available": true,
+          "per_map_ate_rms_m": 5.9622,
+          "largest_map_share_pct": 46.8,
+          "largest_map_ate_m": 3.5533,
+          "corridor_segments": 0,
+          "corridor_ate_median_m": null,
+          "corridor_ate_max_m": null,
+          "corridor_drift_median_pct": null,
+          "per_map": [
+            {
+              "map": 0,
+              "n": 1523,
+              "path_m": 76.22,
+              "ate_rmse_m": 3.5533,
+              "ate_max_m": 11.5351,
+              "scale": 3.0053
+            },
+            {
+              "map": 1,
+              "n": 907,
+              "path_m": 45.43,
+              "ate_rmse_m": 10.3118,
+              "ate_max_m": 32.2693,
+              "scale": 2.7316
+            },
+            {
+              "map": 2,
+              "n": 84,
+              "path_m": 4.24,
+              "ate_rmse_m": 0.0473,
+              "ate_max_m": 0.1373,
+              "scale": 3.588
+            },
+            {
+              "map": 3,
+              "n": 741,
+              "path_m": 37.0,
+              "ate_rmse_m": 0.2208,
+              "ate_max_m": 0.7454,
+              "scale": 5.8036
+            }
+          ],
+          "per_corridor": []
+        }
+      },
+      "orb_rgbd_clean": {
+        "mode": "rgbd",
+        "loop_closing": true,
+        "status": "ok",
+        "rc": 0,
+        "wall_s": 75.59,
+        "n_frames": 4579,
+        "n_tracked": 4545,
+        "tracked_pct": 99.26,
+        "longest_span": 2433,
+        "maps": 2,
+        "resets": 0,
+        "ate_rmse_m": 27.0676,
+        "ate_max_m": 59.2771,
+        "rpe_trans_m": 4.0262,
+        "drift_pct": 11.8228,
+        "scale": 1.0,
+        "segments": {
+          "n_maps_scored": 2,
+          "map_id_available": true,
+          "per_map_ate_rms_m": 16.8035,
+          "largest_map_share_pct": 53.6,
+          "largest_map_ate_m": 5.6793,
+          "corridor_segments": 0,
+          "corridor_ate_median_m": null,
+          "corridor_ate_max_m": null,
+          "corridor_drift_median_pct": null,
+          "per_map": [
+            {
+              "map": 0,
+              "n": 2435,
+              "path_m": 121.74,
+              "ate_rmse_m": 5.6793,
+              "ate_max_m": 41.0956,
+              "scale": 1.0
+            },
+            {
+              "map": 1,
+              "n": 2110,
+              "path_m": 105.8,
+              "ate_rmse_m": 23.8952,
+              "ate_max_m": 48.3742,
+              "scale": 1.0
+            }
+          ],
+          "per_corridor": []
+        }
+      },
+      "orb_rgbd_dust": {
+        "mode": "rgbd",
+        "loop_closing": true,
+        "status": "ok",
+        "rc": 0,
+        "wall_s": 75.09,
+        "n_frames": 4579,
+        "n_tracked": 4529,
+        "tracked_pct": 98.91,
+        "longest_span": 2398,
+        "maps": 2,
+        "resets": 0,
+        "ate_rmse_m": 20.8652,
+        "ate_max_m": 46.0946,
+        "rpe_trans_m": 3.662,
+        "drift_pct": 9.1137,
+        "scale": 1.0,
+        "segments": {
+          "n_maps_scored": 2,
+          "map_id_available": true,
+          "per_map_ate_rms_m": 19.5281,
+          "largest_map_share_pct": 52.9,
+          "largest_map_ate_m": 17.2385,
+          "corridor_segments": 0,
+          "corridor_ate_median_m": null,
+          "corridor_ate_max_m": null,
+          "corridor_drift_median_pct": null,
+          "per_map": [
+            {
+              "map": 0,
+              "n": 2398,
+              "path_m": 119.79,
+              "ate_rmse_m": 17.2385,
+              "ate_max_m": 32.1683,
+              "scale": 1.0
+            },
+            {
+              "map": 1,
+              "n": 2131,
+              "path_m": 107.82,
+              "ate_rmse_m": 21.8191,
+              "ate_max_m": 38.9141,
+              "scale": 1.0
+            }
+          ],
+          "per_corridor": []
+        }
+      }
+    }
+  }
+}

@@ -110,6 +110,7 @@ T_BASE_CAM = np.array([0.35, 0.0, 0.62])
 T_BASE_IMU = np.array(cfg.robot.sensors.imu.xyz, dtype=float)
 T_BASE_LIDAR = np.array(cfg.robot.sensors.lidar.xyz, dtype=float)
 T_BASE_CAM = np.array(cfg.robot.sensors.camera.xyz, dtype=float)
+DEPTH_MAP_FACTOR = 1000.0  # depth PNG units per metre (recorded in done.json)
 CAM_LOCAL = T(rot('z', -np.pi / 2) @ rot('x', np.pi / 2), T_BASE_CAM)
 
 
@@ -842,7 +843,8 @@ def run():
             dep = depth_ann.get_data().reshape(args.height, args.width)
             rgb = apply_haze(rgb, dep, weather.effective_aod, route.site.preset)
             rgb_luma = float(rgb.mean())
-            depth_u16 = np.where((dep > 0.04) & (dep < 25.0) & np.isfinite(dep), 5000.0 * dep, 0.0).astype(np.uint16)
+            # millimetres: the old 5000/m factor wrapped uint16 beyond 13.107 m (6.8-13.4 % of pixels)
+            depth_u16 = np.where((dep > 0.04) & (dep < 25.0) & np.isfinite(dep), DEPTH_MAP_FACTOR * dep, 0.0).astype(np.uint16)
             Image.fromarray(rgb).save(nav / 'rgb' / f'{tag}.png', compress_level=1)
             Image.fromarray(depth_u16).save(nav / 'depth' / f'{tag}.png', compress_level=1)
             cam_tum = tum(cam_usd @ flip)
@@ -963,7 +965,8 @@ def run():
             robot=cfg.robot.name, physics_mode='physics' if use_physics else 'kinematic',
             night_mode=is_night, rgb_disabled=disable_rgb, variable_speed=use_var_speed,
             antialiasing_op=aa_op,
-            route_length_m=round(route.length, 3), speed_mps=speed,
+            route_length_m=round(route.length, 3), speed_mps=speed, depth_map_factor=DEPTH_MAP_FACTOR,
+            mounts=dict(T_BASE_CAM=T_BASE_CAM.tolist(), T_BASE_LIDAR=T_BASE_LIDAR.tolist(), T_BASE_IMU=T_BASE_IMU.tolist()),
             speed_range_mps=[round(min(speeds_seen), 3), round(max(speeds_seen), 3)] if speeds_seen else [0.0, 0.0],
             dt_s=dt_lidar, width=args.width, height=args.height, camera_K=cam_K,
             hour=weather.hour if weather.use_live else args.hour,

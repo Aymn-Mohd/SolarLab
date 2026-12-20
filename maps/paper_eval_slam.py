@@ -412,7 +412,7 @@ def backproject_rgbd_map(run_dir: Path, done: dict, out_npz: Path, stride: int =
         dp = nav / 'depth' / f'{tag}.png'
         if not dp.exists():
             continue
-        dep = np.asarray(Image.open(dp), dtype=np.float32)[::4, ::4] / 5000.0
+        dep = np.asarray(Image.open(dp), dtype=np.float32)[::4, ::4] / float(done.get('depth_map_factor', 5000.0))
         ok = (dep > 0.5) & (dep < 16.0)
         if not ok.any():
             continue

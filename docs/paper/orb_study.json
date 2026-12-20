@@ -4175,5 +4175,806 @@
    }
   },
   "route_length_m": 8.00884408931569
+ },
+ "v2_sand_clean": {
+  "route_length_m": 228.943,
+  "depth_map_factor": 1000.0,
+  "mono": {
+   "mode": "mono",
+   "loop_closing": true,
+   "status": "ok",
+   "rc": 0,
+   "wall_s": 52.06,
+   "n_frames": 4579,
+   "n_tracked": 4398,
+   "tracked_pct": 96.05,
+   "longest_span": 1395,
+   "maps": 6,
+   "resets": 0,
+   "ate_rmse_m": 20.0279,
+   "ate_max_m": 41.8771,
+   "rpe_trans_m": 0.533,
+   "drift_pct": 8.748,
+   "scale": 1.4126,
+   "segments": {
+    "n_maps_scored": 6,
+    "map_id_available": true,
+    "per_map_ate_rms_m": 0.7384,
+    "largest_map_share_pct": 31.7,
+    "largest_map_ate_m": 1.2508,
+    "corridor_segments": 4,
+    "corridor_ate_median_m": 0.2853,
+    "corridor_ate_max_m": 0.3618,
+    "corridor_drift_median_pct": 0.678,
+    "per_map": [
+     {
+      "map": 0,
+      "n": 1035,
+      "path_m": 51.75,
+      "ate_rmse_m": 0.257,
+      "ate_max_m": 0.9587,
+      "scale": 3.1064
+     },
+     {
+      "map": 1,
+      "n": 1395,
+      "path_m": 69.89,
+      "ate_rmse_m": 1.2508,
+      "ate_max_m": 3.3908,
+      "scale": 7.0902
+     },
+     {
+      "map": 2,
+      "n": 82,
+      "path_m": 4.13,
+      "ate_rmse_m": 0.4366,
+      "ate_max_m": 1.197,
+      "scale": 19.9374
+     },
+     {
+      "map": 3,
+      "n": 909,
+      "path_m": 45.5,
+      "ate_rmse_m": 0.349,
+      "ate_max_m": 1.5402,
+      "scale": 6.8222
+     },
+     {
+      "map": 4,
+      "n": 78,
+      "path_m": 3.94,
+      "ate_rmse_m": 0.054,
+      "ate_max_m": 0.172,
+      "scale": 8.2786
+     },
+     {
+      "map": 5,
+      "n": 899,
+      "path_m": 44.9,
+      "ate_rmse_m": 0.15,
+      "ate_max_m": 0.7572,
+      "scale": 3.7984
+     }
+    ],
+    "per_corridor": [
+     {
+      "map": 0,
+      "corridor": 0,
+      "n": 842,
+      "path_m": 42.05,
+      "ate_rmse_m": 0.2448,
+      "ate_max_m": 0.9211,
+      "scale": 3.1114
+     },
+     {
+      "map": 1,
+      "corridor": 3,
+      "n": 842,
+      "path_m": 42.05,
+      "ate_rmse_m": 0.3618,
+      "ate_max_m": 0.7321,
+      "scale": 7.5242
+     },
+     {
+      "map": 3,
+      "corridor": 4,
+      "n": 842,
+      "path_m": 42.05,
+      "ate_rmse_m": 0.3258,
+      "ate_max_m": 0.8914,
+      "scale": 6.8408
+     },
+     {
+      "map": 5,
+      "corridor": 5,
+      "n": 842,
+      "path_m": 42.05,
+      "ate_rmse_m": 0.129,
+      "ate_max_m": 0.5314,
+      "scale": 3.8086
+     }
+    ]
+   }
+  },
+  "mono_nolc": {
+   "mode": "mono",
+   "loop_closing": false,
+   "status": "ok",
+   "rc": 0,
+   "wall_s": 53.56,
+   "n_frames": 4579,
+   "n_tracked": 4403,
+   "tracked_pct": 96.16,
+   "longest_span": 1528,
+   "maps": 6,
+   "resets": 0,
+   "ate_rmse_m": 17.3603,
+   "ate_max_m": 38.3884,
+   "rpe_trans_m": 0.5781,
+   "drift_pct": 7.5828,
+   "scale": 2.1248,
+   "segments": {
+    "n_maps_scored": 6,
+    "map_id_available": true,
+    "per_map_ate_rms_m": 0.553,
+    "largest_map_share_pct": 34.7,
+    "largest_map_ate_m": 0.6059,
+    "corridor_segments": 4,
+    "corridor_ate_median_m": 0.4868,
+    "corridor_ate_max_m": 0.6141,
+    "corridor_drift_median_pct": 1.158,
+    "per_map": [
+     {
+      "map": 0,
+      "n": 1528,
+      "path_m": 76.5,
+      "ate_rmse_m": 0.6059,
+      "ate_max_m": 1.6498,
+      "scale": 3.1603
+     },
+     {
+      "map": 1,
+      "n": 903,
+      "path_m": 45.18,
+      "ate_rmse_m": 0.3473,
+      "ate_max_m": 1.4951,
+      "scale": 4.3315
+     },
+     {
+      "map": 2,
+      "n": 83,
+      "path_m": 4.18,
+      "ate_rmse_m": 0.0278,
+      "ate_max_m": 0.082,
+      "scale": 3.9299
+     },
+     {
+      "map": 3,
+      "n": 909,
+      "path_m": 45.5,
+      "ate_rmse_m": 0.6174,
+      "ate_max_m": 1.7122,
+      "scale": 5.4435
+     },
+     {
+      "map": 4,
+      "n": 79,
+      "path_m": 3.98,
+      "ate_rmse_m": 0.0482,
+      "ate_max_m": 0.1159,
+      "scale": 6.8155
+     },
+     {
+      "map": 5,
+      "n": 901,
+      "path_m": 45.0,
+      "ate_rmse_m": 0.6049,
+      "ate_max_m": 2.6941,
+      "scale": 13.0464
+     }
+    ],
+    "per_corridor": [
+     {
+      "map": 0,
+      "corridor": 0,
+      "n": 842,
+      "path_m": 42.05,
+      "ate_rmse_m": 0.3679,
+      "ate_max_m": 0.8748,
+      "scale": 3.164
+     },
+     {
+      "map": 1,
+      "corridor": 3,
+      "n": 842,
+      "path_m": 42.05,
+      "ate_rmse_m": 0.327,
+      "ate_max_m": 1.3271,
+      "scale": 4.3519
+     },
+     {
+      "map": 3,
+      "corridor": 4,
+      "n": 842,
+      "path_m": 42.05,
+      "ate_rmse_m": 0.6056,
+      "ate_max_m": 1.6503,
+      "scale": 5.4307
+     },
+     {
+      "map": 5,
+      "corridor": 5,
+      "n": 842,
+      "path_m": 42.05,
+      "ate_rmse_m": 0.6141,
+      "ate_max_m": 2.6613,
+      "scale": 13.0832
+     }
+    ]
+   }
+  },
+  "rgbd": {
+   "mode": "rgbd",
+   "loop_closing": true,
+   "status": "ok",
+   "rc": 0,
+   "wall_s": 73.59,
+   "n_frames": 4579,
+   "n_tracked": 4568,
+   "tracked_pct": 99.76,
+   "longest_span": 2390,
+   "maps": 1,
+   "resets": 0,
+   "ate_rmse_m": 22.6657,
+   "ate_max_m": 61.8713,
+   "rpe_trans_m": 3.4309,
+   "drift_pct": 9.9002,
+   "scale": 1.0,
+   "segments": {
+    "n_maps_scored": 1,
+    "map_id_available": true,
+    "per_map_ate_rms_m": 22.6657,
+    "largest_map_share_pct": 100.0,
+    "largest_map_ate_m": 22.6657,
+    "corridor_segments": 4,
+    "corridor_ate_median_m": 4.6031,
+    "corridor_ate_max_m": 15.1638,
+    "corridor_drift_median_pct": 11.081,
+    "per_map": [
+     {
+      "map": 0,
+      "n": 4568,
+      "path_m": 229.26,
+      "ate_rmse_m": 22.6657,
+      "ate_max_m": 61.8713,
+      "scale": 1.0
+     }
+    ],
+    "per_corridor": [
+     {
+      "map": 0,
+      "corridor": 0,
+      "n": 842,
+      "path_m": 42.05,
+      "ate_rmse_m": 15.1638,
+      "ate_max_m": 31.3157,
+      "scale": 1.0
+     },
+     {
+      "map": 0,
+      "corridor": 3,
+      "n": 817,
+      "path_m": 40.8,
+      "ate_rmse_m": 3.6893,
+      "ate_max_m": 39.688,
+      "scale": 1.0
+     },
+     {
+      "map": 0,
+      "corridor": 4,
+      "n": 842,
+      "path_m": 42.05,
+      "ate_rmse_m": 0.0418,
+      "ate_max_m": 0.0916,
+      "scale": 1.0
+     },
+     {
+      "map": 0,
+      "corridor": 5,
+      "n": 842,
+      "path_m": 42.05,
+      "ate_rmse_m": 5.5169,
+      "ate_max_m": 39.142,
+      "scale": 1.0
+     }
+    ]
+   }
+  },
+  "rgbd_nolc": {
+   "mode": "rgbd",
+   "loop_closing": false,
+   "status": "ok",
+   "rc": 0,
+   "wall_s": 74.09,
+   "n_frames": 4579,
+   "n_tracked": 4579,
+   "tracked_pct": 100.0,
+   "longest_span": 4579,
+   "maps": 1,
+   "resets": 0,
+   "ate_rmse_m": 0.2649,
+   "ate_max_m": 0.4546,
+   "rpe_trans_m": 0.0136,
+   "drift_pct": 0.1157,
+   "scale": 1.0,
+   "segments": {
+    "n_maps_scored": 1,
+    "map_id_available": true,
+    "per_map_ate_rms_m": 0.2649,
+    "largest_map_share_pct": 100.0,
+    "largest_map_ate_m": 0.2649,
+    "corridor_segments": 4,
+    "corridor_ate_median_m": 0.0397,
+    "corridor_ate_max_m": 0.0467,
+    "corridor_drift_median_pct": 0.094,
+    "per_map": [
+     {
+      "map": 0,
+      "n": 4579,
+      "path_m": 229.26,
+      "ate_rmse_m": 0.2649,
+      "ate_max_m": 0.4546,
+      "scale": 1.0
+     }
+    ],
+    "per_corridor": [
+     {
+      "map": 0,
+      "corridor": 0,
+      "n": 842,
+      "path_m": 42.05,
+      "ate_rmse_m": 0.0188,
+      "ate_max_m": 0.0508,
+      "scale": 1.0
+     },
+     {
+      "map": 0,
+      "corridor": 3,
+      "n": 842,
+      "path_m": 42.05,
+      "ate_rmse_m": 0.0427,
+      "ate_max_m": 0.1002,
+      "scale": 1.0
+     },
+     {
+      "map": 0,
+      "corridor": 4,
+      "n": 842,
+      "path_m": 42.05,
+      "ate_rmse_m": 0.0366,
+      "ate_max_m": 0.102,
+      "scale": 1.0
+     },
+     {
+      "map": 0,
+      "corridor": 5,
+      "n": 842,
+      "path_m": 42.05,
+      "ate_rmse_m": 0.0467,
+      "ate_max_m": 0.1124,
+      "scale": 1.0
+     }
+    ]
+   }
+  }
+ },
+ "v2_sand_dust": {
+  "route_length_m": 228.943,
+  "depth_map_factor": 1000.0,
+  "mono": {
+   "mode": "mono",
+   "loop_closing": true,
+   "status": "ok",
+   "rc": 0,
+   "wall_s": 50.56,
+   "n_frames": 4579,
+   "n_tracked": 4403,
+   "tracked_pct": 96.16,
+   "longest_span": 1528,
+   "maps": 6,
+   "resets": 0,
+   "ate_rmse_m": 19.3615,
+   "ate_max_m": 38.0826,
+   "rpe_trans_m": 0.588,
+   "drift_pct": 8.4569,
+   "scale": 1.7427,
+   "segments": {
+    "n_maps_scored": 6,
+    "map_id_available": true,
+    "per_map_ate_rms_m": 1.5754,
+    "largest_map_share_pct": 34.7,
+    "largest_map_ate_m": 2.6497,
+    "corridor_segments": 4,
+    "corridor_ate_median_m": 0.2923,
+    "corridor_ate_max_m": 0.376,
+    "corridor_drift_median_pct": 0.695,
+    "per_map": [
+     {
+      "map": 0,
+      "n": 1528,
+      "path_m": 76.5,
+      "ate_rmse_m": 2.6497,
+      "ate_max_m": 9.3163,
+      "scale": 3.7055
+     },
+     {
+      "map": 1,
+      "n": 903,
+      "path_m": 45.18,
+      "ate_rmse_m": 0.2523,
+      "ate_max_m": 0.7787,
+      "scale": 3.7349
+     },
+     {
+      "map": 2,
+      "n": 85,
+      "path_m": 4.29,
+      "ate_rmse_m": 0.0528,
+      "ate_max_m": 0.1455,
+      "scale": 3.9347
+     },
+     {
+      "map": 3,
+      "n": 907,
+      "path_m": 45.4,
+      "ate_rmse_m": 0.1915,
+      "ate_max_m": 1.036,
+      "scale": 5.6064
+     },
+     {
+      "map": 4,
+      "n": 81,
+      "path_m": 4.09,
+      "ate_rmse_m": 0.4159,
+      "ate_max_m": 1.067,
+      "scale": 5.5002
+     },
+     {
+      "map": 5,
+      "n": 899,
+      "path_m": 44.9,
+      "ate_rmse_m": 0.3253,
+      "ate_max_m": 0.9094,
+      "scale": 4.0041
+     }
+    ],
+    "per_corridor": [
+     {
+      "map": 0,
+      "corridor": 0,
+      "n": 842,
+      "path_m": 42.05,
+      "ate_rmse_m": 0.376,
+      "ate_max_m": 0.9902,
+      "scale": 3.5736
+     },
+     {
+      "map": 1,
+      "corridor": 3,
+      "n": 842,
+      "path_m": 42.05,
+      "ate_rmse_m": 0.2528,
+      "ate_max_m": 0.7013,
+      "scale": 3.7412
+     },
+     {
+      "map": 3,
+      "corridor": 4,
+      "n": 842,
+      "path_m": 42.05,
+      "ate_rmse_m": 0.1919,
+      "ate_max_m": 1.0328,
+      "scale": 5.6091
+     },
+     {
+      "map": 5,
+      "corridor": 5,
+      "n": 842,
+      "path_m": 42.05,
+      "ate_rmse_m": 0.3318,
+      "ate_max_m": 0.9045,
+      "scale": 4.0114
+     }
+    ]
+   }
+  },
+  "mono_nolc": {
+   "mode": "mono",
+   "loop_closing": false,
+   "status": "ok",
+   "rc": 0,
+   "wall_s": 49.06,
+   "n_frames": 4579,
+   "n_tracked": 4396,
+   "tracked_pct": 96.0,
+   "longest_span": 1388,
+   "maps": 6,
+   "resets": 0,
+   "ate_rmse_m": 18.5485,
+   "ate_max_m": 39.0388,
+   "rpe_trans_m": 0.5456,
+   "drift_pct": 8.1018,
+   "scale": 1.7963,
+   "segments": {
+    "n_maps_scored": 6,
+    "map_id_available": true,
+    "per_map_ate_rms_m": 5.7986,
+    "largest_map_share_pct": 31.6,
+    "largest_map_ate_m": 10.2679,
+    "corridor_segments": 4,
+    "corridor_ate_median_m": 0.3503,
+    "corridor_ate_max_m": 1.2061,
+    "corridor_drift_median_pct": 0.833,
+    "per_map": [
+     {
+      "map": 0,
+      "n": 1036,
+      "path_m": 51.8,
+      "ate_rmse_m": 0.2433,
+      "ate_max_m": 0.8536,
+      "scale": 2.4298
+     },
+     {
+      "map": 1,
+      "n": 1388,
+      "path_m": 69.54,
+      "ate_rmse_m": 10.2679,
+      "ate_max_m": 33.2273,
+      "scale": 59.763
+     },
+     {
+      "map": 2,
+      "n": 83,
+      "path_m": 4.18,
+      "ate_rmse_m": 0.0789,
+      "ate_max_m": 0.3381,
+      "scale": 6.604
+     },
+     {
+      "map": 3,
+      "n": 909,
+      "path_m": 45.5,
+      "ate_rmse_m": 0.3395,
+      "ate_max_m": 1.1782,
+      "scale": 4.6351
+     },
+     {
+      "map": 4,
+      "n": 78,
+      "path_m": 3.93,
+      "ate_rmse_m": 0.0221,
+      "ate_max_m": 0.0771,
+      "scale": 4.7003
+     },
+     {
+      "map": 5,
+      "n": 902,
+      "path_m": 45.05,
+      "ate_rmse_m": 1.2031,
+      "ate_max_m": 2.6049,
+      "scale": 216.2451
+     }
+    ],
+    "per_corridor": [
+     {
+      "map": 0,
+      "corridor": 0,
+      "n": 842,
+      "path_m": 42.05,
+      "ate_rmse_m": 0.2251,
+      "ate_max_m": 0.7999,
+      "scale": 2.4353
+     },
+     {
+      "map": 1,
+      "corridor": 3,
+      "n": 842,
+      "path_m": 42.05,
+      "ate_rmse_m": 0.3682,
+      "ate_max_m": 1.0884,
+      "scale": 129.5635
+     },
+     {
+      "map": 3,
+      "corridor": 4,
+      "n": 842,
+      "path_m": 42.05,
+      "ate_rmse_m": 0.3323,
+      "ate_max_m": 1.1717,
+      "scale": 4.6438
+     },
+     {
+      "map": 5,
+      "corridor": 5,
+      "n": 842,
+      "path_m": 42.05,
+      "ate_rmse_m": 1.2061,
+      "ate_max_m": 2.5316,
+      "scale": 218.3299
+     }
+    ]
+   }
+  },
+  "rgbd": {
+   "mode": "rgbd",
+   "loop_closing": true,
+   "status": "ok",
+   "rc": 0,
+   "wall_s": 73.59,
+   "n_frames": 4579,
+   "n_tracked": 4537,
+   "tracked_pct": 99.08,
+   "longest_span": 3397,
+   "maps": 2,
+   "resets": 0,
+   "ate_rmse_m": 25.4785,
+   "ate_max_m": 51.6108,
+   "rpe_trans_m": 3.4526,
+   "drift_pct": 11.1288,
+   "scale": 1.0,
+   "segments": {
+    "n_maps_scored": 2,
+    "map_id_available": true,
+    "per_map_ate_rms_m": 15.9037,
+    "largest_map_share_pct": 74.9,
+    "largest_map_ate_m": 16.6191,
+    "corridor_segments": 5,
+    "corridor_ate_median_m": 11.9032,
+    "corridor_ate_max_m": 13.6762,
+    "corridor_drift_median_pct": 31.324,
+    "per_map": [
+     {
+      "map": 0,
+      "n": 3400,
+      "path_m": 170.6,
+      "ate_rmse_m": 16.6191,
+      "ate_max_m": 46.2057,
+      "scale": 1.0
+     },
+     {
+      "map": 1,
+      "n": 1137,
+      "path_m": 57.01,
+      "ate_rmse_m": 13.5407,
+      "ate_max_m": 23.1978,
+      "scale": 1.0
+     }
+    ],
+    "per_corridor": [
+     {
+      "map": 0,
+      "corridor": 0,
+      "n": 842,
+      "path_m": 42.05,
+      "ate_rmse_m": 13.6762,
+      "ate_max_m": 17.6642,
+      "scale": 1.0
+     },
+     {
+      "map": 0,
+      "corridor": 3,
+      "n": 842,
+      "path_m": 42.05,
+      "ate_rmse_m": 11.4585,
+      "ate_max_m": 30.0593,
+      "scale": 1.0
+     },
+     {
+      "map": 0,
+      "corridor": 4,
+      "n": 761,
+      "path_m": 38.0,
+      "ate_rmse_m": 11.9032,
+      "ate_max_m": 20.4143,
+      "scale": 1.0
+     },
+     {
+      "map": 1,
+      "corridor": 4,
+      "n": 36,
+      "path_m": 1.75,
+      "ate_rmse_m": 0.0018,
+      "ate_max_m": 0.0042,
+      "scale": 1.0
+     },
+     {
+      "map": 1,
+      "corridor": 5,
+      "n": 842,
+      "path_m": 42.05,
+      "ate_rmse_m": 13.6753,
+      "ate_max_m": 22.0914,
+      "scale": 1.0
+     }
+    ]
+   }
+  },
+  "rgbd_nolc": {
+   "mode": "rgbd",
+   "loop_closing": false,
+   "status": "ok",
+   "rc": 0,
+   "wall_s": 73.09,
+   "n_frames": 4579,
+   "n_tracked": 4579,
+   "tracked_pct": 100.0,
+   "longest_span": 4579,
+   "maps": 1,
+   "resets": 0,
+   "ate_rmse_m": 0.1998,
+   "ate_max_m": 0.5341,
+   "rpe_trans_m": 0.0097,
+   "drift_pct": 0.0873,
+   "scale": 1.0,
+   "segments": {
+    "n_maps_scored": 1,
+    "map_id_available": true,
+    "per_map_ate_rms_m": 0.1998,
+    "largest_map_share_pct": 100.0,
+    "largest_map_ate_m": 0.1998,
+    "corridor_segments": 4,
+    "corridor_ate_median_m": 0.0251,
+    "corridor_ate_max_m": 0.0307,
+    "corridor_drift_median_pct": 0.06,
+    "per_map": [
+     {
+      "map": 0,
+      "n": 4579,
+      "path_m": 229.26,
+      "ate_rmse_m": 0.1998,
+      "ate_max_m": 0.5341,
+      "scale": 1.0
+     }
+    ],
+    "per_corridor": [
+     {
+      "map": 0,
+      "corridor": 0,
+      "n": 842,
+      "path_m": 42.05,
+      "ate_rmse_m": 0.0143,
+      "ate_max_m": 0.0377,
+      "scale": 1.0
+     },
+     {
+      "map": 0,
+      "corridor": 3,
+      "n": 842,
+      "path_m": 42.05,
+      "ate_rmse_m": 0.0297,
+      "ate_max_m": 0.0623,
+      "scale": 1.0
+     },
+     {
+      "map": 0,
+      "corridor": 4,
+      "n": 842,
+      "path_m": 42.05,
+      "ate_rmse_m": 0.0205,
+      "ate_max_m": 0.0516,
+      "scale": 1.0
+     },
+     {
+      "map": 0,
+      "corridor": 5,
+      "n": 842,
+      "path_m": 42.05,
+      "ate_rmse_m": 0.0307,
+      "ate_max_m": 0.0707,
+      "scale": 1.0
+     }
+    ]
+   }
+  }
  }
 }
