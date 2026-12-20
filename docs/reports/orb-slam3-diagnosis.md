@@ -64,6 +64,8 @@ Legacy = `runs/paper/slam` (the benchmark report's runs, uint16 depth at factor 
 
 **Answer:** the configuration is sound, as fr1/xyz shows. The 7–28 m comes from the farm scenes, through two mechanisms: false loop closures between rows that look alike, and tracking loss that splits the Atlas into pieces. The old single global alignment then reported these as metres of drift. Switching loop closing off is a diagnostic, not a fix. A deployed visual SLAM would need loop checks that know which row it is in, for example from LiDAR or odometry, or it should use a LiDAR–inertial method. FAST-LIO2 stays at 0.05–0.22 m on the same routes.
 
+**Addendum (Sand v2 re-render, `runs/paper_v2`).** RGB-D with loop closing on vs off: 22.67 → 0.26 m (clean) and 25.48 → 0.20 m (dust), with a corridor median of 0.04 / 0.03 m. Mono per-map ATE: 0.74 m (clean) and 1.58 m (dust). The entries are `v2_sand_*` in `docs/paper/orb_study.json`. The same pattern holds as above.
+
 ## Not verified
 
 - Only one public sequence was run. EuRoC MH_01 and TUM fr2/desk were not tried.

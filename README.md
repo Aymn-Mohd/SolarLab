@@ -428,6 +428,24 @@ SolarLab/
 
 ---
 
+## Revision 20 Dec 2026: corrections and follow-up studies (simulated, uncalibrated)
+
+These studies revise some numbers in the benchmark report. The old numbers are kept in the report and marked as superseded.
+
+| Study | Key result | Report |
+|---|---|---|
+| ORB-SLAM3 diagnosis | The config is sound: TUM fr1/xyz scores 0.010 m (RGB-D) and 0.011 m (mono). The 7–28 m farm ATE comes from false loop closures between similar rows plus Atlas fragmentation. With loop closing off, RGB-D Sand/Agri drop to 0.09–0.26 m. Mono per-map ATE is 0.25–0.6 m, but Europe mono still fails (6–13 m). | [`docs/reports/orb-slam3-diagnosis.md`](docs/reports/orb-slam3-diagnosis.md) |
+| VPR two-way database | Reverse-direction queries: BoQ R@1 rises from 0.3 % to 94.1 % and WRR falls from 97.9 % to 2.6 % at the same image budget. Forward queries lose 96.2 → 88.6 % R@1. | [`docs/reports/vpr-two-way.md`](docs/reports/vpr-two-way.md) |
+| Wheel + gyro odometry error model | `stressed` profile: 9–12 % end drift; recorded PhysX odometry: 3.2–13 %. The old 0.03–0.11 m figures came from ideal replay. The LiDAR localizer holds 0.09–0.82 m. | [`docs/reports/odometry-stress.md`](docs/reports/odometry-stress.md) |
+| Edge-band dust sweep | The lower-edge multiplier depends on the assumed profile: 1.0–10.5× on `full72` and 1.0–7.8× on `half144`. The published 5.26× is one point in that range. Bypass diodes switch on only when the dust differs between modules. | [`docs/reports/edge-band-sweep.md`](docs/reports/edge-band-sweep.md) |
+| Sand re-render | Re-rendered on the current 576-module, 228.9 m desert map with the standard mount; this is a different map, not only a mount change. **FAST-LIO2 degenerates on it: 12.5 m ATE, against 0.063 m on the legacy 60-module map.** BoQ Day/Low-sun WRR improves from 16 % to 0 %. | [`docs/paper/SOLARLAB_BENCHMARK_REPORT.md`](docs/paper/SOLARLAB_BENCHMARK_REPORT.md) §7 |
+
+The Studio viewer now spins the wheels by distance travelled divided by wheel radius. It also draws a red odometry ghost and trail that drift away from the true pose, using an illustrative slip and gyro-bias model (`studio/odometry.js`).
+
+**Known inconsistency:** the wheel radius is 0.165 m in `configs/robots/ugv_ratel_x.yaml` but 0.135 m in `RoverDynamicsParams` and the viewer. This is not resolved.
+
+---
+
 ## 🔭 Roadmap & Future Work
 
 - [x] Rebuild **Al Maktoum Desert (`sand`, 576 modules)** and **Agrisolar v2 (`agri`, 200 modules)** with 4K PBR terrain, framed glass PV modules, and 3D crops.

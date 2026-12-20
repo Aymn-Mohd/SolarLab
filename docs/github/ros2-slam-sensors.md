@@ -133,6 +133,11 @@ Encodings: depth and thermal are written by `v8/sensors.py` (`round(z × 5000)` 
 | LiDAR to IMU extrinsic | (0, 0, 0.45) m, `extrinsic_est_en: false` | `maps/lio.yaml` |
 | LiDAR type and channels | type 2 (OS1-like), 32 scan lines, 10 Hz, blind zone 0.4 m | `maps/lio.yaml` |
 | Filter and map size | `filter_size_surf` 0.25, `filter_size_map` 0.25, `cube_side_length` 1000 | `maps/lio.yaml` |
+| Depth image encoding | uint16 millimetres (factor 1000, valid to 65.5 m), written to `done.json` as `depth_map_factor` | `maps/live_slam.py` `DEPTH_MAP_FACTOR` |
+| Wheel radius | **inconsistent:** 0.165 m in `configs/robots/ugv_ratel_x.yaml` (passed to PhysX by `live_slam.py`), 0.135 m as the `RoverDynamicsParams` default and in the Studio viewer | unresolved, see note below |
+| Odometry error profile | `nominal` (default, 0.6 % encoder noise) or `stressed` (4 % / 8 % slip, 0.002 rad/s gyro bias + random walk, 2 % encoder noise); placeholders, not calibrated | `configs/robots/ugv_ratel_x.yaml` `odometry` |
+
+Captures before 20 Dec 2026 (`runs/paper/slam`) wrote depth at factor 5000, which wraps beyond 13.1 m. `paper_eval_slam.py` now reads the factor from `done.json` and falls back to 5000 for those legacy runs. The wheel-radius mismatch was found on 20 Dec 2026 and was not resolved. Results that depend on the radius (wheel odometry, viewer wheel spin) use the value named in each report.
 
 The extrinsic is exact in simulation. There is no online extrinsic estimation and no field calibration. A real rover needs its own calibration, which this release does not provide.
 
@@ -144,7 +149,9 @@ The extrinsic is exact in simulation. There is no online extrinsic estimation an
 
 ## Evaluation
 
-- `maps/paper_eval_slam.py` computes ATE with Umeyama alignment, RPE and tracking percentage for ORB-SLAM3 (monocular and RGB-D) and for wheel and gyro odometry, against a reference trajectory (its header lists these). It needs the outputs of those runs, which are not in the clone. It was not run in this pass.
+- `maps/paper_eval_slam.py` computes ATE with Umeyama alignment, RPE and tracking percentage for ORB-SLAM3 (monocular and RGB-D) and for wheel and gyro odometry, against a reference trajectory (its header lists these). It needs the outputs of those runs, which are not in the clone.
+- `paper_eval_slam.py --orb-only RUN_DIR...` (20 Dec 2026) also scores ORB-SLAM3 per Atlas map and per corridor, and repeats each run with loop closing off. The old single global alignment mostly measured false loop closures between similar rows and Atlas fragmentation, not tracking accuracy. See [`docs/reports/orb-slam3-diagnosis.md`](../reports/orb-slam3-diagnosis.md).
+- `maps/eval_localizer.py --odom-profile recorded nominal stressed` re-simulates wheel and gyro odometry with each error profile and replays it through `SolarParkLocalizer`. See [`docs/reports/odometry-stress.md`](../reports/odometry-stress.md). The old wheel + gyro benchmark numbers (0.03–0.11 m) came from ideal kinematic replay and match only the `nominal` profile.
 - For live runs, use `/rover/GT_Trajectory` or the `reference.tum` and `odom.tum` outputs named in the `live_slam.py` header. Align the two trajectories before you compare them. `paper_eval_slam.py` uses Umeyama alignment for this.
 - The RC1 notes in `maps/README.md` report that wheel and gyro odometry beat the point-to-plane ICP demo on the three routes. Those numbers are historical and were not rerun here.
 

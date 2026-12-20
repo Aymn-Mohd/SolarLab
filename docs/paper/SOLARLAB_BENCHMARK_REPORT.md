@@ -15,10 +15,12 @@ This report presents the complete **SolarLab RC2** multi-map benchmark across th
 
 Adapting the **MarsLab** (`2609.34702v1`) multi-scene SLAM and Visual Place Recognition (VPR) protocols alongside coupled optical-to-electrical and cell-resolved CEC bypass-diode physics, we establish five core results:
 - **Live Tightly-Coupled LiDAR–Inertial SLAM (FAST-LIO2)** achieves **0.063 m** (0.06% drift) on Sand, **0.066 m** (0.04% drift) on Agrisolar v2, and **0.220 m** (0.09% drift) on the 235 m sloped Europe farm—**15–191× more accurate than LiDAR-only KISS-ICP (1.01–42.10 m)**, which suffers severe corridor scan-matching slip without IMU fusion.
-- **Visual SLAM (ORB-SLAM3)** exhibits high tracking continuity on textured 4K PBR ground (**93.4–100.0% tracked** across Agrisolar v2 and Europe 4K grass) yet still suffers severe multi-corridor turn drift (**6.73–21.29 m ATE**), demonstrating why LiDAR–inertial fusion is essential for long multi-row solar patrols.
+- **Visual SLAM (ORB-SLAM3)** exhibits high tracking continuity on textured 4K PBR ground (**93.4–100.0% tracked** across Agrisolar v2 and Europe 4K grass) yet still suffers severe multi-corridor turn drift (**6.73–21.29 m ATE**), demonstrating why LiDAR–inertial fusion is essential for long multi-row solar patrols. *(Revised 20 Dec 2026, §7.1: most of this error comes from false loop closures and Atlas fragmentation, not tracking drift.)*
 - **Visual Place Recognition (VPR)** exposes strong **row-level perceptual aliasing** on uniform desert parks versus landmark-rich agrivoltaic/meadow sites: under Day (12:00) → Low-Sun (17:00) shadow shift on Sand (75% uniform corridor chance), NetVLAD suffers **45.0% Wrong-Row Rate (WRR)** and 57.8% 2 m Recall@1, whereas **BoQ** and **MixVPR** cut Sand WRR to **16.0–16.3%** and achieve **0.0% WRR / 99.1–99.6% R@1** on Agrisolar v2 and **0.0–1.6% WRR / 95.0–99.5% R@1** on Europe 4K grass.
 - **Optical-to-Electrical Weather & Dust Coupling** verifies exact mass conservation ($\le 1.6 \times 10^{-16}\text{ kg}$ error across 4,096 settling parcels), 100.0% mechanical wash recovery, rainfall wash recovery curves (5–30 mm/h), full 24-row Europe daily energy profiles (12,159.5 kWh/day), Agrisolar v2 daily energy (776.2 kWh/day across 200 modules), and Agrisolar v2 crop-plane light transmission (**52.2–52.7%** under PV for beans, **40.3–43.6%** for maize borders, and **94.9%** in open vegetable gaps).
 - **Cell-Resolved CEC Single-Diode + Bypass-Diode String Physics** (with strictly monotone lower-edge accumulation) demonstrates that linear optical soiling ratios severely underestimate real electrical losses: at matched 90% area-mean optical transmission (10% optical loss), lower-edge dust causes **52.6–52.9% DC loss (5.26–5.29× optical loss)** on `full72` strings because the deposit spans all three substrings simultaneously (`0/36` bypass diodes active). Half-cut `half144` modules halve the penalty (**24.2–24.4%** at SR 0.90; **30.0%** vs. **56.2%** at SR 0.75). Against an uncalibrated placeholder meter-side wash energy cost of **0.060 kWh/string**, a single wash recovers **44.5–132.6 kWh** over 7 days (payback **< 15 minutes of sun**) and yields **85×–1,057× annualized clear-sky solstice/equinox net energy ROI** under biweekly cleaning.
+
+> **Revision 20 Dec 2026.** See §7 for the full list. ORB-SLAM3 errors are re-diagnosed (§7.1). VPR is re-tested with a two-way database (§7.2). The wheel + gyro rows are ideal-replay numbers (§7.3). The 5.26× lower-edge multiplier depends on the dust profile (§7.4). Sand is re-rendered on the current 576-module map (§7.5), where FAST-LIO2 degenerates (12.5 m ATE). The 0.063 m Sand figure applies only to the legacy 60-module map. The numbers above are kept as originally published.
 
 ---
 
@@ -91,6 +93,8 @@ All metric estimators are scored by **Umeyama SE(3) ATE RMSE (m)**, 1.0 s transl
 ![Multi-Scene SLAM Benchmark Trajectories](figures/fig03_slam_trajectories.png)
 *Figure 3: Estimated (red) vs. ground-truth (black) trajectories across all 3 maps and 6 modality/dust conditions (adapted from MarsLab Fig. 8).*
 
+> **Superseded in part (20 Dec 2026).** The ORB-SLAM3 rows use one global alignment over all Atlas maps with loop closing on. §7.1 re-scores them per map, per corridor and with loop closing off. The Wheel + Gyro rows come from kinematic replay with ideal encoders. With a slip and gyro-bias profile, or with the odometry recorded in PhysX, end drift is 3–13 % (§7.3). The Sand rows are from the legacy 60-module map (§7.5).
+
 ![Reconstructed 3D Maps: Visual SLAM vs. LiDAR SLAM](figures/fig04_3d_maps_visual_vs_lidar.png)
 *Figure 4: Reconstructed 3D point-cloud maps colored by elevation, comparing Visual SLAM (ORB-SLAM3 RGB-D backprojection, top) against live LiDAR SLAM (FAST-LIO2, bottom) across all three maps (adapted from MarsLab Fig. 9).*
 
@@ -131,6 +135,8 @@ We report MarsLab's strict **2.0 m radius Recall@1, Recall@5, Recall@10** alongs
 *Figure 6: Qualitative VPR examples under Protocol 2 (Clean 12:00 query vs. Dusty AOD 1.00 Top-1 retrieval; green = within 2 m, red = failure; adapted from MarsLab Fig. 11).*
 
 **Finding:** Solar-angle shadow shifts on identical desert rows (Sand P1) remain the hardest regime for global descriptors: NetVLAD misidentifies the row on **45.0%** of corridor queries vs. **16.7%** under heavy dust. By contrast, Agrisolar v2's heterogeneous 3D crop beds and farm landmarks break row aliasing completely (**0.0% WRR** and **97.3–99.6% R@1** for BoQ and MixVPR even across the daytime-to-sunset HDRI shift), while Europe's 4K grass texture and distinct row horizons let BoQ and MixVPR hold WRR to **0.0–1.6%**.
+
+> **Note (20 Dec 2026).** Queries and database here are both forward passes. When the robot drives a row in the reverse direction, one-way recall collapses to 0–1 %. §7.2 gives two-way results.
 
 ---
 
@@ -175,6 +181,8 @@ Using `v8/energy/electrical.py` (`LG400N2T-A5` CEC single-diode model with Bisho
 | | `full72` | One-Substring | 0.90 / 0.75 | 10% / 25% | 23.8% / 34.5% | 2.38× / 1.38× | 0 / **12** | 55.9 / 81.1 | 0.008 / 0.005 |
 | | `full72` | **Lower-Edge** | **0.90 / 0.75** | **10% / 25%** | **52.9% / 56.2%** | **5.29× / 2.25×** | **0 / 0** | **123.6 / 131.4** | **0.003 / 0.003** |
 | | `half144` | **Lower-Edge** | **0.90 / 0.75** | **10% / 25%** | **24.4% / 30.0%** | **2.44× / 1.20×** | **0 / 0** | **57.1 / 69.9** | **0.007 / 0.006** |
+
+> **Note (20 Dec 2026).** The lower-edge multiplier depends on the assumed band height and gradient: 1.0–10.5× on `full72` and 1.0–7.8× on `half144` across the sweep in §7.4. The 0/36 bypass count follows from every module carrying the same band.
 
 ### 5.2 Clear-Sky Solstice/Equinox Seasonal Cleaning ROI (Biweekly vs. 30-Day Uncleaned)
 Using the placeholder rover energy budget (`85 W` rover × `180 s` travel+inspection + `50 Wh/string` wash at `90%` charger efficiency = **60.28 Wh = 0.0603 kWh/wash**, or **1.447 kWh/string/year** for 24 biweekly washes) evaluated on clear-sky solstice/equinox representative days (upper-bound clear-sky benchmark, not cloud-attenuated TMY weather):
@@ -249,3 +257,64 @@ PYTHONPATH=. .local/v8/bin/python maps/paper_tables.py runs/paper docs/paper
 - **Structured Summary CSVs:** `docs/paper/csv/*.csv`
 - **Raw Benchmark JSONs:** `docs/paper/{slam_benchmark,vpr_benchmark,weather_soiling,electrical_bypass_study}.json`
 - **Integrity Manifests:** `SHA256SUMS` (in `~/Downloads/SolarLab-Maps-RC2/` and `~/Downloads/SolarLab-Paper-Benchmark/`)
+
+---
+
+## 7. Revision 20 Dec 2026: corrections and follow-up studies
+
+All results are synthetic and uncalibrated, on dev seed 100 or dev layouts L100–L104. Sealed seeds 0–4 were not used. The numbers in §1–§5 are kept as originally published; this section supersedes them where noted.
+
+### 7.1 ORB-SLAM3: the 7–28 m error is false loop closures and Atlas fragmentation
+
+The pipeline was checked on the public TUM fr1/xyz sequence: 0.010 m RGB-D and 0.011 m mono ATE, so the configuration is sound. On the farms, one global alignment over all Atlas maps with loop closing on mostly measured two things: false loop closures between rows that look alike, and map fragmentation. With loop closing off, RGB-D on Sand and Agri falls to 0.09–0.26 m (legacy Sand 6.85 → 0.12 m). Legacy Europe RGB-D splits into 7–8 maps that are each accurate to 0.03–0.04 m. Mono per-map ATE is 0.25–0.6 m on Sand and Agri, but Europe mono fails even per corridor (6–13 m). Full table: [`docs/reports/orb-slam3-diagnosis.md`](../reports/orb-slam3-diagnosis.md) and `docs/paper/orb_study.json`. The new Sand runs (§7.5) show the same pattern: RGB-D 22.67 → 0.26 m (clean) and 25.48 → 0.20 m (dust) with loop closing off.
+
+### 7.2 VPR with a two-way database
+
+The §3 protocol is one-way. Reverse-direction queries against a one-way database score 0–1 % R@1. A two-way database of the same size raises BoQ reverse-query R@1 from 0.3 % to 94.1 % (WRR 97.9 → 2.6 %). The cost is on forward queries: 96.2 → 88.6 % R@1, WRR 0.6 → 8.5 %. Results are over 15 dev layouts. See [`docs/reports/vpr-two-way.md`](../reports/vpr-two-way.md).
+
+### 7.3 Wheel + gyro odometry with slip and gyro bias
+
+The §2.2 wheel + gyro rows (0.03–0.11 m) use ideal encoders in kinematic replay. With the `stressed` profile (4 % / 8 % slip, 0.002 rad/s gyro bias plus random walk, 2 % encoder noise), end drift is 9–12 % of path. The odometry recorded live in PhysX already drifts 3.2–13 %. The LiDAR `SolarParkLocalizer` holds 0.09–0.54 m with the simulated profiles and 0.15–0.82 m with recorded odometry. See [`docs/reports/odometry-stress.md`](../reports/odometry-stress.md). The profile values are placeholders.
+
+### 7.4 Lower-edge multiplier depends on the dust profile
+
+Sweeping band height, gradient, monotone vs inverted profile, SR and number of dusty modules gives a lower-edge DC-loss multiplier of 1.0–10.5× on `full72` and 1.0–7.8× on `half144`. The §5.1 value of 5.26× is close to a flat band about two cell rows high. Monotone vs inverted makes no difference, because cells in a substring are in series. Bypass diodes stay off whenever every module carries the same band. They switch on when only some modules are dusty: on `full72` with 6 of 12 dusty, once the darkest row transmits ≤ 0.40. See [`docs/reports/edge-band-sweep.md`](../reports/edge-band-sweep.md).
+
+### 7.5 Sand re-rendered with the standard sensor mount
+
+**This is a different map, not only a mount change.** The §2–§3 Sand rows come from the legacy 60-module, 101.4 m map, with the camera at z = 0.60 m and depth stored at factor 5000, which wraps beyond 13.1 m. The re-render uses:
+- the current Al Maktoum desert v2 map: 576 modules, 228.9 m 4-corridor route, the same layout as the robotics captures
+- the standard mount `T_BASE_CAM = (0.35, 0, 0.62)`, LiDAR at 0.85 m, IMU at 0.40 m
+- depth in millimetres (factor 1000)
+
+Old and new numbers are therefore not directly comparable. Captures are in ZBOX `runs/paper_v2/slam/sand_{clean,dust,h17}` (kinematic, 0.5 m/s, all three exited 0). Results are in `docs/paper/json/sand_v2_{slam,vpr}_benchmark.json`.
+
+**SLAM (Sand v2, 228.9 m).** The old Sand v1 values are in brackets.
+
+| Method | Modality | Dust (AOD) | ATE RMSE (m) | RPE (m) | Drift (%) | Tracked (%) | Maps |
+|---|---|:---:|---:|---:|---:|---:|:---:|
+| ORB-SLAM3 Mono | RGB (Sim3) | 0.05 | 18.83 [8.57] | 0.701 | 8.22 | 96.9 | 5 |
+| ORB-SLAM3 Mono | RGB (Sim3) | 1.00 | 15.60 [8.45] | 0.573 | 6.81 | 71.1 † | 4 |
+| ORB-SLAM3 RGB-D | RGB-D (SE3) | 0.05 | 27.07 [6.73] | 4.026 | 11.82 | 99.3 | 2 |
+| ORB-SLAM3 RGB-D | RGB-D (SE3) | 1.00 | 20.87 [7.06] | 3.662 | 9.11 | 98.9 | 2 |
+| ORB-SLAM3 RGB-D, loop closing off ‡ | RGB-D (SE3) | 0.05 / 1.00 | 0.26 / 0.20 | — | — | 100.0 | 1 |
+| Wheel + Gyro Odom (ideal replay) | Enc.+IMU | N/A | 0.031 [0.113] | 0.003 | 0.01 | 100.0 | — |
+| KISS-ICP | 3D LiDAR | N/A | 19.29 [4.94] | 0.573 | 8.43 | 100.0 | — |
+| FAST-LIO2 (live ROS 2) | LiDAR+IMU | N/A | **12.54 [0.063]** | 0.356 | 5.48 | 100.0 | — |
+| SolarParkLocalizer (prior map, live) | LiDAR+odom | N/A | 0.246 | — | — | — | — |
+
+- † The mono dust run aborted (exit code −6) after tracking 71 % of frames.
+- ‡ From the separate `--orb-only` study run. ORB-SLAM3 is not deterministic, so its loop-closing-on numbers differ from the rows above: 22.67 m and 25.48 m.
+
+**FAST-LIO2 fails on Sand v2.** Its estimate stops advancing about 10 m into the first corridor: it holds x ≈ 9.6 m while the rover drives to 49 m, and its total path is 130 m against 229 m true. This is LiDAR degeneracy along long, uniform desert rows on flat ground. Nothing constrains motion along the row, so the scan match slides with the rover. It is not a scoring bug: timestamps match within 0.07 m and the z error stays below 0.05 m. The earlier PhysX drive on the same map (`runs/final_v2/sand_physx_varspeed`) shows the same under-travel (FAST-LIO2 190 m for 227 m driven). So the §1 claim that FAST-LIO2 achieves 0.06 m on Sand holds only for the legacy 60-module map. The prior-map localizer, which uses the known row layout, stays at 0.25 m in the same run.
+
+**VPR (Sand v2, one-way, 2,290 queries, chance WRR 75 %).** The old Sand v1 values are in brackets.
+
+| Method | P1 Day/Low-sun R@1 | P1 R@5 | P1 WRR | P2 Clean/Dust R@1 | P2 R@5 | P2 WRR |
+|---|---:|---:|---:|---:|---:|---:|
+| NetVLAD | 56.5 [57.8] | 68.8 | 36.1 [45.0] | 79.8 [85.5] | 94.5 | 6.1 [16.7] |
+| MixVPR | 82.8 [85.0] | 91.3 | 1.8 [16.3] | 98.7 [97.4] | 100.0 | 0.4 [4.3] |
+| BoQ | 98.8 [83.9] | 99.4 | 0.0 [16.0] | 93.5 [87.1] | 97.4 | 1.5 [18.0] |
+| Thumbnail | 30.4 [41.0] | 40.3 | 32.8 [34.0] | 33.0 [55.3] | 42.8 | 40.6 [37.2] |
+
+The new desert layout has more structure between rows, so BoQ and MixVPR row aliasing falls from about 16 % WRR to 0–2 %. The §3 finding that "Sand is the hardest regime" holds for NetVLAD and the thumbnail baseline, but no longer for BoQ or MixVPR.
