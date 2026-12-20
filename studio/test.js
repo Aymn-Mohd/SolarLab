@@ -140,3 +140,15 @@ test('reproducible archive, joins and independent sampling interval', async () =
   assert.equal(new Set(panels.map((r) => r.slice(0, 4).join())).size, panels.length)
   await assert.rejects(dataset({ ...spec, duration: 86400, interval: 1 }))
 })
+test('wheel spin = distance / radius, sides differ in turns; odometry ghost drifts with slip and bias', async () => {
+  const { WHEEL_R, wheelSpin, odomStep, ODOM } = await import('./odometry.js')
+  near(wheelSpin(1, 0, 0.245), 1 / WHEEL_R)
+  near(wheelSpin(0, 0.5, 0.245), -wheelSpin(0, 0.5, -0.245))
+  assert.ok(wheelSpin(1, 0.2, -0.245) > wheelSpin(1, 0.2, 0.245)) // left turn: right wheels roll farther
+  let o = { x: 0, y: 0, yaw: 0 }
+  for (let i = 0; i < 100; i++) o = odomStep(o, 0.5, 0, 1)
+  near(o.yaw, 100 * ODOM.gyroBias, 1e-12)
+  assert.ok(Math.hypot(o.x - 50, o.y) > 50 * ODOM.longSlip) // drifted from the true 50 m straight line
+  const ideal = odomStep({ x: 0, y: 0, yaw: 0 }, 1, 0.1, 1, { longSlip: 0, latSlip: 0, gyroBias: 0, halfTrack: 0.31 })
+  near(ideal.x, Math.cos(0.1)); near(ideal.y, Math.sin(0.1))
+})

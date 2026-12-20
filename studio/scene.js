@@ -4,6 +4,8 @@ import * as T from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { D, SIZE, TILE, HEIGHT } from './engine.js'
 
+import { WHEEL_R, odomStep, wheelSpin } from './odometry.js'
+
 const clouds = `
 uniform sampler2D field;
 uniform vec2 drift;
@@ -337,14 +339,27 @@ export class View {
     box(r, metal, 0, 0.355, 0, 0.44, 0.026, 0.32)
     box(r, dark, 0.35, 0.21, 0, 0.04, 0.08, 0.39)
     this.wheels=[]
-    const wheelGeo = new T.CylinderGeometry(0.13, 0.13, 0.095, 24)
+    const wheelGeo = new T.CylinderGeometry(WHEEL_R, WHEEL_R, 0.095, 24)
+    const spokeGeo = new T.BoxGeometry(0.03, 0.1, 1.7 * WHEEL_R)
     for (let x of [-0.22, 0.22])
       for (let z of [-0.245, 0.245]) {
-        const wheel = mesh(r, wheelGeo, dark, x, 0.13, z)
+        const wheel = mesh(r, wheelGeo, dark, x, WHEEL_R, z)
         wheel.rotation.x = Math.PI / 2
+        mesh(wheel, spokeGeo, metal, 0, 0, 0) // light bar across the hub makes the spin visible
+        wheel.userData.side = -z // group +z is the rover's right side
         this.wheels.push(wheel)
         wheel.castShadow = true
       }
+    // Odometry ghost (translucent body) and its dead-reckoned trail, drifting from the true pose.
+    this.ghost = new T.Group()
+    box(this.ghost, new T.MeshBasicMaterial({ color: 0xd9304f, transparent: true, opacity: 0.35, depthWrite: false }), 0, 0.23, 0, 0.7, 0.22, 0.42)
+    s.add(this.ghost)
+    this.trailPts = new Float32Array(3 * 4096)
+    this.trail = new T.Line(new T.BufferGeometry(), new T.LineBasicMaterial({ color: 0xd9304f }))
+    this.trail.geometry.setAttribute('position', new T.BufferAttribute(this.trailPts, 3))
+    this.trail.frustumCulled = false
+    s.add(this.trail)
+    this.odom = null
     const points = l.path?l.path.map(p=>new T.Vector3(p.x,p.z+.04,-p.y)):l.route.map(([x, y]) => new T.Vector3(x, 0.04, -y))
     const line = new T.Line(
       new T.BufferGeometry().setFromPoints(points),
@@ -422,8 +437,31 @@ export class View {
     this.outline.setFromObject(this.faces[selected])
     this.rover.position.set(s.rover.x, s.rover.z??0, -s.rover.y)
     this.rover.rotation.set(-(s.rover.roll??0),s.rover.yaw,s.rover.pitch??0,'YZX')
-    s.rover.wheels?.forEach(([x,y,z],i)=>this.wheels[i].position.copy(this.rover.worldToLocal(new T.Vector3(x,z+.13,-y))))
+    s.rover.wheels?.forEach(([x,y,z],i)=>this.wheels[i].position.copy(this.rover.worldToLocal(new T.Vector3(x,z+WHEEL_R,-y))))
     this.head.rotation.y = -s.rover.yaw
+    this.roll(s.rover, sim.t)
+  }
+  /** Spin wheels by distance / radius and advance the odometry ghost from the true pose increment. */
+  roll(rv, t) {
+    const p = this.prevPose
+    this.prevPose = { x: rv.x, y: rv.y, yaw: rv.yaw, t }
+    if (!p || t < p.t || Math.hypot(rv.x - p.x, rv.y - p.y) > 25) { // first frame, restart or jump: re-anchor
+      this.odom = { x: rv.x, y: rv.y, yaw: rv.yaw }
+      this.trailN = 0
+    } else {
+      const dyaw = Math.atan2(Math.sin(rv.yaw - p.yaw), Math.cos(rv.yaw - p.yaw))
+      const ds = (rv.x - p.x) * Math.cos(p.yaw + dyaw / 2) + (rv.y - p.y) * Math.sin(p.yaw + dyaw / 2)
+      for (const w of this.wheels) w.rotation.y -= wheelSpin(ds, dyaw, w.userData.side)
+      if (ds || dyaw) this.odom = odomStep(this.odom, ds, dyaw, t - p.t)
+    }
+    const o = this.odom
+    this.ghost.position.set(o.x, (rv.z ?? 0) + 0.01, -o.y)
+    this.ghost.rotation.set(0, o.yaw, 0)
+    if (this.trailN < 4096 && (this.trailN === 0 || Math.hypot(o.x - this.trailPts[3 * this.trailN - 3], -o.y - this.trailPts[3 * this.trailN - 1]) > 0.1)) {
+      this.trailPts.set([o.x, (rv.z ?? 0) + 0.06, -o.y], 3 * this.trailN++)
+      this.trail.geometry.attributes.position.needsUpdate = true
+    }
+    this.trail.geometry.setDrawRange(0, this.trailN)
   }
   draw(dt) {
     const cam = this.camera,
