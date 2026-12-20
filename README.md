@@ -464,4 +464,10 @@ The Studio viewer now spins the wheels by distance travelled divided by wheel ra
 
 ## Attribution & Licence
 
-No public repository licence is assigned yet (see [`docs/licences.md`](docs/licences.md)); treat this repository as private research code. Third-party 3D models, 4K PBR textures, HDRIs, rover geometry, and live weather data retain their respective CC0-1.0, CC-BY-4.0, and Apache-2.0 licences as recorded in [`maps/CREDITS.md`](maps/CREDITS.md).
+SolarLab source code is released under the **MIT Licence** (root [`LICENSE`](LICENSE), Copyright (c) 2026 Ayman Mohammed). Third-party 3D models, 4K PBR textures, HDRIs, rover geometry, live weather data (Open-Meteo and CAMS, CC-BY-4.0), and external software (Isaac Sim, ROS 2, FAST-LIO2) retain their own licences as recorded in [`maps/CREDITS.md`](maps/CREDITS.md) and [`docs/licences.md`](docs/licences.md). Model weights and generated datasets remain private.
+
+---
+
+## Release Status (`v1.0.0` — Sealed)
+
+**SolarLab `v1.0.0` (20 December 2026)** is the frozen, sealed stable release of the simulation platform. See [`RELEASE.md`](RELEASE.md) for the clean-clone reproducibility verification, checksummed release manifests, and synchronized workstation/GitHub state. Sealed thesis test seeds `0–4` remain untouched. Further multimodal AI modeling (`SolarFusion-MM`) and thesis experiments proceed in separate repositories without modifying this sealed platform release.

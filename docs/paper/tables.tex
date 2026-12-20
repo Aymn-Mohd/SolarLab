@@ -126,3 +126,26 @@ Site & Topology & Dust Pattern & Optical SR & DC Loss (\%) & Mismatch Mult. & By
 \bottomrule
 \end{tabular}
 \end{table*}
+
+% Revision 20 Dec 2026 (SolarLab v1.0.0): post hoc diagnostic corrections & Sand v2 576-module re-render.
+% Legacy Sand (60 modules) figures in Tables~\ref{tab:scenes}--\ref{tab:vpr} are retained as originally published;
+% see docs/paper/SOLARLAB_BENCHMARK_REPORT.md Section 7 for full provenance.
+\begin{table*}[t]
+\centering
+\caption{Revision 20 Dec 2026 Post Hoc Diagnostic Corrections and Sand v2 (576-Module, 228.9\,m) Re-Render (Dev Seed 100 / L100--L104; Sealed Test Seeds 0--4 Untouched).}
+\label{tab:posthoc_dec20}
+\begin{tabular}{llll}
+\toprule
+Study & Quantity & Measured Result & Revision Note \\
+\midrule
+ORB-SLAM3 Pipeline Check & TUM fr1/xyz RGB-D / Mono ATE & 0.010 / 0.011\,m & Configuration verified on public sequence \\
+ORB-SLAM3 Diagnosis & Sand \& Agri RGB-D (loop closing off) & 0.09--0.26\,m & False inter-row loops drive 7--28\,m global ATE \\
+Wheel+Gyro Odometry & Stressed / Live PhysX end drift & 9.1--12.2\% / 3.2--13.0\% & Ideal 0.01--0.11\% replay is unrepresentative \\
+Prior-Map Localizer & Night LiDAR-only ATE (sim / PhysX) & 0.09--0.54 / 0.15--0.82\,m & Absorbs wheel slip (0.0--0.4\% wrong row) \\
+Sand v2 (576 mod., 228.9\,m) & FAST-LIO2 / KISS-ICP / Localizer ATE & 12.54 / 19.29 / 0.246\,m & Flat-row LiDAR degeneracy; 0.063\,m is legacy 60-mod. only \\
+Sand v2 VPR (2,290 queries) & BoQ / MixVPR P1 Day$\rightarrow$Low-Sun WRR & 0.0\% / 1.8\% & Improved from 16.0\% / 16.3\% on legacy 60-mod. Sand \\
+Two-Way VPR (15 layouts) & BoQ Reverse R@1 (WRR) / Forward R@1 & 94.1\% (2.6\%) / 88.6\% & Reverse fixed vs.\ 0.3\% one-way; forward drops from 96.2\% \\
+Edge-Band Sweep (1,038 cases) & \texttt{full72} / \texttt{half144} DC multiplier & 1.02--10.5$\times$ / 1.02--7.8$\times$ & 5.26$\times$ is profile-dependent; 0/36 bypass if uniform across modules \\
+\bottomrule
+\end{tabular}
+\end{table*}

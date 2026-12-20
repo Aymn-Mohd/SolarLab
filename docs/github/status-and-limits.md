@@ -10,8 +10,8 @@ Read this page before you cite a number. Synthetic results are model outputs. Th
 
 | Area | Status | Evidence in this pass |
 | --- | --- | --- |
-| CPU energy model, `sim.py` | Implemented | `test_sim.py`: 9 passed on the workstation (Python 3.12.16, pinned packages). `sim.py --help` lists `--config`, `--seed`, `--out` |
-| Standalone Studio 0.4 CLI, `studio/cli.js` | Implemented | 18 of 18 node tests passed. Seed-100 default ZIP verified by `verify.py`: `PASS … 4392 panel records 3.096734 kWh AC` |
+| CPU energy model, `sim.py` | Implemented & clean-clone verified | `test_sim.py`: 9 passed in 0.65s on fresh Python 3.12.16 venv from clean clone; two-process seed-100 determinism 5/5 byte-identical |
+| Standalone Studio 0.4 CLI, `studio/cli.js` | Implemented & clean-clone verified | 19 of 19 node tests passed on clean clones (macOS Node v20 & Ubuntu Node v24). Seed-100 default ZIP verified by `verify.py`: `PASS d756f84e339d1074c016 4392 panel records 3.096734 kWh AC` |
 | `verify.py` for Studio ZIPs | Implemented | Ran on the seed-100 ZIP above |
 | RC3 maps config and layout counts | Implemented | `configs/maps.yaml`; `inputs.json` counts 576/12 (sand), 10,824/24 (Europe), 200/5 (agri) |
 | Maps Studio HTML build (`maps/web.mjs`) | Implemented, needs private inputs | Not run on a clone. Needs `inputs.json` and `studio/node_modules` |

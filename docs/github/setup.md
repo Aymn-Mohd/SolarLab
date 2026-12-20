@@ -37,7 +37,7 @@ python -m pytest -q test_sim.py
 python sim.py --help
 ```
 
-Expected: `9 passed` from pytest, and `sim.py --help` lists `--config`, `--seed` and `--out`. The workstation ran the same test with an equivalent pinned environment (Python 3.12.16, pandas 2.2.3, pvlib 0.16.1) and got `9 passed in 2.16s`. This page does not show a clone run.
+Expected: `9 passed` from pytest, and `sim.py --help` lists `--config`, `--seed` and `--out`. Verified on a fresh clean clone on Ubuntu 22.04 with Python 3.12.16 and pinned packages (`9 passed in 0.65s`, and two-process seed-100 determinism across `PYTHONHASHSEED=1` vs `2` produced 5/5 byte-identical files).
 
 Use `python sim.py --config configs/farm.yaml --seed 100 --out data/my-study` for a full run. It writes into `--out` and creates the folder. Treat the full run as heavier than the tests.
 
@@ -48,7 +48,7 @@ The `studio/` package is separate from the Maps Studio. It needs Node 24 and npm
 ```bash
 cd studio
 npm ci                                  # one-time download of pinned dependencies (three, fflate, esbuild, prettier)
-npm test                                # 18 tests; expect 18 pass, 0 fail
+npm test                                # 19 tests; expect 19 pass, 0 fail
 npm run build                           # writes studio/dist/SolarLab-Studio.html
 mkdir -p ../runs/studio
 node cli.js default ../runs/studio/sample.zip   # refuses to overwrite an existing file
@@ -56,7 +56,7 @@ cd ..
 python3 studio/verify.py runs/studio/sample.zip
 ```
 
-On the workstation `node --test test.js` (the same suite `npm test` runs) passed 18 of 18. The default seed-100 export printed `PASS d756f84e339d1074c016 4392 panel records 3.096734 kWh AC`. The Studio engine and CLI are byte-identical on both tracks, so the same command should give the same run ID on Track A; that is not yet verified on a clone. `verify.py` uses only the Python standard library.
+Verified on fresh clean clones on both macOS (Node v20.18.0) and Ubuntu 22.04 (Node v24): `19 passed, 0 failed`, and `verify.py` printed `PASS d756f84e339d1074c016 4392 panel records 3.096734 kWh AC` identically on both operating systems. `verify.py` uses only the Python standard library.
 
 ## Maps Studio (offline HTML)
 

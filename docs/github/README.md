@@ -6,28 +6,15 @@
 
 # SolarLab researcher guides
 
-> **Track A: RC3/RC4 baseline.** These guides describe the SolarLab RC3 layout (commit `f14b921`) plus the RC4 / Final Revision changes in this repository. Anything they name is tracked here, unless the text marks it as a private prerequisite. A clone does not include those prerequisites.
+> **Sealed Release `v1.0.0` (20 December 2026).** GitHub (`origin/main`, tag `v1.0.0`) and the ZBOX workstation checkout are now reconciled onto one unified source tree. Anything named here is tracked in the repository unless explicitly marked as a private workstation prerequisite (`data/`, `runs/`, `.baseline/`, `.local/`, Isaac Sim 5.1, ROS 2 Humble). Clean-clone CPU and Standalone Studio builds have been verified on both macOS and Ubuntu 22.04; see [`RELEASE.md`](../../RELEASE.md).
 
 SolarLab is a synthetic solar-farm simulator for ground-robot navigation, panel inspection and energy effects of dust, cloud and rain. These guides say what runs, how to run it, what it writes and what is still missing. Every measurement is synthetic unless a page says otherwise.
 
-## Two tracks
+## Repository and workstation state (`v1.0.0`)
 
-| | Track A: RC3 baseline | Track B: development checkout |
-| --- | --- | --- |
-| What it is | Commit `f14b921` (SolarLab RC3) in this repository | Development checkout `277832e` plus uncommitted work, on a local Linux workstation |
-| Is it in the repository? | Yes. A clone gets the tracked files | No. Its uncommitted files, data, runs and hold files are not in any clone |
-| Use it for | Anything you cite from GitHub | Reproducing the workstation runs, and the live Isaac and ROS 2 work |
-| Lineage | Never merged with Track B | Never merged with Track A |
-
-## Track notes
-
-**Track A evidence.** The checks quoted in these guides ran on the Track B workstation. For every file they execute
-(`sim.py`, `test_sim.py`, `requirements.txt`, the `studio/` package and its tests, `studio/cli.js`, `studio/verify.py`,
-`maps/samples.mjs`, `maps/days.mjs`, `maps/model.mjs`), the git object is byte-identical in Track A. The environments are
-not identical: a clone has no `.cpu` environment and no `node_modules`. Rerun on a clone before you cite a result.
-
-**Track B** is a separate development checkout on a local workstation. It is not in this repository, nothing here depends on
-it, and its uncommitted work is not in any clone.
+- **Unified source tree:** Earlier drafts separated GitHub ("Track A") from an unmerged ZBOX checkout ("Track B"). As of `v1.0.0`, both copies track the same sealed commit and tag `v1.0.0`.
+- **Clean-clone verified:** Fresh Python 3.12 venv (`pytest test_sim.py`: 9 passed; two-process seed-100 determinism: 5/5 files byte-identical) and fresh Standalone Studio (`npm ci && npm test && npm run build`: 19/19 pass; `verify.py`: `PASS d756f84e339d1074c016 4392 panel records 3.096734 kWh AC` on both macOS and Ubuntu 22.04).
+- **Private prerequisites:** Generated datasets, heavy USD/4K terrain assets, `.baseline/`, `.local/`, Isaac Sim 5.1, and ROS 2 Humble remain local to the workstation and are ignored by Git.
 
 
 ## Guides
