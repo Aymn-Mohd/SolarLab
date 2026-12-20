@@ -1,0 +1,41 @@
+{
+  "cliff_wh": {
+    "default": [
+      103.55483888888891,
+      64.44650555555558
+    ],
+    "small": [
+      103.55483888888891,
+      101.49650555555557
+    ]
+  },
+  "breakeven_loss_pct_at_50wh": {
+    "1": 0.6960388155338134,
+    "7": 0.5280055450762591,
+    "30": 0.5065346271844604
+  },
+  "row_kwh_day": 33.54666020071863,
+  "energy_breakeven_wh": 46923.65187649497,
+  "lhs": {
+    "n": 400,
+    "winner_counts": {
+      "none": 181,
+      "price": 86,
+      "planner": 54,
+      "risk": 51,
+      "threshold": 14,
+      "targeted": 5,
+      "random": 5,
+      "weekly": 3,
+      "gru": 1
+    },
+    "threshold_negative_share": 0.29,
+    "threshold_zero_share": 0.25,
+    "gru_beats_thr_share": 0.04,
+    "planner_beats_thr_share": 0.515,
+    "risk_beats_thr_share": 0.5775,
+    "weekly_beats_thr_share": 0.22,
+    "regret_mean": 123.25261240709835,
+    "regret_p95": 508.26187889798746
+  }
+}

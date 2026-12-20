@@ -1,0 +1,160 @@
+cell,factor,level,thr_mean,thr_min,thr_max,winner,winner_margin,thr_rank,regret_best,thr_best_share,gru-thr,gru_verdict,planner-thr,planner_verdict,risk-thr,risk_verdict,weekly-thr,weekly_verdict,exact_mean,gap_exact,gap_exact_max,capture
+default,battery_wh,240.0,5446.3753,698.148,12368.0115,threshold,0.1936,1,7.7358,0.38,-133.6628,threshold better,-106.127,threshold better,-3.421,inconclusive,-3.5051,inconclusive,,,,
+default,battery_wh,360.0,5446.3753,698.148,12368.0115,threshold,0.1936,1,7.7358,0.38,-133.6628,threshold better,-106.127,threshold better,-3.421,inconclusive,-3.5051,inconclusive,,,,
+default,battery_wh,720.0,5446.3753,698.148,12368.0115,threshold,0.1936,1,7.7358,0.38,-133.6628,threshold better,-106.127,threshold better,-3.421,inconclusive,-3.5051,inconclusive,,,,
+default,battery_wh,960.0,5446.3753,698.148,12368.0115,threshold,0.1936,1,7.7358,0.38,-133.6628,threshold better,-106.127,threshold better,-3.421,inconclusive,-3.5051,inconclusive,,,,
+default,charge_eta,0.75,5445.0991,697.207,12366.4742,threshold,0.6942,1,5.7309,0.5,-133.7642,threshold better,-106.0204,threshold better,-3.3274,inconclusive,-31.4419,threshold better,,,,
+default,charge_eta,0.8,5445.5777,697.5599,12367.0507,threshold,0.9354,1,6.6749,0.42,-133.7262,threshold better,-106.0569,threshold better,-3.3625,inconclusive,-6.9944,threshold better,,,,
+default,charge_eta,0.95,5446.7111,698.3956,12368.416,targeted,0.0752,2,7.6203,0.34,-133.6361,threshold better,-106.1526,threshold better,-3.4457,inconclusive,-1.5649,inconclusive,,,,
+default,charger_w,90.0,499.8857,104.3674,1284.2282,price,4.8361,2,4.9248,0.04,-1.645,threshold better,-9.985,threshold better,-14.2842,threshold better,-1.3852,threshold better,,,,
+default,charger_w,120.0,3882.6756,549.4121,9353.5953,threshold,3.9694,1,2.9505,0.6,-62.0055,threshold better,-11.9123,threshold better,-6.3898,threshold better,-128.0228,threshold better,,,,
+default,charger_w,360.0,6695.9509,1040.9285,14450.4626,threshold,3.111,1,2.2355,0.72,-96.7424,threshold better,-43.2593,threshold better,-9.3111,threshold better,-78.515,threshold better,,,,
+default,charger_w,720.0,7039.9544,1174.233,15053.3649,planner,27.4808,2,28.6224,0.08,-89.7991,threshold better,27.4808,policy better,-15.5098,threshold better,-30.2273,threshold better,,,,
+default,clean_s,120.0,5446.3753,698.148,12368.0115,targeted,0.3869,2,8.2579,0.32,-133.6628,threshold better,-188.6524,threshold better,-3.421,inconclusive,-1.2057,inconclusive,,,,
+default,clean_s,420.0,5446.3753,698.148,12368.0115,threshold,0.9334,1,7.4673,0.42,-133.6628,threshold better,-50.9689,threshold better,-3.421,inconclusive,-6.982,threshold better,,,,
+default,clean_s,600.0,5374.0267,696.0753,12165.5798,threshold,1.2929,1,10.4313,0.36,-121.6723,threshold better,-18.5135,threshold better,-1.6201,inconclusive,-74.8525,threshold better,,,,
+default,clean_s,900.0,3882.6756,549.4121,9353.5953,planner,11.4876,2,12.3979,0.16,-62.0055,threshold better,11.4876,policy better,-6.3898,threshold better,-116.8099,threshold better,,,,
+default,clean_wh,0.0,7260.4426,1291.2197,15351.8863,planner,29.3216,2,29.8583,0.04,-82.2201,threshold better,29.3216,policy better,-20.5702,threshold better,-37.7113,threshold better,,,,
+default,clean_wh,25.0,6552.0902,972.2516,14287.7324,threshold,1.9191,1,6.1252,0.46,-93.6616,threshold better,-20.4979,threshold better,-14.7027,threshold better,-83.2484,threshold better,,,,
+default,clean_wh,40.0,5626.6492,746.8849,12724.4999,threshold,0.5536,1,8.6382,0.38,-125.2851,threshold better,-46.6649,threshold better,-6.3508,threshold better,-20.1842,threshold better,,,,
+default,clean_wh,60.28,5445.2632,697.337,12366.6522,threshold,1.8409,1,5.2403,0.5,-133.7514,threshold better,-106.0613,threshold better,-3.3395,inconclusive,-19.6213,threshold better,,,,
+default,clean_wh,75.0,4373.1937,611.9909,10474.2564,threshold,1.8404,1,3.1515,0.48,-79.8614,threshold better,-30.8785,threshold better,-4.3456,threshold better,-119.0971,threshold better,,,,
+default,clean_wh,90.0,2622.5451,459.3687,6228.731,planner,4.3779,2,5.6146,0.28,-30.549,threshold better,4.3779,policy better,-4.3067,threshold better,-63.5856,threshold better,,,,
+default,clean_wh,100.0,861.6786,187.7953,2326.0689,price,1.0926,2,1.5348,0.28,-9.6682,threshold better,-15.2511,threshold better,-23.3814,threshold better,-4.2557,threshold better,,,,
+default,clean_wh,105.0,0.0,0.0,0.0,none,0.0,3,0.0,1.0,0.0,inconclusive,0.0,inconclusive,0.0,inconclusive,-0.1855,threshold better,,,,
+default,clean_wh,110.0,0.0,0.0,0.0,none,0.0,3,0.0,1.0,0.0,inconclusive,0.0,inconclusive,0.0,inconclusive,-0.1855,threshold better,,,,
+default,clean_wh,115.0,0.0,0.0,0.0,none,0.0,3,0.0,1.0,0.0,inconclusive,0.0,inconclusive,0.0,inconclusive,-0.1855,threshold better,,,,
+default,clean_wh,120.0,0.0,0.0,0.0,none,0.0,3,0.0,1.0,0.0,inconclusive,0.0,inconclusive,0.0,inconclusive,-0.1855,threshold better,,,,
+default,clean_wh,125.0,0.0,0.0,0.0,none,0.0,3,0.0,1.0,0.0,inconclusive,0.0,inconclusive,0.0,inconclusive,-0.1855,threshold better,,,,
+default,clean_wh,150.0,0.0,0.0,0.0,none,0.0,3,0.0,1.0,0.0,inconclusive,0.0,inconclusive,0.0,inconclusive,-0.1855,threshold better,,,,
+default,clean_wh,200.0,0.0,0.0,0.0,none,0.0,3,0.0,1.0,0.0,inconclusive,0.0,inconclusive,0.0,inconclusive,-0.1855,threshold better,,,,
+default,clean_wh,250.0,0.0,0.0,0.0,none,0.0,3,0.0,1.0,0.0,inconclusive,0.0,inconclusive,0.0,inconclusive,-0.1855,threshold better,,,,
+default,cloud_sigma,0.05,5854.9977,748.8825,13299.4594,weekly,0.8055,2,10.8609,0.32,-146.3351,threshold better,-112.3627,threshold better,-6.5394,threshold better,0.8055,inconclusive,,,,
+default,cloud_sigma,0.3,5058.9757,649.4664,11503.2992,weekly,0.9935,4,10.1942,0.28,-136.1728,threshold better,-95.7133,threshold better,-1.204,inconclusive,2.6161,inconclusive,,,,
+default,cloud_sigma,0.6,4249.3486,528.7803,9699.9624,risk,0.1142,2,10.1722,0.14,-320.4712,threshold better,-78.0886,threshold better,0.1142,inconclusive,-1.5973,inconclusive,,,,
+default,dust_rate,0.03,829.4955,-9.9109,1383.2454,risk,6.603,4,8.9914,0.26,-19.8982,threshold better,-14.642,threshold better,6.6782,policy better,0.0154,inconclusive,,,,
+default,dust_rate,0.06,893.6666,-3.4899,1570.6639,targeted,0.0228,2,7.97,0.24,-17.3794,threshold better,-3.0321,inconclusive,-21.7347,threshold better,-0.0637,inconclusive,,,,
+default,dust_rate,0.125,1150.4368,69.094,2262.829,weekly,0.0238,3,4.5234,0.32,-22.8626,threshold better,-1.0771,inconclusive,-54.0994,threshold better,0.1432,inconclusive,,,,
+default,dust_rate,0.25,1747.4906,234.1176,3731.81,threshold,0.1341,1,2.2957,0.28,-39.9686,threshold better,-16.9899,threshold better,-27.3873,threshold better,-0.1341,inconclusive,,,,
+default,dust_rate,0.5,2984.1796,390.2627,6688.3437,weekly,0.7948,2,5.0683,0.32,-80.118,threshold better,-44.7939,threshold better,-10.0236,threshold better,0.7948,inconclusive,,,,
+default,dust_rate,0.75,4225.3661,542.3838,9600.706,threshold,0.4246,1,5.8463,0.22,-97.4676,threshold better,-79.7774,threshold better,-7.4965,threshold better,-2.3729,inconclusive,,,,
+default,dust_rate,1.5,7634.1128,1007.9708,16796.8576,random,0.1396,3,12.6872,0.2,-193.3716,threshold better,-169.4954,threshold better,1.1999,inconclusive,-2.5902,inconclusive,,,,
+default,dust_rate,2.0,9273.2312,1302.1383,19371.3697,risk,3.2573,2,17.1358,0.18,-221.2873,threshold better,-230.8188,threshold better,3.2573,inconclusive,-0.482,inconclusive,,,,
+default,dust_rate,3.0,10862.9113,1926.1237,20665.6129,risk,5.2208,6,25.9875,0.06,-274.6342,threshold better,-354.6893,threshold better,8.7581,policy better,1.9761,inconclusive,,,,
+default,dust_rate,4.0,10909.2304,2526.0949,19644.2909,weekly,0.9304,5,28.3657,0.06,-322.9176,threshold better,-489.4645,threshold better,5.9693,inconclusive,6.8998,inconclusive,,,,
+default,est_bias,-0.019,5432.2213,655.7508,12368.0115,price,0.1224,3,12.1961,0.04,-127.7719,threshold better,-252.2128,threshold better,0.6613,inconclusive,-2.8576,inconclusive,,,,
+default,est_bias,-0.004,5436.3152,670.2815,12368.0115,risk,7.6227,2,16.4292,0.06,-119.8076,threshold better,-129.3994,threshold better,7.6227,policy better,-1.547,inconclusive,,,,
+default,est_bias,0.004,5443.1302,693.7887,12378.707,price,1.508,2,9.1683,0.16,-134.6681,threshold better,-88.3201,threshold better,-9.3539,threshold better,-2.1892,inconclusive,,,,
+default,est_bias,0.019,5394.8813,630.8953,12327.3915,price,11.4981,2,16.1736,0.12,-126.4646,threshold better,-55.1935,threshold better,-35.4699,threshold better,-2.9501,inconclusive,,,,
+default,est_sd,0.0024,5437.6229,672.053,12349.612,risk,4.3496,4,15.1737,0.12,-98.3164,threshold better,-114.2852,threshold better,5.2183,inconclusive,0.8687,inconclusive,,,,
+default,est_sd,0.005,5410.7095,608.0951,12331.876,risk,23.051,5,29.3753,0.0,-69.0991,threshold better,-132.273,threshold better,25.383,policy better,0.8896,inconclusive,,,,
+default,est_sd,0.0238,5292.6318,530.0703,12200.4118,price,1.6929,2,16.2436,0.24,-38.0626,threshold better,-313.2004,threshold better,-2.4162,inconclusive,-7.7927,inconclusive,,,,
+default,event_loss,0.0,4621.2215,493.7176,10961.3816,weekly,0.091,4,3.3231,0.3,-127.6321,threshold better,-109.7994,threshold better,-3.4858,threshold better,0.3546,inconclusive,,,,
+default,event_loss,0.04,5018.8568,592.1779,11671.7502,targeted,0.0354,2,7.5947,0.32,-125.0312,threshold better,-108.784,threshold better,-3.8557,threshold better,-3.4549,inconclusive,,,,
+default,event_loss,0.14,6049.9879,857.2553,13328.7216,threshold,0.465,1,7.7246,0.38,-163.3605,threshold better,-107.1909,threshold better,-3.5609,inconclusive,-3.8104,inconclusive,,,,
+default,event_loss,0.2,6533.2546,1016.5586,14080.0312,threshold,0.6311,1,7.7046,0.38,-166.0194,threshold better,-108.0451,threshold better,-3.6145,inconclusive,-3.9658,inconclusive,,,,
+default,export_fraction,0.7,4996.2845,612.379,11633.7282,threshold,0.258,1,6.4571,0.28,-107.8041,threshold better,-99.6026,threshold better,-1.8379,inconclusive,-2.0876,inconclusive,,,,
+default,export_fraction,0.8,5446.4448,698.3861,12367.7312,threshold,0.1367,1,8.0695,0.34,-132.8451,threshold better,-105.8713,threshold better,-3.3865,inconclusive,-3.5635,inconclusive,,,,
+default,export_fraction,1.0,5446.3753,698.148,12368.0115,threshold,0.1936,1,7.7358,0.38,-133.6628,threshold better,-106.127,threshold better,-3.421,inconclusive,-3.5051,inconclusive,,,,
+default,inverter_ratio,0.8,5412.5009,693.1167,12304.0196,threshold,0.0918,1,8.598,0.3,-137.973,threshold better,-104.811,threshold better,-3.3018,inconclusive,-2.3899,inconclusive,,,,
+default,inverter_ratio,1.0,5454.8382,699.2548,12386.7913,threshold,0.1939,1,7.7485,0.38,-133.8794,threshold better,-106.2948,threshold better,-3.4274,inconclusive,-3.5104,inconclusive,,,,
+default,inverter_ratio,1.1,5463.6743,700.4306,12406.3894,threshold,0.1943,1,7.7618,0.38,-134.1066,threshold better,-106.4702,threshold better,-3.4338,inconclusive,-3.5159,inconclusive,,,,
+default,night_s,1800.0,2626.7397,462.3909,6233.931,planner,4.1633,2,5.5192,0.32,-30.2841,threshold better,4.1633,policy better,-4.6179,threshold better,-64.5213,threshold better,,,,
+default,night_s,3600.0,6244.1665,887.7096,13863.1339,planner,12.6557,2,20.9796,0.18,-101.5857,threshold better,12.6557,policy better,-13.7973,threshold better,-64.0904,threshold better,,,,
+default,night_s,5400.0,6959.3603,1137.6215,14918.998,planner,29.4472,3,32.4116,0.06,-94.9065,threshold better,31.2618,policy better,-16.1652,threshold better,-22.8321,threshold better,,,,
+default,nominal,,5446.3753,698.148,12368.0115,threshold,0.1936,1,7.7358,0.38,-133.6628,threshold better,-106.127,threshold better,-3.421,inconclusive,-3.5051,inconclusive,,,,
+default,rain_days,0.0,11654.572,10014.7758,12830.3582,targeted,0.8587,2,16.2198,0.08,-247.2139,threshold better,-172.3265,threshold better,-0.4492,inconclusive,-2.0151,inconclusive,,,,
+default,rain_days,3.0,7725.6047,906.2928,12416.9841,threshold,0.2231,1,9.837,0.3,-162.8084,threshold better,-136.7501,threshold better,-3.0959,inconclusive,-5.3266,inconclusive,,,,
+default,rain_days,12.0,2818.728,130.6522,12282.6703,threshold,0.4037,1,2.3941,0.36,-79.1075,threshold better,-63.2221,threshold better,-5.5911,threshold better,-2.4383,threshold better,,,,
+default,rain_days,24.0,812.2064,14.2575,9222.6622,targeted,0.0677,2,1.6643,0.44,-38.5064,threshold better,-23.9332,threshold better,-3.6672,threshold better,-1.3463,threshold better,,,,
+default,rain_days,48.0,170.3844,-5.1141,948.0242,targeted,0.0544,2,1.3105,0.42,-15.9322,threshold better,-4.033,threshold better,-1.1161,inconclusive,-0.2609,threshold better,,,,
+default,reserve,0.0,5446.3753,698.148,12368.0115,threshold,0.1936,1,7.7358,0.38,-133.6628,threshold better,-106.127,threshold better,-3.421,inconclusive,-3.5051,inconclusive,,,,
+default,reserve,0.2,5446.3753,698.148,12368.0115,threshold,0.1936,1,7.7358,0.38,-133.6628,threshold better,-106.127,threshold better,-3.421,inconclusive,-3.5051,inconclusive,,,,
+default,reserve,0.3,5446.3753,698.148,12368.0115,threshold,0.1936,1,7.7358,0.38,-133.6628,threshold better,-106.127,threshold better,-3.421,inconclusive,-3.5051,inconclusive,,,,
+default,reserve,0.5,5446.3753,698.148,12368.0115,threshold,0.1936,1,7.7358,0.38,-133.6628,threshold better,-106.127,threshold better,-3.421,inconclusive,-3.5051,inconclusive,,,,
+default,residual,0.0,5828.0926,822.5506,12945.1448,price,6.0432,3,13.8744,0.1,-124.0288,threshold better,-111.6095,threshold better,-18.3122,threshold better,1.0711,inconclusive,,,,
+default,residual,0.01,5085.4064,582.8446,11762.6212,risk,0.8946,3,10.0924,0.1,-125.949,threshold better,-95.6583,threshold better,4.3602,policy better,-2.2506,inconclusive,,,,
+default,residual,0.02,4430.159,403.3829,10596.9167,risk,0.1049,3,14.3178,0.04,-105.9743,threshold better,-68.736,threshold better,8.7754,policy better,-0.7956,inconclusive,,,,
+default,residual,0.035,3592.5645,226.8189,9091.2021,price,5.1449,4,23.251,0.0,-94.6116,threshold better,-38.8478,threshold better,16.3702,policy better,-4.5368,threshold better,,,,
+default,residual,0.05,2898.7093,112.5116,7728.0324,price,12.3534,4,37.7219,0.0,-94.1444,threshold better,-9.9213,inconclusive,24.8766,policy better,-11.7444,threshold better,,,,
+default,speed,0.2,3882.0031,548.9486,9352.7925,threshold,3.4959,1,2.5871,0.58,-62.0558,threshold better,-32.1422,threshold better,-6.3415,threshold better,-116.9195,threshold better,,,,
+default,speed,0.3,5373.7099,695.8235,12165.2324,threshold,1.2401,1,6.7874,0.38,-121.6957,threshold better,-126.1141,threshold better,-1.5969,inconclusive,-52.0543,threshold better,,,,
+default,speed,0.6,5446.6993,698.4015,12368.3698,threshold,0.3532,1,5.9019,0.48,-133.6376,threshold better,-63.639,threshold better,-3.4449,inconclusive,-1.004,inconclusive,,,,
+default,speed,0.8,5446.8613,698.5283,12368.549,weekly,0.0548,2,5.513,0.52,-133.625,threshold better,-37.1588,threshold better,-3.4568,inconclusive,0.0548,inconclusive,,,,
+small,battery_wh,240.0,18.3268,14.8565,24.4451,price,0.0527,2,0.1286,0.52,-1.1773,threshold better,-0.0561,threshold better,-0.3326,threshold better,0.0,inconclusive,18.6973,0.3705,1.225,0.9808
+small,battery_wh,360.0,18.3268,14.8565,24.4451,price,0.0527,2,0.1286,0.52,-1.1773,threshold better,-0.0561,threshold better,-0.3326,threshold better,0.0,inconclusive,18.6973,0.3705,1.225,0.9808
+small,battery_wh,720.0,18.3268,14.8565,24.4451,price,0.0527,2,0.1286,0.52,-1.1773,threshold better,-0.0561,threshold better,-0.3326,threshold better,0.0,inconclusive,18.6973,0.3705,1.225,0.9808
+small,battery_wh,960.0,18.3268,14.8565,24.4451,price,0.0527,2,0.1286,0.52,-1.1773,threshold better,-0.0561,threshold better,-0.3326,threshold better,0.0,inconclusive,18.6973,0.3705,1.225,0.9808
+small,charge_eta,0.75,18.2768,14.8097,24.3865,price,0.0445,2,0.1112,0.6,-1.1767,threshold better,-0.0542,threshold better,-0.3261,threshold better,0.0,inconclusive,18.6388,0.362,1.2248,0.9812
+small,charge_eta,0.8,18.2955,14.8273,24.4085,price,0.0464,2,0.1127,0.54,-1.1769,threshold better,-0.0549,threshold better,-0.3285,threshold better,0.0,inconclusive,18.6607,0.3652,1.2249,0.981
+small,charge_eta,0.95,18.34,14.8688,24.4605,price,0.0411,2,0.1338,0.5,-1.1774,threshold better,-0.0566,threshold better,-0.3344,threshold better,0.0,inconclusive,18.7127,0.3727,1.225,0.9807
+small,charger_w,90.0,17.0509,14.1632,24.414,price,0.0339,3,0.1876,0.5,-0.7306,threshold better,0.0886,policy better,-0.4977,threshold better,0.0,inconclusive,17.4055,0.3546,1.5135,0.9797
+small,charger_w,120.0,18.3268,14.8565,24.4451,price,0.0527,2,0.1286,0.52,-1.1773,threshold better,-0.0561,threshold better,-0.3326,threshold better,0.0,inconclusive,18.6973,0.3705,1.225,0.9808
+small,charger_w,360.0,18.3268,14.8565,24.4451,price,0.0527,2,0.1286,0.52,-1.1773,threshold better,-0.0561,threshold better,-0.3326,threshold better,0.0,inconclusive,18.6973,0.3705,1.225,0.9808
+small,charger_w,720.0,18.3268,14.8565,24.4451,price,0.0527,2,0.1286,0.52,-1.1773,threshold better,-0.0561,threshold better,-0.3326,threshold better,0.0,inconclusive,18.6973,0.3705,1.225,0.9808
+small,clean_s,120.0,18.3268,14.8565,24.4451,price,0.0527,2,0.1286,0.52,-1.1773,threshold better,-0.0641,threshold better,-0.3326,threshold better,0.0,inconclusive,18.6973,0.3705,1.225,0.9808
+small,clean_s,420.0,18.3268,14.8565,24.4451,price,0.0527,2,0.1286,0.52,-1.1773,threshold better,-0.0561,threshold better,-0.3326,threshold better,0.0,inconclusive,18.6973,0.3705,1.225,0.9808
+small,clean_s,600.0,18.3268,14.8565,24.4451,price,0.0527,2,0.1286,0.52,-1.1773,threshold better,-0.0561,threshold better,-0.3326,threshold better,0.0,inconclusive,18.6973,0.3705,1.225,0.9808
+small,clean_s,900.0,18.3268,14.8565,24.4451,price,0.0527,2,0.1286,0.52,-1.1773,threshold better,-0.0561,threshold better,-0.3326,threshold better,0.0,inconclusive,18.6973,0.3705,1.225,0.9808
+small,clean_wh,0.0,18.5646,15.0787,24.7229,price,0.0207,2,0.156,0.44,-1.1795,threshold better,-0.065,threshold better,-0.3638,threshold better,0.0,inconclusive,18.9751,0.4105,1.225,0.9788
+small,clean_wh,25.0,18.4457,14.9676,24.584,price,0.0466,2,0.1447,0.46,-1.1784,threshold better,-0.0605,threshold better,-0.3482,threshold better,0.0,inconclusive,18.8362,0.3905,1.225,0.9798
+small,clean_wh,40.0,18.3744,14.9009,24.5006,price,0.0249,2,0.1269,0.52,-1.1777,threshold better,-0.0579,threshold better,-0.3389,threshold better,0.0,inconclusive,18.7529,0.3785,1.225,0.9804
+small,clean_wh,60.28,18.278,14.8108,24.388,price,0.0446,2,0.1114,0.58,-1.1768,threshold better,-0.0543,threshold better,-0.3262,threshold better,0.0,inconclusive,18.6402,0.3622,1.225,0.9812
+small,clean_wh,75.0,18.208,14.7454,24.3062,price,0.0072,2,0.0837,0.7,-1.1762,threshold better,-0.0516,threshold better,-0.3171,threshold better,0.0,inconclusive,18.5584,0.3505,1.225,0.9818
+small,clean_wh,90.0,18.1366,14.6787,24.2229,threshold,0.0,1,0.0739,0.74,-1.1755,threshold better,-0.049,threshold better,-0.3078,threshold better,0.0,inconclusive,18.4751,0.3385,1.225,0.9824
+small,clean_wh,100.0,18.0891,14.6343,24.1673,threshold,0.0,1,0.0669,0.8,-1.1751,threshold better,-0.0472,threshold better,-0.3015,threshold better,0.0,inconclusive,18.4195,0.3305,1.225,0.9828
+small,clean_wh,105.0,0.0,0.0,0.0,none,0.0,3,0.0,1.0,0.0,inconclusive,0.0,inconclusive,0.0,inconclusive,0.0,inconclusive,0.0,0.0,0.0,
+small,clean_wh,110.0,0.0,0.0,0.0,none,0.0,3,0.0,1.0,0.0,inconclusive,0.0,inconclusive,0.0,inconclusive,0.0,inconclusive,0.0,0.0,0.0,
+small,clean_wh,115.0,0.0,0.0,0.0,none,0.0,3,0.0,1.0,0.0,inconclusive,0.0,inconclusive,0.0,inconclusive,0.0,inconclusive,0.0,0.0,0.0,
+small,clean_wh,120.0,0.0,0.0,0.0,none,0.0,3,0.0,1.0,0.0,inconclusive,0.0,inconclusive,0.0,inconclusive,0.0,inconclusive,0.0,0.0,0.0,
+small,clean_wh,125.0,0.0,0.0,0.0,none,0.0,3,0.0,1.0,0.0,inconclusive,0.0,inconclusive,0.0,inconclusive,0.0,inconclusive,0.0,0.0,0.0,
+small,clean_wh,150.0,0.0,0.0,0.0,none,0.0,3,0.0,1.0,0.0,inconclusive,0.0,inconclusive,0.0,inconclusive,0.0,inconclusive,0.0,0.0,0.0,
+small,clean_wh,200.0,0.0,0.0,0.0,none,0.0,3,0.0,1.0,0.0,inconclusive,0.0,inconclusive,0.0,inconclusive,0.0,inconclusive,0.0,0.0,0.0,
+small,clean_wh,250.0,0.0,0.0,0.0,none,0.0,3,0.0,1.0,0.0,inconclusive,0.0,inconclusive,0.0,inconclusive,0.0,inconclusive,0.0,0.0,0.0,
+small,cloud_sigma,0.05,19.9348,16.4229,25.9063,price,0.0511,3,0.1485,0.54,-1.4139,threshold better,-0.0493,inconclusive,-0.3158,threshold better,0.0,inconclusive,20.3547,0.4198,1.3504,0.98
+small,cloud_sigma,0.3,16.6587,9.2954,23.1321,price,0.0151,3,0.1623,0.52,-1.1133,threshold better,-0.0511,threshold better,-0.3556,threshold better,0.0,inconclusive,17.1385,0.4798,5.9717,0.9715
+small,cloud_sigma,0.6,12.8642,5.3806,20.0115,price,0.0469,4,0.3036,0.6,-1.4215,threshold better,-0.0401,inconclusive,-0.4788,threshold better,0.0,inconclusive,13.8405,0.9763,7.07,0.9259
+small,dust_rate,0.03,11.2555,10.0119,12.0066,risk,0.0042,2,0.0052,0.84,-0.2666,threshold better,-0.0927,threshold better,0.0042,policy better,0.0,inconclusive,11.2607,0.0052,0.0415,0.9995
+small,dust_rate,0.06,11.3156,10.0766,12.1784,risk,0.0024,3,0.0199,0.58,-0.2172,threshold better,-0.0702,threshold better,0.0103,inconclusive,0.0,inconclusive,11.3413,0.0257,0.2689,0.9978
+small,dust_rate,0.125,11.4838,10.2169,12.8535,planner,0.0046,2,0.0695,0.24,-0.1359,inconclusive,0.0046,inconclusive,-0.0144,inconclusive,0.0,inconclusive,11.593,0.1092,0.4499,0.9907
+small,dust_rate,0.25,12.1445,10.5574,14.3006,planner,0.0803,4,0.1456,0.22,-0.2169,threshold better,0.1192,policy better,-0.2671,threshold better,0.0,inconclusive,12.3919,0.2474,0.702,0.9801
+small,dust_rate,0.5,14.1038,12.0611,18.1504,planner,0.0489,3,0.1523,0.54,-0.7368,threshold better,0.1014,policy better,-0.4784,threshold better,0.0,inconclusive,14.3644,0.2607,0.6655,0.9815
+small,dust_rate,0.75,16.2028,13.1748,21.8933,planner,0.0252,5,0.1262,0.64,-1.0237,threshold better,0.0789,policy better,-0.4411,threshold better,0.0,inconclusive,16.5024,0.2997,1.325,0.9819
+small,dust_rate,1.5,22.6131,17.3985,31.3217,price,0.0975,3,0.1835,0.64,-1.5281,threshold better,-0.1999,threshold better,-0.3375,threshold better,0.0,inconclusive,23.0861,0.473,1.2468,0.9795
+small,dust_rate,2.0,26.9361,20.4097,39.1325,price,0.0328,2,0.0904,0.82,-1.5499,threshold better,-0.2338,threshold better,-0.3263,threshold better,0.0,inconclusive,27.3961,0.4599,1.3219,0.9829
+small,dust_rate,3.0,34.9942,25.2018,52.412,threshold,0.0,1,0.0974,0.82,-1.8548,threshold better,-0.0326,inconclusive,-0.1067,inconclusive,0.0,inconclusive,35.4482,0.454,2.1924,0.9869
+small,dust_rate,4.0,40.9481,31.8092,55.2942,risk,0.0722,2,0.1221,0.84,-1.9745,threshold better,-0.0581,inconclusive,0.0722,policy better,0.0,inconclusive,41.5835,0.6354,3.0689,0.9846
+small,est_bias,-0.019,18.1344,14.5482,23.5604,risk,0.1516,2,0.2133,0.36,-1.1189,threshold better,-0.0164,inconclusive,0.1516,policy better,0.0,inconclusive,18.6973,0.5629,2.2199,0.9707
+small,est_bias,-0.004,18.3591,14.8467,24.4451,planner,0.0243,2,0.1499,0.68,-1.0261,threshold better,0.0243,inconclusive,-0.1771,threshold better,0.0,inconclusive,18.6973,0.3382,2.2199,0.9828
+small,est_bias,0.004,18.092,14.1979,24.4451,price,0.0654,5,0.194,0.62,-1.1404,threshold better,0.0645,inconclusive,-0.4936,threshold better,0.0,inconclusive,18.6973,0.6053,1.9566,0.9677
+small,est_bias,0.019,16.6142,13.1851,23.7891,price,0.074,5,0.6142,0.22,0.2068,inconclusive,0.1802,policy better,-0.6607,threshold better,0.0,inconclusive,18.6973,2.0831,3.8055,0.8864
+small,est_sd,0.0024,18.385,14.5846,25.2451,random,0.0023,2,0.0967,0.66,-1.2699,threshold better,-0.1131,threshold better,-0.4378,threshold better,0.0,inconclusive,18.6973,0.3123,1.0794,0.9835
+small,est_sd,0.005,18.2393,14.4389,24.5505,planner,0.0508,2,0.1699,0.6,-1.2003,threshold better,0.0508,inconclusive,-0.3781,threshold better,0.0,inconclusive,18.6973,0.458,1.6907,0.9757
+small,est_sd,0.0238,17.5716,14.4306,24.4451,targeted,0.0293,3,0.2459,0.58,-0.7333,threshold better,-0.0284,inconclusive,-0.0721,inconclusive,0.0,inconclusive,18.6973,1.1257,4.7378,0.9399
+small,event_loss,0.0,6.6475,2.9822,12.7765,random,0.0034,3,0.0912,0.6,-0.3035,threshold better,-0.1204,threshold better,-0.6155,threshold better,0.0,inconclusive,6.8987,0.2511,0.6263,0.9621
+small,event_loss,0.04,11.2119,8.084,17.0346,price,0.0527,2,0.1286,0.52,-0.5757,threshold better,-0.0561,threshold better,-0.3326,threshold better,0.0,inconclusive,11.5824,0.3705,1.225,0.9692
+small,event_loss,0.14,23.0746,19.3759,29.3906,price,0.0527,2,0.1286,0.52,-1.5606,threshold better,-0.0561,threshold better,-0.3327,threshold better,0.0,inconclusive,23.4451,0.3705,1.225,0.9846
+small,event_loss,0.2,30.1325,25.936,36.8167,price,0.0527,2,0.1286,0.52,-2.2321,threshold better,-0.0561,threshold better,-0.3327,threshold better,0.0,inconclusive,30.503,0.3705,1.225,0.9881
+small,export_fraction,0.7,18.0506,14.5401,24.1146,price,0.0075,2,0.1001,0.6,-1.1504,threshold better,-0.0282,inconclusive,-0.3071,threshold better,0.0,inconclusive,18.4273,0.3767,1.1546,0.9803
+small,export_fraction,0.8,18.3268,14.8565,24.4451,price,0.0527,2,0.1286,0.52,-1.1773,threshold better,-0.0561,threshold better,-0.3326,threshold better,0.0,inconclusive,18.6973,0.3705,1.225,0.9808
+small,export_fraction,1.0,18.3268,14.8565,24.4451,price,0.0527,2,0.1286,0.52,-1.1773,threshold better,-0.0561,threshold better,-0.3326,threshold better,0.0,inconclusive,18.6973,0.3705,1.225,0.9808
+small,inverter_ratio,0.8,18.2749,14.8153,24.3737,price,0.0524,2,0.1282,0.52,-1.1739,threshold better,-0.0559,threshold better,-0.3316,threshold better,0.0,inconclusive,18.6442,0.3693,1.2214,0.9808
+small,inverter_ratio,1.0,18.3546,14.8785,24.4832,price,0.0528,2,0.1289,0.52,-1.1791,threshold better,-0.0562,threshold better,-0.3332,threshold better,0.0,inconclusive,18.7257,0.3711,1.2269,0.9808
+small,inverter_ratio,1.1,18.3835,14.9014,24.523,price,0.0529,2,0.1291,0.52,-1.181,threshold better,-0.0563,threshold better,-0.3338,threshold better,0.0,inconclusive,18.7553,0.3718,1.2288,0.9808
+small,night_s,1800.0,18.3268,14.8565,24.4451,price,0.0527,2,0.1277,0.54,-1.1773,threshold better,-0.0561,threshold better,-0.3326,threshold better,0.0,inconclusive,18.6973,0.3705,1.225,0.9808
+small,night_s,3600.0,18.3268,14.8565,24.4451,price,0.0527,2,0.1286,0.52,-1.1773,threshold better,-0.0561,threshold better,-0.3326,threshold better,0.0,inconclusive,18.6973,0.3705,1.225,0.9808
+small,night_s,5400.0,18.3268,14.8565,24.4451,price,0.0527,2,0.1286,0.52,-1.1773,threshold better,-0.0561,threshold better,-0.3326,threshold better,0.0,inconclusive,18.6973,0.3705,1.225,0.9808
+small,nominal,,18.3268,14.8565,24.4451,price,0.0527,2,0.1286,0.52,-1.1773,threshold better,-0.0561,threshold better,-0.3326,threshold better,0.0,inconclusive,18.6973,0.3705,1.225,0.9808
+small,reserve,0.0,18.3268,14.8565,24.4451,price,0.0527,2,0.1286,0.52,-1.1773,threshold better,-0.0561,threshold better,-0.3326,threshold better,0.0,inconclusive,18.6973,0.3705,1.225,0.9808
+small,reserve,0.2,18.3268,14.8565,24.4451,price,0.0527,2,0.1286,0.52,-1.1773,threshold better,-0.0561,threshold better,-0.3326,threshold better,0.0,inconclusive,18.6973,0.3705,1.225,0.9808
+small,reserve,0.3,18.3268,14.8565,24.4451,price,0.0527,2,0.1286,0.52,-1.1773,threshold better,-0.0561,threshold better,-0.3326,threshold better,0.0,inconclusive,18.6973,0.3705,1.225,0.9808
+small,reserve,0.5,18.3268,14.8565,24.4451,price,0.0527,2,0.1286,0.52,-1.1773,threshold better,-0.0561,threshold better,-0.3326,threshold better,0.0,inconclusive,18.6973,0.3705,1.225,0.9808
+small,residual,0.0,19.6768,15.6131,26.3194,price,0.1045,3,0.5087,0.18,-1.412,threshold better,0.2968,policy better,-0.5814,threshold better,0.0,inconclusive,20.4107,0.7338,1.6751,0.9636
+small,residual,0.01,16.9957,13.7433,23.4765,threshold,0.0,1,0.0106,0.88,-0.9817,threshold better,-0.1036,threshold better,-0.1554,threshold better,0.0,inconclusive,17.1517,0.156,0.7813,0.9915
+small,residual,0.02,14.558,11.4751,21.6013,risk,0.058,3,0.1059,0.58,-0.5898,threshold better,-0.0581,inconclusive,0.0636,policy better,0.0,inconclusive,14.7483,0.1903,0.8912,0.9874
+small,residual,0.035,11.6353,8.5308,18.7877,risk,0.0951,4,0.309,0.64,-0.3365,threshold better,0.1552,policy better,0.2854,policy better,0.0,inconclusive,11.9797,0.3443,2.6652,0.9729
+small,residual,0.05,9.1942,4.6211,16.7165,risk,0.088,4,0.5536,0.7,-0.2653,inconclusive,0.437,policy better,0.5364,policy better,0.0,inconclusive,9.8007,0.6065,4.6069,0.9411
+small,speed,0.2,18.3142,14.8448,24.4298,price,0.0485,2,0.1142,0.54,-1.1768,threshold better,-0.0636,threshold better,-0.331,threshold better,0.0,inconclusive,18.6826,0.3683,1.2242,0.9809
+small,speed,0.3,18.3226,14.8526,24.44,price,0.0521,2,0.1281,0.52,-1.1771,threshold better,-0.064,threshold better,-0.3321,threshold better,0.0,inconclusive,18.6924,0.3698,1.2247,0.9808
+small,speed,0.6,18.3311,14.8604,24.4502,price,0.0532,2,0.1291,0.52,-1.1774,threshold better,-0.0562,threshold better,-0.3332,threshold better,0.0,inconclusive,18.7022,0.3712,1.2252,0.9807
+small,speed,0.8,18.3332,14.8624,24.4527,price,0.0573,2,0.1333,0.5,-1.1775,threshold better,-0.0563,threshold better,-0.3335,threshold better,0.0,inconclusive,18.7047,0.3715,1.2254,0.9807
