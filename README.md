@@ -1,8 +1,10 @@
 <div align="center">
 
-<img src="assets/icon.svg" width="68" height="68" alt="SolarLab logo" />
-
-# SolarLab
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.png" />
+  <source media="(prefers-color-scheme: light)" srcset="assets/logo-light.png" />
+  <img src="assets/logo-light.png" width="340" alt="SolarLab" />
+</picture>
 
 ### A Physics-Coupled Solar-Farm Simulator for Autonomous Rover Inspection, Soiling Estimation & Cleaning Scheduling
 

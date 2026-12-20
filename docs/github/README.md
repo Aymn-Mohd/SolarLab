@@ -1,3 +1,9 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../assets/logo-dark.png" />
+  <source media="(prefers-color-scheme: light)" srcset="../../assets/logo-light.png" />
+  <img src="../../assets/logo-light.png" width="220" alt="SolarLab" />
+</picture>
+
 # SolarLab researcher guides
 
 > **Track A: RC3/RC4 baseline.** These guides describe the SolarLab RC3 layout (commit `f14b921`) plus the RC4 / Final Revision changes in this repository. Anything they name is tracked here, unless the text marks it as a private prerequisite. A clone does not include those prerequisites.
