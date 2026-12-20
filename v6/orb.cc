@@ -1,4 +1,11 @@
 #include "System.h"
+#ifdef SOLAR_MAP_ID
+// Read System's private Atlas pointer (explicit-instantiation access rule) to print the active map id.
+// shortcut: relies on the member name mpAtlas; upgrade if ORB-SLAM3 adds a public getter
+template<typename Tag,typename Tag::type M> struct Rob{friend typename Tag::type get(Tag){return M;}};
+struct AtlasTag{typedef ORB_SLAM3::Atlas* ORB_SLAM3::System::*type;friend type get(AtlasTag);};
+template struct Rob<AtlasTag,&ORB_SLAM3::System::mpAtlas>;
+#endif
 #ifdef SOLAR_FAST_ORB
 #include "../v87/vocabulary.hpp"
 #define SOLAR_EOL char(10)
@@ -28,7 +35,11 @@ int main(int argc,char **v){
    tf=slam.TrackRGBD(im,d,t);
   }
   auto p=tf.inverse();
-  out<<stamp<<" "<<slam.GetTrackingState()<<" "<<p.translation().transpose()<<" "<<p.unit_quaternion().coeffs().transpose()<<SOLAR_EOL;
+  out<<stamp<<" "<<slam.GetTrackingState()<<" "<<p.translation().transpose()<<" "<<p.unit_quaternion().coeffs().transpose()
+#ifdef SOLAR_MAP_ID
+     <<" "<<(slam.*get(AtlasTag()))->GetCurrentMap()->GetId()
+#endif
+     <<SOLAR_EOL;
  }
  slam.Shutdown();
  return 0;
