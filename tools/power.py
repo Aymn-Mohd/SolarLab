@@ -4,7 +4,10 @@ import numpy as np,pandas as pd,pvlib as pv,yaml
 import sim
 R=Path('runs/v1')
 D=Path('data/v1')
-cfg=yaml.safe_load((R/'config.yaml').read_text())
+config_path=R/'config.yaml'
+if not config_path.exists():
+    config_path=Path(__file__).resolve().parents[1]/'experiments/v1/config.yaml'
+cfg=yaml.safe_load(config_path.read_text())
 splits=dict(dev=list(range(100,105)),train=list(range(200,216)),cal=list(range(216,220)),validation=list(range(300,304)))
 def save(p,x):
     t=p.with_suffix('.tmp')
@@ -29,7 +32,10 @@ def choose(est,policy,k,p):
     if policy=='none': return []
     return [int(i) for i in np.argsort(est) if i and 1-est[i]>=p['threshold']][:p['rows_per_night']]
 def generate(seed,case,root=D):
-    assert any(seed in ids for ids in splits.values())
+    if type(seed) is not int or not any(seed in ids for ids in splits.values()):
+        raise ValueError('sealed or unknown seed')
+    if case not in ('dry','ordinary'):
+        raise ValueError('unknown scenario')
     dest=root/str(seed)/case
     if (dest/'done.json').exists():return
     dest.mkdir(parents=True,exist_ok=True)

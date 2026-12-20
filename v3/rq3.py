@@ -10,7 +10,7 @@ Plan (post-freeze, descriptive; every number is simulated and uncalibrated)
   spawned seeds (see test_independence), so weather, layout and noise stay paired across levels and policies.
 - solar/control.py and solar/study.py are hash-frozen (v3/freeze.sha256), so a factor is applied by patching,
   in this process only, solar.study.World (config change after the cell's own variant settings) and
-  solar.control.plan (soiling-estimate error added to the estimate the scheduler sees, all policies, same draws).
+  solar.control.plan (soiling-estimate error added to the estimate the scheduler sees, non-oracle policies, same draws).
 - Estimator error levels come from SolarFusion-MM validation MAE: 0.19 pp fused nominal, 0.40 pp fused under
   +2% gain, 1.9 pp power-only under +2% gain. Gaussian sd = MAE*sqrt(pi/2); bias at the same magnitudes.
 - Joint pass after OAT: 400-point Latin hypercube on the 40-row cell over the same ranges, standardised rank
@@ -56,6 +56,7 @@ def perturb(changes):
     world,plan=S.World,C.plan
     sd,bias=changes.get('est_sd',0.),changes.get('est_bias',0.)
     def noisy(w,k,policy,x,*a):
+        if policy=='oracle':return plan(w,k,policy,x,*a)
         x=x+bias+sd*np.random.default_rng([w.cfg['seed'],3982,k]).normal(size=w.n);x[0]=1
         return plan(w,k,policy,x,*a)
     S.World=lambda c:world(apply(c,changes))

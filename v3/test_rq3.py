@@ -11,6 +11,7 @@ def test_perturb_applies_and_restores():
     noisy=pd.DataFrame(job((5000,'small','est_bias',.019,{'est_bias':.019})))
     assert C.plan is plan and (noisy.upper_kwh==base.upper_kwh).all()  # clairvoyant optimum ignores estimator error
     assert not np.allclose(noisy.net_kwh,base.net_kwh)
+    np.testing.assert_array_equal(noisy[noisy.policy=='oracle'].net_kwh,base[base.policy=='oracle'].net_kwh)
 def test_cliff_matches_budget():
     hi,lo,b=cliff('default');c=b.w.cfg
     near=1+int(np.argmin(b.distance[1:]))

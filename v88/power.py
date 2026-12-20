@@ -267,6 +267,12 @@ TMY = Path('data/v8energy/cache/pvgis/dubai_tmy_2005-2023_h1.json')
 
 
 def _tmy(path=TMY):
+    if not Path(path).is_file():
+        raise FileNotFoundError(
+            f"Missing offline PVGIS weather file {path}. Restore the pinned cache or run "
+            "python -c 'from v8.energy.weather import fetch_pvgis_tmy; fetch_pvgis_tmy()' "
+            "from the repository root for the default Dubai fixture."
+        )
     d = json.loads(Path(path).read_text())
     rows = d['outputs']['tmy_hourly']
     t = pd.to_datetime([r['time(UTC)'] for r in rows], format='%Y%m%d:%H%M', utc=True)

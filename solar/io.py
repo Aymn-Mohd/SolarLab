@@ -34,14 +34,29 @@ def export(c,policy,folder):
     temp.rename(dest);return stats
 def reload(folder):
     p=Path(folder)
-    for name,h in json.loads((p/'checksums.json').read_text()).items():
+    manifest=json.loads((p/'checksums.json').read_text())
+    actual={str(f.relative_to(p)) for f in p.rglob('*') if f.is_file() and f!=p/'checksums.json'}
+    if set(manifest)!=actual:
+        raise ValueError(f'checksum inventory mismatch: {sorted(set(manifest)^actual)}')
+    for name,h in manifest.items():
         if digest(p/name)!=h:raise ValueError(name)
     card=json.loads((p/'run_card.json').read_text())
+    baseline=pd.read_parquet(p/'none/ledger.parquet').export_kwh.to_numpy()
     for entry in card['summary']:
         a=p/entry['policy'];t=pd.read_parquet(a/'truth.parquet');s=pd.read_parquet(a/'sensors.parquet')
-        assert t[['time','row']].equals(s[['time','row']]) and not s.duplicated(['time','row']).any()
+        if not t[['time','row']].equals(s[['time','row']]) or s.duplicated(['time','row']).any():
+            raise ValueError('ambiguous or misaligned sensor records')
         np.testing.assert_allclose(t.dc_w,t.clean_dc_w*t.sr,rtol=0,atol=1e-9)
         ledger=pd.read_parquet(a/'ledger.parquet')
         np.testing.assert_allclose(ledger.export_kwh,t.groupby(t.time.dt.date).ac_w.sum()/1000,rtol=0,atol=1e-9)
+        np.testing.assert_array_equal(ledger.day,np.arange(card['config']['days']))
+        charge=np.zeros(len(ledger))
+        for job in json.loads((a/'actions.json').read_text()):
+            if not 0<=job['day']<len(ledger)-1:
+                raise ValueError('service outside the actionable horizon')
+            charge[job['day']]+=job['meter_wh']/1000
+        np.testing.assert_allclose(ledger.charge_kwh,charge,rtol=0,atol=1e-9)
+        np.testing.assert_allclose(ledger.gross_kwh,ledger.export_kwh-baseline,rtol=0,atol=1e-9)
+        np.testing.assert_allclose(ledger.net_kwh,ledger.gross_kwh-charge,rtol=0,atol=1e-9)
         np.testing.assert_allclose(ledger.net_kwh.sum(),entry['net_kwh'],rtol=0,atol=1e-9)
     return card['summary']

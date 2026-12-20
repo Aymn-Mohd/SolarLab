@@ -1,5 +1,4 @@
 set -eu
-export LD_LIBRARY_PATH="$PWD/.local/match"
 export VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/nvidia_icd.json
 mkdir -p .local
 echo "waiting for exclusive RTX access"

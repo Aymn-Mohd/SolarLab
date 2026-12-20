@@ -54,3 +54,20 @@ def test_replay(tmp_path):
         subprocess.run([sys.executable,'-m','solar','run',str(p),'--seed','1570'],check=True)
         reload(p);checks.append(json.loads((p/'checksums.json').read_text()))
     assert checks[0]==checks[1]
+
+def test_incomplete_manifest_and_shifted_charge(tmp_path):
+    p=tmp_path/'review'
+    export(BASE,'weekly',p)
+    manifest=p/'checksums.json'
+    hashes=json.loads(manifest.read_text())
+    write(manifest,{})
+    with pytest.raises(ValueError,match='inventory'):
+        reload(p)
+    name='weekly/ledger.parquet'
+    ledger=pd.read_parquet(p/name)
+    ledger['charge_kwh']=np.roll(ledger.charge_kwh,1)
+    ledger.to_parquet(p/name,index=False)
+    hashes[name]=digest(p/name)
+    write(manifest,hashes)
+    with pytest.raises(AssertionError):
+        reload(p)
