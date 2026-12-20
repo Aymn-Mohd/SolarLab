@@ -35,6 +35,21 @@ dynamics:
   wheel_damping: 12.0
   chassis_linear_damping: 0.4
   chassis_angular_damping: 0.8
+# Wheel + gyro odometry error model (maps/physx_rover.py WheelGyroOdometry, odometry_params). Uncalibrated.
+# slip_scale multiplies the slip coefficients above. Keep `nominal` for PhysX drives, which already slip physically;
+# `stressed` is for kinematic replay and offline odometry/localizer stress tests.
+odometry:
+  profile: nominal
+  nominal:
+    slip_scale: 0.0
+    gyr_bias: 0.0          # rad/s, z axis
+    gyr_bias_rw: 0.0       # rad/s/sqrt(s), all axes
+    encoder_noise: 0.006   # relative 1-sigma per step
+  stressed:
+    slip_scale: 1.0        # 4 % longitudinal, 8 % lateral
+    gyr_bias: 0.002        # 0.11 deg/s
+    gyr_bias_rw: 0.0001
+    encoder_noise: 0.02
 sensors:
   imu:
     frame_id: imu_link

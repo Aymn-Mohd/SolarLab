@@ -29,6 +29,36 @@ from scipy import ndimage as nd
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from maps.localizer import (LIDAR_Z, VELO_DTYPE, OdomDelta, ParkStructureMap, RowGuardV2,  # noqa: E402
                             SolarParkLocalizer, wrap)
+from maps.physx_rover import simulate_odometry  # noqa: E402
+
+DRIFT_AT_M = (25, 50, 100, 150, 200)
+
+
+def drift_growth(gt_xy, est_xy):
+    """Unaligned position error of a dead-reckoned trajectory at travelled-distance checkpoints."""
+    gt_xy, est_xy = np.asarray(gt_xy, float), np.asarray(est_xy, float)
+    s = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(gt_xy, axis=0), axis=1))])
+    err = np.linalg.norm(est_xy - gt_xy, axis=1)
+    out = {f'{d}m': round(float(err[np.searchsorted(s, d)]), 3) for d in DRIFT_AT_M if s[-1] >= d}
+    out.update(end_m=round(float(err[-1]), 3), path_m=round(float(s[-1]), 1),
+               end_pct=round(float(100 * err[-1] / max(s[-1], 1e-6)), 3))
+    return out
+
+
+def profile_params(name):
+    """RoverDynamicsParams for an odometry profile of the default robot config (configs/robots/*.yaml)."""
+    from maps.config_schema import load_config
+    from maps.physx_rover import odometry_params
+    r = load_config().robot
+    # same geometry live_slam.py uses, so simulated wheel rates match the live rover's
+    return odometry_params(r, name, wheel_radius_m=r.dimensions.wheel_radius_m, track_width_m=r.dimensions.track_width_m)
+
+
+def increments(dr):
+    """(ds, dyaw) body-frame increments of a planar trajectory."""
+    d = np.diff(dr[:, :2], axis=0)
+    c, s = np.cos(dr[:-1, 2]), np.sin(dr[:-1, 2])
+    return np.column_stack([c * d[:, 0] + s * d[:, 1], wrap(np.diff(dr[:, 2]))])
 
 # ------------------------------------------------------------------------------- synthetic world
 ROW_YS = [0.0, 6.2, 12.4, 18.6, 24.8, 31.0]
@@ -241,9 +271,15 @@ def metrics(gt_xy, est_xy, smap, runtimes=None, rpe_stride=10):
 # ---------------------------------------------------------------------------------- scenarios
 def run_scenario(world, gt, rng, dt=0.1, night=False, field_=None, guard=None, haze=0.0, drift=(0.0, 0.0),
                  init_noise=(0.25, 0.25, math.radians(2.0)), clutter=0, dynamic=False, global_search=False,
-                 n_beams=360):
-    """Replay a GT trajectory through simulated sensors into the localizer. GT only drives the simulators."""
-    inc, dr = odometry(gt, rng, scale_bias=drift[0], yaw_bias_per_m=drift[1])
+                 n_beams=360, odom_params=None):
+    """Replay a GT trajectory through simulated sensors into the localizer. GT only drives the simulators.
+    `odom_params`: use WheelGyroOdometry with this error model instead of the simple (ds, dyaw) noise model."""
+    if odom_params is not None:
+        # shortcut: OdomDelta carries (ds, dyaw) only, so lateral slip reaches raw odometry but not the localizer
+        dr = simulate_odometry(gt, dt, odom_params, rng)
+        inc = increments(dr)
+    else:
+        inc, dr = odometry(gt, rng, scale_bias=drift[0], yaw_bias_per_m=drift[1])
     init = gt[0] + rng.normal(0, 1, 3) * np.array(init_noise)
     loc = SolarParkLocalizer(world.smap, init_pose=None if global_search else init, night_mode=night)
     if guard is not None:
@@ -308,6 +344,7 @@ def synthetic_suite(seed=0, n_corr=3, dt=0.1):
     def rec(name, r, gt_):
         m = metrics(gt_[:, :2], r['est_xy'], world.smap, r['runtimes'])
         m['raw_odom'] = metrics(gt_[:, :2], r['odom_xy'], world.smap)
+        m['raw_odom']['drift'] = drift_growth(gt_[:, :2], r['odom_xy'])
         m['vpr_used_frames'] = int(r['vpr_used'])
         res[name] = m
 
@@ -321,6 +358,8 @@ def synthetic_suite(seed=0, n_corr=3, dt=0.1):
     rec('haze_vpr', run_scenario(world, gt, rng, dt, field_=field_, guard=mk_guard(), haze=0.6), gt)
     rec('drift_4pct_1p5degpm', run_scenario(world, gt, rng, dt, night=True, drift=(0.04, math.radians(1.5))), gt)
     rec('agri_clutter_dynamic', run_scenario(world, gt, rng, dt, night=True, clutter=60, dynamic=True), gt)
+    for prof in ('nominal', 'stressed'):  # WheelGyroOdometry error profiles from the robot yaml
+        rec(f'night_odom_{prof}', run_scenario(world, gt, rng, dt, night=True, odom_params=profile_params(prof)), gt)
     kid = run_scenario(world, gt[300:], rng, dt, night=True, global_search=True)
     m = metrics(gt[300:][kid['converged_at']:, :2], kid['est_xy'][kid['converged_at']:], world.smap, kid['runtimes'])
     m['converged_after_m'] = round(float(np.abs(kid['inc'][:kid['converged_at'], 0]).sum()), 2)
@@ -360,11 +399,22 @@ def to_world(p, origin):
                             wrap(p[:, 2] + origin[2])])
 
 
-def evaluate_run(run_dir, smap, origin, rng, init_noise=(0.25, 0.25, math.radians(2.0))):
-    """Replay a live_slam run. origin = world (x, y, yaw) of the camera_init frame (IMU at route start)."""
+def profile_odom_tum(ref, params, rng):
+    """Odometry TUM rows simulated from reference.tum through WheelGyroOdometry with `params`."""
+    g = tum_xyyaw(ref)
+    dr = simulate_odometry(g, float(np.median(np.diff(ref[:, 0]))), params, rng)
+    h = dr[:, 2] / 2
+    z = np.zeros(len(dr))
+    return np.column_stack([ref[:, 0], dr[:, 0], dr[:, 1], z, z, z, np.sin(h), np.cos(h)])
+
+
+def evaluate_run(run_dir, smap, origin, rng, init_noise=(0.25, 0.25, math.radians(2.0)), odom_profile=None):
+    """Replay a live_slam run. origin = world (x, y, yaw) of the camera_init frame (IMU at route start).
+    `odom_profile`: None replays the recorded odom.tum; nominal/stressed re-simulates odometry from
+    reference.tum through WheelGyroOdometry with that robot-yaml error profile."""
     run_dir = Path(run_dir)
     ref = np.loadtxt(run_dir / 'reference.tum')
-    odom = np.loadtxt(run_dir / 'odom.tum')
+    odom = np.loadtxt(run_dir / 'odom.tum') if odom_profile is None else profile_odom_tum(ref, profile_params(odom_profile), rng)
     scans = read_clouds(run_dir / 'clouds.bin')
     n = min(len(ref), len(odom))
     sidx = np.round(np.linspace(0, len(scans) - 1, n)).astype(int) if len(scans) != n else np.arange(n)
@@ -372,6 +422,7 @@ def evaluate_run(run_dir, smap, origin, rng, init_noise=(0.25, 0.25, math.radian
     od = tum_xyyaw(odom[:n])
     od_w = to_world(od, origin)
     out = dict(raw_odom=metrics(gt_w[:, :2], od_w[:, :2], smap))
+    out['raw_odom']['drift'] = drift_growth(gt_w[:, :2], od_w[:, :2])
     if (run_dir / 'fastlio.tum').exists():
         lio = np.loadtxt(run_dir / 'fastlio.tum')
         if len(lio) > 10:
@@ -440,6 +491,8 @@ def main():
     ap.add_argument('--corridors', type=int, default=3)
     ap.add_argument('--seed', type=int, default=0)
     ap.add_argument('--out', type=Path, default=None)
+    ap.add_argument('--odom-profile', nargs='+', default=['recorded'], choices=['recorded', 'nominal', 'stressed'],
+                    help='run mode: replay recorded odom.tum and/or re-simulate odometry with a robot-yaml error profile')
     a = ap.parse_args()
     t0 = time.time()
     if a.synthetic or not a.runs:
@@ -449,7 +502,8 @@ def main():
         route = Route(a.map)
         origin = a.init if a.init is not None else (float(route.xy[0, 0]), float(route.xy[0, 1]), float(route.yaw[0]))
         smap = ParkStructureMap.from_site(route.site, a.map, pcd_path=a.pcd, pcd_origin=origin)
-        res = {str(r): evaluate_run(r, smap, origin, np.random.default_rng(a.seed)) for r in a.runs}
+        res = {f'{r}[{p}]': evaluate_run(r, smap, origin, np.random.default_rng(a.seed), odom_profile=None if p == 'recorded' else p)
+               for r in a.runs for p in a.odom_profile}
     res = dict(results=res, meta=dict(wall_s=round(time.time() - t0, 1), seed=a.seed))
     for k, v in res['results'].items():
         if a.runs and not a.synthetic:

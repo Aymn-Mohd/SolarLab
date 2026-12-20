@@ -86,3 +86,54 @@ def test_goal_stop_is_inside_row_arrival_tolerance():
     assert not finished and 0.4 > nav_tol - 0.1
     _, _, finished, _ = ctrl.compute_to_goal(np.zeros(2), 0.0, np.array([0.2, 0.0]), 5.0, 0.1)
     assert finished and 0.2 < nav_tol
+
+
+def test_odometry_error_model_slip_bias_and_lateral():
+    # longitudinal slip: wheels over-read distance by 1/(1-s)
+    p = RoverDynamicsParams(encoder_slip_std=0.0, longitudinal_slip=0.04)
+    od = WheelGyroOdometry(p)
+    for _ in range(100):
+        od.step_wheels(skid_steer_wheel_rates(0.6, 0.0, p), 0.1)
+    assert abs(od.pos[0] - 6.0 / 0.96) < 1e-6
+    # gyro bias: a stationary rover's heading drifts by bias * t; random walk moves the bias
+    p = RoverDynamicsParams(gyro_bias_rps=0.002, gyro_bias_rw=1e-3)
+    od = WheelGyroOdometry(p)
+    for _ in range(1000):
+        od.step_imu(np.zeros(3), 0.01)
+    yaw = math.atan2(od.R[1, 0], od.R[0, 0])
+    assert abs(yaw - 0.02) < 1e-9  # no rng -> no random walk
+    od.step_imu(np.zeros(3), 0.01, np.random.default_rng(0))
+    assert not np.allclose(od.gyro_bias, [0, 0, 0.002])
+    od.reset()
+    assert np.allclose(od.gyro_bias, [0, 0, 0.002])
+    # lateral slip: no effect driving straight, inward offset (+y for a left turn) while turning
+    for lat, wz, expect_y in ((0.08, 0.0, 0.0), (0.08, 0.5, 1)):
+        p = RoverDynamicsParams(encoder_slip_std=0.0, lateral_slip=lat)
+        od = WheelGyroOdometry(p)
+        od.step_wheels(skid_steer_wheel_rates(0.0, wz, p), 0.1)
+        assert (od.pos[1] > 0) if expect_y else abs(od.pos[1]) < 1e-12
+
+
+def test_simulate_odometry_nominal_tracks_and_stressed_drifts():
+    from maps.physx_rover import simulate_odometry
+    t = np.arange(0, 120, 0.1)
+    yaw = 0.2 * np.sin(0.05 * t)
+    xy = np.cumsum(np.column_stack([np.cos(yaw), np.sin(yaw)]) * 0.05, axis=0)
+    gt = np.column_stack([xy, yaw])
+    ideal = simulate_odometry(gt, 0.1, RoverDynamicsParams(encoder_slip_std=0.0), np.random.default_rng(0), gyr_noise=0.0)
+    assert np.abs(ideal[:, :2] - gt[:, :2]).max() < 0.05
+    err = lambda p: np.linalg.norm(simulate_odometry(gt, 0.1, p, np.random.default_rng(1))[-1, :2] - gt[-1, :2])
+    nominal = err(RoverDynamicsParams())
+    stressed = err(RoverDynamicsParams(encoder_slip_std=0.02, longitudinal_slip=0.04, lateral_slip=0.08,
+                                       gyro_bias_rps=0.002, gyro_bias_rw=1e-4))
+    assert stressed > 5 * nominal
+
+
+def test_odometry_params_from_robot_config():
+    from maps.config_schema import load_config
+    from maps.physx_rover import odometry_params
+    r = load_config().robot
+    n, s = odometry_params(r, 'nominal'), odometry_params(r, 'stressed')
+    assert (n.longitudinal_slip, n.lateral_slip, n.gyro_bias_rps) == (0.0, 0.0, 0.0)
+    assert s.longitudinal_slip == r.dynamics.longitudinal_slip_coeff and s.lateral_slip == r.dynamics.lateral_slip_coeff
+    assert s.gyro_bias_rps == r.odometry.stressed.gyr_bias and s.encoder_slip_std == r.odometry.stressed.encoder_noise

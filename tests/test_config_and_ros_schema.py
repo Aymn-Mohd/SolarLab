@@ -99,6 +99,8 @@ def test_overrides(cfg):
     (None, lambda d: d.update(mass_kg=-1.0), r'mass_kg: must be > 0'),
     (None, lambda d: d['dimensions'].update(wheel_radius_m=0.0), r'wheel_radius_m: must be > 0'),
     (None, lambda d: d['dynamics'].update(lateral_slip_coeff=1.5), r'lateral_slip_coeff'),
+    (None, lambda d: d['odometry'].update(profile='harsh'), r'odometry.profile'),
+    (None, lambda d: d['odometry']['stressed'].update(encoder_noise=-0.1), r'encoder_noise'),
     (None, lambda d: d['drive'].update(wheels=['a', 'b']), r'drive.wheels'),
     (None, lambda d: d['sensors']['camera'].update(xyz=[0.35, 0.0]), r'expected 3 items'),
 ])

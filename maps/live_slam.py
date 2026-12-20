@@ -87,8 +87,8 @@ from maps.native import Native
 from maps.physx_rover import (
     PhysXRatelX,
     PurePursuitController,
-    RoverDynamicsParams,
     WheelGyroOdometry,
+    odometry_params,
     skid_steer_wheel_rates,
     variable_speed_target,
 )
@@ -428,7 +428,8 @@ def run():
 
     current = args.map
     route = Route(current, max_length_m=args.max_length)
-    dyn_params = RoverDynamicsParams(
+    dyn_params = odometry_params(  # RoverDynamicsParams + the robot yaml's odometry error profile
+        cfg.robot, None,
         wheel_radius_m=cfg.robot.dimensions.wheel_radius_m,
         track_width_m=cfg.robot.dimensions.track_width_m,
         chassis_mass_kg=cfg.robot.mass_kg,
@@ -585,7 +586,7 @@ def run():
                     im.linear_acceleration.x, im.linear_acceleration.y, im.linear_acceleration.z = map(float, acc)
                     im.angular_velocity.x, im.angular_velocity.y, im.angular_velocity.z = map(float, gyr)
                     pubs['imu'].publish(im)
-                    wheel_odom.step_imu(gyr, 0.005)
+                    wheel_odom.step_imu(gyr, 0.005, rng)
                 wheel_odom.step_wheels(wvel, dt, rng)
                 gyr_z_mean = float(np.mean(imu_sub[:, 5]))
             else:
@@ -609,7 +610,7 @@ def run():
                     im.linear_acceleration.x, im.linear_acceleration.y, im.linear_acceleration.z = map(float, acc)
                     im.angular_velocity.x, im.angular_velocity.y, im.angular_velocity.z = map(float, gyr)
                     pubs['imu'].publish(im)
-                    wheel_odom.step_imu(gyr, 0.005)
+                    wheel_odom.step_imu(gyr, 0.005, rng)
                 wvel = skid_steer_wheel_rates(v_cmd, float(np.mean(gyrs)), dyn_params)
                 wheel_odom.step_wheels(wvel, dt, rng)
                 wpos = wheel_odom.wheel_angles.copy()
@@ -762,7 +763,7 @@ def run():
                     im.linear_acceleration.x, im.linear_acceleration.y, im.linear_acceleration.z = map(float, acc)
                     im.angular_velocity.x, im.angular_velocity.y, im.angular_velocity.z = map(float, gyr)
                     pubs['imu'].publish(im)
-                    wheel_odom.step_imu(gyr, 0.005)
+                    wheel_odom.step_imu(gyr, 0.005, rng)
                 wheel_ds, q_o = wheel_odom.step_wheels(wvel, dt_lidar, rng)
                 if abs(wheel_ds) > 0.015:
                     wheel_slip_samples.append(abs(wheel_ds - actual_ds) / max(abs(wheel_ds), 1e-4))
@@ -821,7 +822,7 @@ def run():
                     im.linear_acceleration.x, im.linear_acceleration.y, im.linear_acceleration.z = map(float, acc)
                     im.angular_velocity.x, im.angular_velocity.y, im.angular_velocity.z = map(float, gyr)
                     pubs['imu'].publish(im)
-                    wheel_odom.step_imu(gyr, 0.005)
+                    wheel_odom.step_imu(gyr, 0.005, rng)
                 v_kin = (d_cur - prev_d) / dt_lidar
                 wvel = skid_steer_wheel_rates(v_kin, float(np.mean(gyrs)), dyn_params)
                 _, q_o = wheel_odom.step_wheels(wvel, dt_lidar, rng)

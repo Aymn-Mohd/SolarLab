@@ -72,6 +72,21 @@ class Dynamics:
 
 
 @dc.dataclass(frozen=True)
+class OdometryProfile:
+    slip_scale: float      # multiplies dynamics.longitudinal_slip_coeff / lateral_slip_coeff
+    gyr_bias: float        # initial z-gyro bias, rad/s
+    gyr_bias_rw: float     # gyro bias random walk, rad/s/sqrt(s)
+    encoder_noise: float   # relative 1-sigma noise on wheel-derived speed per step
+
+
+@dc.dataclass(frozen=True)
+class Odometry:
+    profile: str
+    nominal: OdometryProfile
+    stressed: OdometryProfile
+
+
+@dc.dataclass(frozen=True)
 class Imu:
     frame_id: str
     xyz: Vec3
@@ -140,6 +155,7 @@ class RobotConfig:
     mass_kg: float
     power: Power
     dynamics: Dynamics
+    odometry: Odometry
     sensors: Sensors
     ros2: RobotRos2
 
@@ -325,6 +341,14 @@ def validate_robot(r: RobotConfig, where='robot'):
     _nonneg(y, f'{where}.dynamics', 'wheel_damping', 'chassis_linear_damping', 'chassis_angular_damping')
     for n in ('longitudinal_slip_coeff', 'lateral_slip_coeff'):
         _check(0 <= getattr(y, n) < 1, f'{where}.dynamics.{n}', 'must be in [0, 1)')
+    o = r.odometry
+    _check(o.profile in ('nominal', 'stressed'), f'{where}.odometry.profile', f'must be nominal|stressed, got {o.profile!r}')
+    for name in ('nominal', 'stressed'):
+        pr = getattr(o, name)
+        _nonneg(pr, f'{where}.odometry.{name}', 'slip_scale', 'gyr_bias_rw', 'encoder_noise')
+        _check(abs(pr.gyr_bias) < 0.1, f'{where}.odometry.{name}.gyr_bias', 'must be |bias| < 0.1 rad/s')
+        _check(pr.slip_scale * max(y.longitudinal_slip_coeff, y.lateral_slip_coeff) < 1,
+               f'{where}.odometry.{name}.slip_scale', 'slip_scale * slip coefficient must stay below 1')
     s = r.sensors
     imu, lidar, cam = s.imu, s.lidar, s.camera
     _positive(imu, f'{where}.sensors.imu', 'rate_hz')

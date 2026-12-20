@@ -60,8 +60,14 @@ class RoverDynamicsParams:
     visual_scale: float = 0.54
     visual_y_min_m: float = -0.70759
     body_z_center_m: float = 0.26
-    # Nominal wheel encoder noise
+    # Nominal wheel encoder noise (relative 1-sigma per step on the wheel-derived speed)
     encoder_slip_std: float = 0.006
+    # Odometry error model, set from configs/robots/*.yaml `odometry` (see odometry_params). Applied only by
+    # WheelGyroOdometry on top of the measured wheel rates and gyro; zero = ideal kinematic encoders.
+    longitudinal_slip: float = 0.0   # wheels over-read ground distance: ds_wheel = ds_true / (1 - s)
+    lateral_slip: float = 0.0        # unmeasured outward sideslip speed = lateral_slip * yaw_rate * track/2
+    gyro_bias_rps: float = 0.0       # initial z-gyro bias (rad/s)
+    gyro_bias_rw: float = 0.0        # gyro bias random walk on every axis (rad/s/sqrt(s))
 
 
 def wrap_angle(a: float) -> float:
@@ -212,27 +218,80 @@ class WheelGyroOdometry:
     R: np.ndarray = field(default_factory=lambda: np.eye(3, dtype=float))
     wheel_angles: np.ndarray = field(default_factory=lambda: np.zeros(6, dtype=float))
     traveled_m: float = 0.0
+    gyro_bias: np.ndarray = field(default_factory=lambda: np.zeros(3, dtype=float))
+
+    def __post_init__(self) -> None:
+        self.gyro_bias = np.array([0.0, 0.0, self.params.gyro_bias_rps])
 
     def reset(self) -> None:
         self.pos[:] = 0.0
         self.R[:] = np.eye(3, dtype=float)
         self.wheel_angles[:] = 0.0
         self.traveled_m = 0.0
+        self.gyro_bias = np.array([0.0, 0.0, self.params.gyro_bias_rps])
 
-    def step_imu(self, gyro_body: np.ndarray, dt: float) -> None:
-        self.R = self.R @ Rotation.from_rotvec(np.asarray(gyro_body, dtype=float) * dt).as_matrix()
+    def step_imu(self, gyro_body: np.ndarray, dt: float, rng: Optional[np.random.Generator] = None) -> None:
+        if rng is not None and self.params.gyro_bias_rw > 0:
+            self.gyro_bias = self.gyro_bias + rng.normal(0.0, self.params.gyro_bias_rw * math.sqrt(dt), 3)
+        w = np.asarray(gyro_body, dtype=float) + self.gyro_bias
+        self.R = self.R @ Rotation.from_rotvec(w * dt).as_matrix()
 
     def step_wheels(self, wheel_ang_vel_rps: np.ndarray, dt: float, rng: Optional[np.random.Generator] = None) -> Tuple[float, np.ndarray]:
         """Update position from measured 6-wheel angular velocities (rad/s); return `(ds_m, quat_xyzw)`."""
         w = np.asarray(wheel_ang_vel_rps, dtype=float).reshape(-1)
         self.wheel_angles = self.wheel_angles + w[:6] * dt
-        v_mean = float(np.mean(w[:6])) * self.params.wheel_radius_m
-        if rng is not None and self.params.encoder_slip_std > 0:
-            v_mean *= float(1.0 + rng.normal(0.0, self.params.encoder_slip_std))
+        p = self.params
+        v_mean = float(np.mean(w[:6])) * p.wheel_radius_m / (1.0 - p.longitudinal_slip)
+        if rng is not None and p.encoder_slip_std > 0:
+            v_mean *= float(1.0 + rng.normal(0.0, p.encoder_slip_std))
         ds = v_mean * dt
         self.pos = self.pos + self.R[:, 0] * ds
+        if p.lateral_slip > 0:
+            # The body slides outward in turns but encoders cannot see it, so odometry ends up offset inward.
+            half_track = 0.5 * p.track_width_m * p.skid_steer_gain
+            yaw_rate = float(np.mean(w[3:6]) - np.mean(w[:3])) * p.wheel_radius_m / (2.0 * half_track)
+            self.pos = self.pos + self.R[:, 1] * (p.lateral_slip * yaw_rate * 0.5 * p.track_width_m * dt)
         self.traveled_m += abs(ds)
         return ds, Rotation.from_matrix(self.R).as_quat()
+
+
+def odometry_params(robot_cfg, profile: Optional[str] = None, **base) -> RoverDynamicsParams:
+    """RoverDynamicsParams with the odometry error profile of a loaded RobotConfig (maps.config_schema).
+
+    Slip comes from dynamics.*_slip_coeff scaled by the profile's slip_scale, so nominal (0) keeps ideal
+    encoders and stressed (1) applies the configured coefficients.
+    """
+    o = robot_cfg.odometry
+    pr = getattr(o, profile or o.profile)
+    y = robot_cfg.dynamics
+    return RoverDynamicsParams(
+        encoder_slip_std=pr.encoder_noise, gyro_bias_rps=pr.gyr_bias, gyro_bias_rw=pr.gyr_bias_rw,
+        longitudinal_slip=pr.slip_scale * y.longitudinal_slip_coeff, lateral_slip=pr.slip_scale * y.lateral_slip_coeff,
+        **base)
+
+
+def simulate_odometry(gt_xyyaw: np.ndarray, dt: float, params: RoverDynamicsParams, rng: np.random.Generator,
+                      gyr_noise: float = 0.001, substeps: int = 20) -> np.ndarray:
+    """Feed a planar ground-truth trajectory (N,3: x, y, yaw) through WheelGyroOdometry.
+
+    Ground truth only generates ideal wheel rates and gyro samples (as in kinematic replay); the error model
+    in `params` and the gyro white noise corrupt them. Returns the dead-reckoned (N,3) trajectory from gt[0].
+    """
+    g = np.asarray(gt_xyyaw, float)
+    od = WheelGyroOdometry(params)
+    od.pos = np.array([g[0, 0], g[0, 1], 0.0])
+    od.R = Rotation.from_euler('z', g[0, 2]).as_matrix()
+    out = [g[0].copy()]
+    for i in range(1, len(g)):
+        d = g[i, :2] - g[i - 1, :2]
+        c, s = math.cos(g[i - 1, 2]), math.sin(g[i - 1, 2])
+        v = (c * d[0] + s * d[1]) / dt
+        w = wrap_angle(g[i, 2] - g[i - 1, 2]) / dt
+        for _ in range(substeps):
+            od.step_imu(np.array([0.0, 0.0, w]) + rng.normal(0.0, gyr_noise, 3), dt / substeps, rng)
+        od.step_wheels(skid_steer_wheel_rates(v, w, params), dt, rng)
+        out.append([od.pos[0], od.pos[1], math.atan2(od.R[1, 0], od.R[0, 0])])
+    return np.array(out)
 
 
 class PhysXRatelX:
