@@ -110,6 +110,73 @@ def load_frames(run_dir: Path, stride: int = 2):
     return frames, paths, xy, corr
 
 
+TWO_WAY_QUERIES = {
+    'clean_q_rev_off05': 'reverse-direction queries, 12:00 clean, +0.5 m lateral / half-step offset',
+    'lowsun_q_rev_off05': 'reverse-direction queries, 17:00 low sun',
+    'dust_q_rev_off05': 'reverse-direction queries, AOD 1.00 dust',
+    'clean_q_fwd_off05': 'control: forward-direction queries, 12:00 clean',
+}
+
+
+def load_pass(d: Path):
+    fr = json.loads((d / 'frames.json').read_text())
+    return ([d / 'rgb' / f['file'] for f in fr], np.asarray([f['xy'] for f in fr], float),
+            np.asarray([f['true_row'] for f in fr], np.int32))
+
+
+def two_way(layouts: list[Path], out_dir: Path, nets: dict, device: str) -> dict:
+    """One-way vs two-way reference database at an equal image budget.
+
+    one-way: the forward pass only (clean_fwd, 0.5 m step). two-way: every other forward frame plus the
+    existing reverse pass (clean_rev, 1.0 m step), so both databases hold the same number of images.
+    Queries are separate recordings, offset 0.5 m laterally and half a step along the row.
+    """
+    res = {}
+    for lay in layouts:
+        fwd, rev = load_pass(lay / 'clean_fwd'), load_pass(lay / 'clean_rev')
+        n_rev = len(fwd[0]) - len(fwd[0][::2])  # odd-length passes: drop the last reverse frame to keep budgets equal
+        rev = tuple(x[:n_rev] for x in rev)
+        dbs = {'one_way': fwd,
+               'two_way': tuple(np.concatenate([a[::2], b]) if isinstance(a, np.ndarray) else a[::2] + b
+                                for a, b in zip(fwd, rev))}
+        assert len(dbs['one_way'][0]) == len(dbs['two_way'][0]), 'databases must have equal image budgets'
+        res[lay.name] = {}
+        for meth in METHODS:
+            enc = {}
+            def feats(paths):
+                key = str(paths[0].parent.parent)
+                if key not in enc:
+                    enc[key] = encode_dataset(meth, nets[meth], paths, device)
+                return enc[key]
+            f_fwd, f_rev = feats(fwd[0]), feats(rev[0])
+            fdb = {'one_way': f_fwd, 'two_way': torch.cat([f_fwd[::2], f_rev])}
+            for q in TWO_WAY_QUERIES:
+                qp, qxy, qc = load_pass(lay / q)
+                fq = feats(qp)
+                for db, (dp, dxy, dc) in dbs.items():
+                    r, _, _ = score_vpr((fq @ fdb[db].T).numpy(), qxy, dxy, qc, dc, radius_m=2.0)
+                    res[lay.name].setdefault(q, {}).setdefault(meth, {})[db] = r
+            r = res[lay.name]['clean_q_rev_off05'][meth]
+            print(f"VPR2 {lay.name:10s} {meth:7s} rev-query R@1 one-way={r['one_way']['recall_at_1']:5.1f}% "
+                  f"two-way={r['two_way']['recall_at_1']:5.1f}% | WRR {r['one_way']['wrr_pct']:5.1f}% -> {r['two_way']['wrr_pct']:5.1f}%", flush=True)
+    summary = {}
+    for q in TWO_WAY_QUERIES:
+        for meth in METHODS:
+            for db in ('one_way', 'two_way'):
+                for site in sorted({l.split('_')[0] for l in res}) + ['all']:
+                    v = [res[l][q][meth][db] for l in res if site == 'all' or l.startswith(site + '_')]
+                    summary.setdefault(q, {}).setdefault(meth, {}).setdefault(db, {})[site] = dict(
+                        layouts=len(v), **{k: round(float(np.mean([x[k] for x in v])), 2)
+                                           for k in ('recall_at_1', 'recall_at_5', 'recall_at_10', 'wrr_pct', 'median_err_m')})
+    report = dict(meta=dict(note='synthetic Isaac Sim captures (dev seeds 100-104 layouts); no GT used at inference',
+                            queries=TWO_WAY_QUERIES, radius_m=2.0, layouts=sorted(res)),
+                  summary=summary, per_layout=res)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / 'vpr_two_way.json').write_text(json.dumps(report, indent=1))
+    print('VPR_TWO_WAY_DONE', out_dir / 'vpr_two_way.json', flush=True)
+    return report
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('slam_root', type=Path)
@@ -117,6 +184,8 @@ def main():
     ap.add_argument('--maps', nargs='+', default=['sand', 'agri', 'europe'])
     ap.add_argument('--stride', type=int, default=2, help='Frame stride (2 -> 0.10 m spacing, matching MarsLab)')
     ap.add_argument('--device', default='cuda' if torch.cuda.is_available() else 'cpu')
+    ap.add_argument('--two-way', nargs='+', type=Path, metavar='LAYOUT_DIR',
+                    help='capture dirs holding clean_fwd/clean_rev/*_q_* passes: compare one-way vs two-way databases')
     args = ap.parse_args()
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
@@ -132,6 +201,9 @@ def main():
             net = load_vpr_model('mix' if m == 'mixvpr' else m).to(device)
             nets[m] = net
             print(f'Loaded {m}', flush=True)
+    if args.two_way:
+        two_way(args.two_way, args.out_dir, nets, device)
+        return
 
     report = {
         'meta': {
