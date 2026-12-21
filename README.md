@@ -11,6 +11,10 @@
 **Ayman Mohammed**
 
 <p>
+  <a href="https://solarlab.aymnmohd.me/">
+    <img src="https://img.shields.io/badge/Project_Website-111827?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Project Website" />
+  </a>
+  &nbsp;
   <a href="docs/github/README.md">
     <img src="https://img.shields.io/badge/Researcher_Guides-D97706?style=for-the-badge&logo=readthedocs&logoColor=white" alt="Researcher Guides" />
   </a>
