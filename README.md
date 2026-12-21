@@ -25,6 +25,7 @@
 </p>
 
 <p>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue?style=flat-square" alt="MIT licence" /></a>
   <img src="https://img.shields.io/badge/NVIDIA_Isaac_Sim-5.1-76B900?style=flat-square&logo=nvidia&logoColor=white" alt="NVIDIA Isaac Sim 5.1" />
   <img src="https://img.shields.io/badge/ROS_2-Humble-22314E?style=flat-square&logo=ros&logoColor=white" alt="ROS 2 Humble" />
   <img src="https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python 3.12" />
@@ -462,9 +463,24 @@ The Studio viewer now spins the wheels by distance travelled divided by wheel ra
 
 ---
 
-## Attribution & Licence
+## Licence & Credits
 
-SolarLab source code is released under the **MIT Licence** (root [`LICENSE`](LICENSE), Copyright (c) 2026 Ayman Mohammed). Third-party 3D models, 4K PBR textures, HDRIs, rover geometry, live weather data (Open-Meteo and CAMS, CC-BY-4.0), and external software (Isaac Sim, ROS 2, FAST-LIO2) retain their own licences as recorded in [`maps/CREDITS.md`](maps/CREDITS.md) and [`docs/licences.md`](docs/licences.md). Model weights and generated datasets remain private.
+SolarLab's own source code is released under the [**MIT Licence**](LICENSE), Copyright (c) 2026 Ayman Mohammed.
+
+**Exception:** [`v6/orb.cc`](v6/orb.cc), the ORB-SLAM3 adapter, links ORB-SLAM3 and is [**GPL-3.0-or-later**](v6/COPYING).
+
+The MIT Licence does not cover third-party work. With thanks to:
+
+| Work | Author | Licence |
+|---|---|---|
+| [UGV Ratel X](https://sketchfab.com/3d-models/ugv-ratel-x-e36e98026ccc4ced8c62bac33ee2fa5c) rover model (modified) | [FLIGHTCLUB](https://sketchfab.com/flightclubua) | CC BY 4.0 |
+| [Solar Farm HD](https://sketchfab.com/3d-models/solar-farm-hd-dfd12813fbdb4c23b895407ca7b0aaf2) Europe scan (modified, panels replaced) | [Adroneltd](https://sketchfab.com/Adroneltd) | CC BY 4.0 |
+| Weather and air quality data | [Open-Meteo](https://open-meteo.com), Copernicus Atmosphere Monitoring Service / ECMWF | CC BY 4.0 |
+| [CropCraft](https://github.com/Romea/cropcraft) crop models | Romea / CropCraft authors | Apache-2.0 |
+| HDRI skies, ground textures, plants and props | [Poly Haven](https://polyhaven.com), [tevy.dev](https://tevy.dev), [Kenney](https://kenney.nl) | CC0 1.0 |
+| [three.js](https://github.com/mrdoob/three.js) (bundled into Studio builds) | three.js authors | MIT |
+
+NVIDIA Isaac Sim, ROS 2, FAST-LIO2, ORB-SLAM3, KISS-ICP and the place-recognition models are installed separately and keep their own licences. Full records: [`maps/CREDITS.md`](maps/CREDITS.md) and [`docs/licences.md`](docs/licences.md). Model weights and generated datasets are not published.
 
 ---
 

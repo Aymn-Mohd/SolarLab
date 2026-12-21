@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (c) 2026 Ayman Mohammed. Links ORB-SLAM3 (GPL-3.0), so this file is GPL, not MIT. See v6/COPYING.
 #include "System.h"
 #ifdef SOLAR_MAP_ID
 // Read System's private Atlas pointer (explicit-instantiation access rule) to print the active map id.

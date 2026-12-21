@@ -19,9 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
----
-Scope note: this licence covers SolarLab's own source code only. Third-party
-assets (listed in maps/CREDITS.md), live weather feeds (Open-Meteo and CAMS,
-CC-BY-4.0) and external software (Isaac Sim, ROS 2, FAST-LIO2; see
-docs/licences.md) remain under their own respective licences.

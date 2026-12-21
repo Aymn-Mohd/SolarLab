@@ -1,6 +1,6 @@
 # Distribution review through 0.8.8-dev
 
-SolarLab's own source code is released under the MIT licence (root `LICENSE`, Copyright (c) 2026 Ayman Mohammed). That licence does not cover third-party assets (`maps/CREDITS.md`), live weather feeds (Open-Meteo and CAMS, CC-BY-4.0) or external software (Isaac Sim, ROS 2, FAST-LIO2) listed below, which keep their own terms. Keep runtime dependencies and downloaded weights external. Distinguish source rights from pretrained parameters, data terms, asset terms and binary redistribution. The exact commits are in v6/upstream.lock. Before any distribution check the actual files, licence notices and transitive dependencies with the university.
+SolarLab's own source code is released under the MIT licence (root `LICENSE`, Copyright (c) 2026 Ayman Mohammed). That licence does not cover third-party assets (`maps/CREDITS.md`), live weather feeds (Open-Meteo and CAMS, CC-BY-4.0) or external software (Isaac Sim, ROS 2, FAST-LIO2) listed below, which keep their own terms. One exception: `v6/orb.cc` links ORB-SLAM3 and is GPL-3.0-or-later (`v6/COPYING`). Keep runtime dependencies and downloaded weights external. Distinguish source rights from pretrained parameters, data terms, asset terms and binary redistribution. The exact commits are in v6/upstream.lock. Before any distribution check the actual files, licence notices and transitive dependencies with the university.
 
 | Component | Evidence | Distribution decision for SolarLab |
 |---|---|---|
