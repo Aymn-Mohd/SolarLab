@@ -1,5 +1,7 @@
 # Does camera-assisted cleaning recover more electricity?
 
+**Update:** [Fresh Isaac post-cleaning study](FRESH.md) includes all scheduled camera updates under a new noon-only protocol. The original restricted comparison follows.
+
 ## Validation findings · 21 December 2026
 
 For a persistent +2% meter gain, three spread-out inspection days increased mean net recovery by 91.32 kWh over power-only control. All four layouts improved, with gains of 73.56 to 127.27 kWh after averaging the ten training initializations within each layout. The controller washed an average of 109 rows over the season versus 28.25 for power alone. A positively biased meter can hide dirt from the 1% threshold. An early camera observation can correct that bias before most cleaning decisions.

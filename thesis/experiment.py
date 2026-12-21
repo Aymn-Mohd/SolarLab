@@ -76,12 +76,12 @@ def camera(v,changed,proxy,sr,original):
     return sr+(v[0]-original),v[1]
 
 
-def simulate(ws,run_id):
+def simulate(ws,run_id,live=None,stop=None):
     run = MM/'runs'/f'val-yolo-s{run_id}'
     meta = json.loads((run/'metrics.json').read_text())['meta']
     assert meta['protocol']=='independent-cal-v3' and meta['seed']==run_id and meta['camera']=='yolo'
     net,_,cal,vision = load(run)
-    groups = [(w,c,p) for w in ws for c in CASES for p in ARMS]
+    groups = [(w,c,p) for w in ws for c in CASES for p in ARMS if live is None or not p.startswith("proxy_")]
     count = len(groups)
     shape = (count,D,N)
     sr,est = np.ones(shape),np.full(shape,np.nan)
@@ -105,6 +105,11 @@ def simulate(ws,run_id):
             history[i,:,-1] = z
         if day<6:
             continue
+        if day==stop:
+            for i,(w,c,p) in enumerate(groups):
+                if day in ARMS[p]:
+                    live(w.seed,day,c,p,run_id,sr[i,day],0)
+            return
         x = history[:,1:].reshape(-1,7)
         seq = np.stack([np.nan_to_num((x-1)*10),np.isfinite(x)],-1).astype('f')
         ctx = np.vstack([w.ctx[day,1:] for w,_,_ in groups])
@@ -115,13 +120,16 @@ def simulate(ws,run_id):
             visit = day in ARMS[p]
             if visit:
                 # Each pooled prediction uses 09, 12 and 15 h traversals.
-                patrol[i,day] = 3*w.trip/w.cfg['service']['eta']/1000
+                patrol[i,day] = (3 if live is None else 1)*w.trip/w.cfg['service']['eta']/1000
             est[i,day,0] = 1
             for j in range(1,N):
                 v = None
                 if visit:
-                    raw = vision[w.seed,j,w.days[day]]
-                    v = camera(raw,changed[i,j],p.startswith('proxy_'),sr[i,day,j],w.sr[day,j])
+                    if live is None:
+                        raw = vision[w.seed,j,w.days[day]]
+                        v = camera(raw,changed[i,j],p.startswith('proxy_'),sr[i,day,j],w.sr[day,j])
+                    else:
+                        v = live(w.seed,day,c,p,run_id,sr[i,day],j)
                     used[i,day] += int(v is not None)
                 t = trackers[i][j]
                 est[i,day,j] = observe(t,power[i,j-1],variance[i,j-1],v,cal,np.isfinite(history[i,j,-1]))

@@ -3,11 +3,13 @@ from experiment import *
 from solarfusion.model import GainTracker
 
 root = Path(sys.argv[1])
+fresh = '--fresh' in sys.argv
+arms = {k:v for k,v in ARMS.items() if not fresh or not k.startswith('proxy_')}
 a = pd.concat([pd.read_parquet(root/f'{s}.parquet') for s in range(498,508)],ignore_index=True)
 keys = ['model','layout','case','arm']
 assert not a.duplicated(keys+['day']).any()
-assert len(a)==10*4*4*9*120 and set(a.layout)==set(LAYOUTS)
-assert set(a.arm)==set(ARMS) and set(a.case)==set(CASES)
+assert len(a)==10*4*4*len(arms)*120 and set(a.layout)==set(LAYOUTS)
+assert set(a.arm)==set(arms) and set(a.case)==set(CASES)
 assert a.groupby(keys).day.nunique().eq(D).all()
 assert np.isfinite(a.net).all() and (a.clean_cost>=0).all()
 np.testing.assert_allclose(a.net,a.gross-a.clean_cost-a.inspection,atol=1e-10)
@@ -37,8 +39,11 @@ for layout in LAYOUTS:
         valid+=np.isclose(states.ravel(),w.sr[g.day,j],rtol=0,atol=1e-10)
     np.testing.assert_allclose(charge,g.clean_cost,atol=1e-12)
     visits=np.array([d in ARMS[p] for p,d in zip(g.arm,g.day)])
-    np.testing.assert_allclose(g.inspection,visits*3*w.trip/.9/1000)
-    assert (g.camera_rows<=np.where(g.arm.str.startswith('proxy_'),5,valid)*visits).all()
+    np.testing.assert_allclose(g.inspection,visits*(1 if fresh else 3)*w.trip/.9/1000)
+    if fresh:
+        np.testing.assert_array_equal(g.camera_rows,5*visits)
+    else:
+        assert (g.camera_rows<=np.where(g.arm.str.startswith('proxy_'),5,valid)*visits).all()
     # No-action online model must reproduce the archived predictions.
     raw=pd.read_parquet(MM/'runs/val-yolo-s498/predictions.parquet')
     for c,case in [('nominal','dry_nominal'),('gain','dry_gain_plus2pct')]:
@@ -51,7 +56,7 @@ power=b[b.arm=='power'].set_index(keys[:-1]).net
 b['delta']=b.net-b.set_index(keys[:-1]).index.map(power).to_numpy()
 b['delta_double_inspection']=b.delta-b.inspection
 b['delta_half_inspection']=b.delta+.5*b.inspection
-out=Path('thesis/results')
+out=Path('thesis/fresh-results' if fresh else 'thesis/results')
 out.mkdir(exist_ok=True)
 b.to_csv(out/'paired.csv',index=False)
 layouts=b.groupby(['case','arm','layout']).mean(numeric_only=True).drop(columns='model')
