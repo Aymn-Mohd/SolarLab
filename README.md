@@ -143,6 +143,11 @@ Converted aerial drone scan on sloped terrain with 4K Poly Haven `grass_ground` 
 </tr>
 </table>
 
+<p align="center">
+<img src="docs/img/isaac-sim-europe.jpg" width="960" alt="The europe map open in Isaac Sim 5.1, with the Ratel X rover between panel rows and the instanced USD stage tree" /><br />
+<sub>The <code>europe</code> map in NVIDIA Isaac Sim 5.1 (RTX Real-Time): the rover drives between rows, and the stage tree shows the instanced panels, beams, posts and fence.</sub>
+</p>
+
 Counts reflect the RC3/RC4 baseline. See [Maps, Studio & Exports](docs/github/maps-and-studio.md) for module ID conventions (`rNNN_pNNN` vs 4-digit Europe IDs), row totals, and export schemas.
 
 ---
