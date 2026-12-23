@@ -1,0 +1,26 @@
+name: Feature or benchmark request
+description: Propose a new simulator capability, sensor, environment, or documentation improvement
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Motivation / research use case
+      description: What simulation workflow, robotics problem, or limitation does this address?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe the interface, CLI flags, ROS 2 topics, or physics behavior you would like to see.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives or references
+      description: Any related papers, datasets, or workarounds considered.

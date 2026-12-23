@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: SolarLab Documentation
+    url: https://solarlab.aymnmohd.me/docs
+    about: Read setup guides, ROS 2 topic tables, dataset splits, and known limits before filing an issue.
+  - name: Security Advisories
+    url: https://github.com/Aymn-Mohd/SolarLab/security/advisories/new
+    about: Report security vulnerabilities privately instead of opening a public issue.

@@ -1,0 +1,55 @@
+name: Bug report
+description: Report a bug in the CPU simulator, WebGL Studio, Isaac Sim runtime, ROS 2 bridge, or docs
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - CPU Energy Simulator (sim.py / evaluate.py)
+        - Standalone Studio (studio/)
+        - Maps Studio (maps/studio.* / web.mjs)
+        - Isaac Sim 5.1 Runtime (isaac-map.sh / live_slam.py)
+        - ROS 2 Humble / SLAM / Localizer
+        - Documentation / Website
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the issue and what you expected to happen instead.
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Exact command & reproduction steps
+      description: Include the exact command, seed, map (`sand`/`europe`/`agri`), and flags used.
+      placeholder: |
+        python sim.py --config configs/farm.yaml --seed 100 --out data/repro
+    validations:
+      required: true
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: |
+        - OS: Ubuntu 22.04 / macOS
+        - Python / Node version:
+        - Isaac Sim / ROS 2 version (if applicable):
+        - GPU & driver (if applicable):
+        - Git commit / release tag:
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant log output
+      render: shell
