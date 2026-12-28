@@ -2,7 +2,7 @@
 
 > **Track A: RC4 final revision.** These guides describe SolarLab's unified RC4 baseline in this repository. Anything they name is tracked here, unless the text marks it as a private prerequisite. A clone does not include those prerequisites.
 
-All three ROS 2 Humble interfaces now share one canonical contract defined in [`maps/ros2_schema.py`](../../maps/ros2_schema.py) (default `ROS_DOMAIN_ID=105`, `ROS_LOCALHOST_ONLY=1`, REP-105 TF tree `map → odom → base_link → sensors`, and RELIABLE QoS for FAST-LIO2 compatibility). Legacy `/solarlab/*` names remain available via `--legacy` (`maps/bag.py`) or `SOLARLAB_ROS_SCHEMA=legacy` (`twin/bridge.py`).
+The three rover ROS 2 Humble interfaces share one canonical contract defined in [`maps/ros2_schema.py`](../../maps/ros2_schema.py) (default `ROS_DOMAIN_ID=105`, `ROS_LOCALHOST_ONLY=1`, REP-105 TF tree `map → odom → base_link → sensors`, and RELIABLE QoS for FAST-LIO2 compatibility). Legacy `/solarlab/*` names remain available via `--legacy` (`maps/bag.py`) or `SOLARLAB_ROS_SCHEMA=legacy` (`twin/bridge.py`).
 
 | Interface | Source | Topics | Status |
 | --- | --- | --- | --- |

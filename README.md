@@ -333,7 +333,7 @@ maps:
 
 ## 📡 ROS 2 Humble Interfaces & Topics
 
-SolarLab exposes **three distinct ROS 2 Humble interfaces** (all with `ROS_LOCALHOST_ONLY=1`). Do not mix their TF trees or RViz configs; see [`docs/github/ros2-slam-sensors.md`](docs/github/ros2-slam-sensors.md) for calibration and domain details.
+Kestrel 7 uses the separate `/drone/*` topics listed [above](#drone-uav-kestrel-7-lidar-ros-2-and-mavlink). The rover has **three ROS 2 Humble interfaces** (all with `ROS_LOCALHOST_ONLY=1`). Do not mix their TF trees or RViz configs; see [`docs/github/ros2-slam-sensors.md`](docs/github/ros2-slam-sensors.md) for calibration and domain details.
 
 ### A. Live Isaac Sim + FAST-LIO2 SLAM (`studio/isaac-slam.sh` / `maps/live_slam.py`, `ROS_DOMAIN_ID=105`)
 
