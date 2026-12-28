@@ -19,6 +19,8 @@ SolarLab is a synthetic solar-farm simulator for ground-robot navigation, panel 
 
 ## Guides
 
+On the current branch, see the [Kestrel 7 flight commands](../../README.md#drone-uav-kestrel-7-lidar-ros-2-and-mavlink) and [film chapters and credits](film.md). These additions postdate the sealed v1.0.0 benchmark.
+
 | Guide | Read it for |
 | --- | --- |
 | [Setup](setup.md) | Choosing a mode (offline Studio, SSH, Linux GUI, headless), prerequisites and private inputs |

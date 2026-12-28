@@ -1,0 +1,89 @@
+# UAV Kestrel 7 — 7" quadcopter for SolarLab: 3D lidar, RGB-D camera, IMU, GNSS and a downward rangefinder.
+# 1.05 kg all-up mass, 4x 2807 motors with 7" propellers, 6S 1400 mAh LiPo (31.1 Wh).
+# The lidar is an Ouster OS0 (+-45 degrees) as simulated by Isaac Sim's RTX lidar.
+name: uav_kestrel_7
+title: UAV Kestrel 7
+asset: ../../data/maps/assets/drone/UAV_Kestrel_7.usdz
+scale: 1.0
+dimensions:
+  width_m: 0.46
+  length_m: 0.46
+  height_m: 0.14
+  chassis_height_m: 0.08
+  rotor_radius_m: 0.0889
+  arm_length_m: 0.165
+drive:
+  type: quadrotor
+  rotors: [front_left, front_right, rear_left, rear_right]
+  spin_dirs: [1, -1, -1, 1]
+mass_kg: 1.05
+power:
+  battery_wh: 31.1
+  hover_w: 145.0
+  cruise_w: 175.0
+  idle_w: 12.0
+  payload_w: 10.0
+dynamics:
+  mode: physics
+  max_speed_mps: 6.5
+  cruise_speed_mps: 3.5
+  max_climb_mps: 3.0
+  max_yaw_rps: 2.5
+  max_tilt_deg: 32.0
+  thrust_to_weight: 10.8
+  drag_coeff: 0.28
+  min_altitude_m: 1.2
+  cruise_altitude_m: 3.2
+  max_altitude_m: 12.0
+  kp_pos: 2.2
+  kd_vel: 1.6
+  kp_att: 8.5
+  kd_rate: 1.8
+sensors:
+  imu:
+    frame_id: imu_link
+    xyz: [0.0, 0.0, 0.02]
+    rate_hz: 200
+    acc_noise: 0.012
+    gyr_noise: 0.0025
+    acc_bias_rw: 0.0005
+    gyr_bias_rw: 0.00015
+  lidar:
+    frame_id: lidar_link
+    xyz: [0.0, 0.0, 0.115]
+    rate_hz: 10
+    config: OS0
+    variant: OS0_REV7_128ch10hz512res
+    range_min: 0.5
+    range_max: 45.0
+    range_noise: 0.02
+  camera:
+    frame_id: camera_optical
+    xyz: [0.11, 0.0, -0.01]
+    pitch_deg: -25.0
+    width: 640
+    height: 480
+    rate_hz: 10
+    focal_mm: 1.93
+    aperture_mm: 3.8
+    depth_min: 0.4
+    depth_max: 15.0
+    night_disable_rgb: true
+  altimeter:
+    frame_id: altimeter_link
+    xyz: [0.04, 0.0, -0.04]
+    rate_hz: 100
+    range_min: 0.2
+    range_max: 8.0
+    range_noise: 0.02
+  downward_camera:
+    frame_id: downward_cam_link
+    xyz: [0.0, 0.0, -0.04]
+  gnss:
+    frame_id: gnss_link
+    xyz: [0.0, 0.0, 0.06]
+ros2:
+  domain_id: 105
+  localhost_only: true
+  publish_odom_tf: true
+  urdf_path: ../../assets/robots/uav_kestrel_7/uav_kestrel_7.urdf

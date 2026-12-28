@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_SCENARIO = ROOT / 'configs' / 'solarlab.yaml'
 ROBOTS_DIR = ROOT / 'configs' / 'robots'
 WHEELS = ('front_left', 'mid_left', 'rear_left', 'front_right', 'mid_right', 'rear_right')
+ROTORS = ('front_left', 'front_right', 'rear_left', 'rear_right')
 EXTRINSIC_TOL_M = 1e-6
 
 
@@ -161,6 +162,124 @@ class RobotConfig:
 
 
 @dc.dataclass(frozen=True)
+class UavDimensions:
+    width_m: float
+    length_m: float
+    height_m: float
+    chassis_height_m: float
+    rotor_radius_m: float
+    arm_length_m: float
+
+
+@dc.dataclass(frozen=True)
+class UavDrive:
+    type: str
+    rotors: typing.Tuple[str, ...]
+    spin_dirs: typing.Tuple[int, ...]
+
+
+@dc.dataclass(frozen=True)
+class UavPower:
+    battery_wh: float
+    hover_w: float
+    cruise_w: float
+    idle_w: float
+    payload_w: float
+
+
+@dc.dataclass(frozen=True)
+class UavDynamics:
+    mode: str
+    max_speed_mps: float
+    cruise_speed_mps: float
+    max_climb_mps: float
+    max_yaw_rps: float
+    max_tilt_deg: float
+    thrust_to_weight: float
+    drag_coeff: float
+    min_altitude_m: float
+    cruise_altitude_m: float
+    max_altitude_m: float
+    kp_pos: float
+    kd_vel: float
+    kp_att: float
+    kd_rate: float
+
+
+@dc.dataclass(frozen=True)
+class UavImu:
+    frame_id: str
+    xyz: Vec3
+    rate_hz: float
+    acc_noise: float
+    gyr_noise: float
+    acc_bias_rw: float
+    gyr_bias_rw: float
+
+
+@dc.dataclass(frozen=True)
+class UavCamera:
+    frame_id: str
+    xyz: Vec3
+    pitch_deg: float
+    width: int
+    height: int
+    rate_hz: float
+    focal_mm: float
+    aperture_mm: float
+    depth_min: float
+    depth_max: float
+    night_disable_rgb: bool
+
+
+@dc.dataclass(frozen=True)
+class Altimeter:
+    frame_id: str
+    xyz: Vec3
+    rate_hz: float
+    range_min: float
+    range_max: float
+    range_noise: float
+
+
+@dc.dataclass(frozen=True)
+class UavLidar:
+    frame_id: str
+    xyz: Vec3
+    rate_hz: float
+    config: str      # Isaac Sim RTX lidar model and variant
+    variant: str
+    range_min: float
+    range_max: float
+    range_noise: float
+
+
+@dc.dataclass(frozen=True)
+class UavSensors:
+    imu: UavImu
+    lidar: UavLidar
+    camera: UavCamera
+    altimeter: Altimeter
+    downward_camera: Mount
+    gnss: Mount
+
+
+@dc.dataclass(frozen=True)
+class UavRobotConfig:
+    name: str
+    title: str
+    asset: Path
+    scale: float
+    dimensions: UavDimensions
+    drive: UavDrive
+    mass_kg: float
+    power: UavPower
+    dynamics: UavDynamics
+    sensors: UavSensors
+    ros2: RobotRos2
+
+
+@dc.dataclass(frozen=True)
 class Runtime:
     headless: bool
     ros2_enabled: bool
@@ -203,12 +322,16 @@ class Scenario:
 class SolarLabConfig:
     scenario_path: Path
     scenario: Scenario
-    robot: RobotConfig
+    robot: typing.Union[RobotConfig, UavRobotConfig]
     map: dict  # the selected entry of maps.yaml `maps` (validated by maps/prepare.py, kept as-is)
 
     @property
     def map_name(self):
         return self.scenario.map
+
+    @property
+    def is_drone(self) -> bool:
+        return isinstance(self.robot, UavRobotConfig)
 
 
 # ---------- generic strict builder ----------
@@ -367,6 +490,47 @@ def validate_robot(r: RobotConfig, where='robot'):
     _check(0 <= r.ros2.domain_id <= 232, f'{where}.ros2.domain_id', 'must be in [0, 232]')
 
 
+def validate_uav_robot(r: UavRobotConfig, where='robot'):
+    d = r.dimensions
+    _positive(r, where, 'scale', 'mass_kg')
+    _positive(d, f'{where}.dimensions', *[f.name for f in dc.fields(d)])
+    _check(2 * (d.arm_length_m * 0.70710678 + d.rotor_radius_m) <= max(d.width_m, d.length_m) + 0.08,
+           f'{where}.dimensions', 'propeller span exceeds overall width_m/length_m')
+    _check(r.drive.type == 'quadrotor', f'{where}.drive.type', f'expected quadrotor, got {r.drive.type!r}')
+    _check(tuple(r.drive.rotors) == ROTORS, f'{where}.drive.rotors', f'must be {list(ROTORS)}')
+    _check(len(r.drive.spin_dirs) == 4 and all(v in (-1, 1) for v in r.drive.spin_dirs) and sum(r.drive.spin_dirs) == 0,
+           f'{where}.drive.spin_dirs', 'must be 4 balanced +/-1 spin directions')
+    _positive(r.power, f'{where}.power', 'battery_wh', 'hover_w', 'cruise_w')
+    _nonneg(r.power, f'{where}.power', 'idle_w', 'payload_w')
+    y = r.dynamics
+    _check(y.mode in ('physics', 'kinematic'), f'{where}.dynamics.mode', f'must be physics|kinematic, got {y.mode!r}')
+    _positive(y, f'{where}.dynamics', 'max_speed_mps', 'cruise_speed_mps', 'max_climb_mps', 'max_yaw_rps',
+              'max_tilt_deg', 'thrust_to_weight', 'min_altitude_m', 'cruise_altitude_m', 'max_altitude_m',
+              'kp_pos', 'kd_vel', 'kp_att', 'kd_rate')
+    _nonneg(y, f'{where}.dynamics', 'drag_coeff')
+    _check(y.cruise_speed_mps <= y.max_speed_mps, f'{where}.dynamics', 'cruise_speed_mps exceeds max_speed_mps')
+    _check(0 < y.max_tilt_deg <= 60.0, f'{where}.dynamics.max_tilt_deg', 'must be in (0, 60]')
+    _check(y.thrust_to_weight > 1.2, f'{where}.dynamics.thrust_to_weight', 'must exceed 1.2 to hover safely')
+    _check(y.min_altitude_m <= y.cruise_altitude_m <= y.max_altitude_m, f'{where}.dynamics',
+           'must satisfy min_altitude_m <= cruise_altitude_m <= max_altitude_m')
+    s = r.sensors
+    imu, lidar, cam, alt = s.imu, s.lidar, s.camera, s.altimeter
+    _positive(lidar, f'{where}.sensors.lidar', 'rate_hz', 'range_min')
+    _nonneg(lidar, f'{where}.sensors.lidar', 'range_noise')
+    _check(lidar.range_max > lidar.range_min, f'{where}.sensors.lidar', 'range_max must exceed range_min')
+    _positive(imu, f'{where}.sensors.imu', 'rate_hz')
+    _nonneg(imu, f'{where}.sensors.imu', 'acc_noise', 'gyr_noise', 'acc_bias_rw', 'gyr_bias_rw')
+    _positive(cam, f'{where}.sensors.camera', 'width', 'height', 'rate_hz', 'focal_mm', 'aperture_mm', 'depth_min')
+    _check(cam.depth_max > cam.depth_min, f'{where}.sensors.camera', 'depth_max must exceed depth_min')
+    _check(-85.0 <= cam.pitch_deg <= 45.0, f'{where}.sensors.camera.pitch_deg', 'must be in [-85, 45]')
+    _positive(alt, f'{where}.sensors.altimeter', 'rate_hz', 'range_min')
+    _nonneg(alt, f'{where}.sensors.altimeter', 'range_noise')
+    _check(alt.range_max > alt.range_min, f'{where}.sensors.altimeter', 'range_max must exceed range_min')
+    frames = [imu.frame_id, lidar.frame_id, cam.frame_id, alt.frame_id, s.downward_camera.frame_id, s.gnss.frame_id]
+    _check(len(set(frames)) == len(frames), f'{where}.sensors', f'duplicate frame_id in {frames}')
+    _check(0 <= r.ros2.domain_id <= 232, f'{where}.ros2.domain_id', 'must be in [0, 232]')
+
+
 def validate_scenario(sc: Scenario, maps_yaml: dict, where='scenario'):
     maps = maps_yaml.get('maps')
     _check(isinstance(maps, dict) and sc.map in maps, f'{where}.map',
@@ -380,7 +544,8 @@ def validate_scenario(sc: Scenario, maps_yaml: dict, where='scenario'):
     _check(g.dlss_exec_mode in (0, 1, 2), f'{where}.rendering.dlss_exec_mode', f'must be 0, 1 or 2, got {g.dlss_exec_mode}')
     _check(64 <= g.width <= 7680 and 64 <= g.height <= 4320, f'{where}.rendering', f'resolution {g.width}x{g.height} out of range')
     loc = sc.localization
-    _check(loc.method in ('fast_lio2', 'ground_truth'), f'{where}.localization.method', f'must be fast_lio2|ground_truth, got {loc.method!r}')
+    _check(loc.method in ('fast_lio2', 'ground_truth'), f'{where}.localization.method',
+           f'must be fast_lio2|ground_truth, got {loc.method!r}')
     _positive(loc, f'{where}.localization', 'speed_mps', 'step_m', 'voxel_res_m')
     _nonneg(loc, f'{where}.localization', 'warmup_s')
 
@@ -418,10 +583,15 @@ def load_config(scenario_path=DEFAULT_SCENARIO, robot_override=None, map_overrid
     rp = Path(scenario.robot)  # a profile name under configs/robots, or a .yaml path relative to the scenario
     robot_path = (scenario_path.parent / rp if rp.suffix in ('.yaml', '.yml') else ROBOTS_DIR / f'{rp}.yaml').resolve()
     robot_raw = _apply_overrides(_read_yaml(robot_path), robot_over, str(robot_path))
-    robot = _build(RobotConfig, robot_raw, str(robot_path), robot_path.parent)
+    is_quad = isinstance(robot_raw.get('drive'), dict) and robot_raw['drive'].get('type') == 'quadrotor'
+    robot_cls = UavRobotConfig if is_quad else RobotConfig
+    robot = _build(robot_cls, robot_raw, str(robot_path), robot_path.parent)
     # Scenario runtime.physics_mode is authoritative for the run.
     robot = dc.replace(robot, dynamics=dc.replace(robot.dynamics, mode=scenario.runtime.physics_mode))
-    validate_robot(robot, str(robot_path))
+    if is_quad:
+        validate_uav_robot(robot, str(robot_path))
+    else:
+        validate_robot(robot, str(robot_path))
 
     maps_yaml = _read_yaml(scenario.maps_config)
     validate_scenario(scenario, maps_yaml, str(scenario_path))

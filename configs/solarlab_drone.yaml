@@ -1,0 +1,26 @@
+# SolarLab drone scenario.
+# Composes a solar-park map (configs/maps.yaml) with UAV Kestrel 7 (configs/robots/uav_kestrel_7.yaml).
+# Validated by maps/config_schema.py: unknown keys and out-of-range values fail loudly.
+map: sand
+robot: uav_kestrel_7
+maps_config: maps.yaml
+runtime:
+  headless: false
+  ros2_enabled: true
+  live_weather: false
+  night_mode: false
+  variable_speed: false
+  physics_mode: physics
+rendering:
+  mode: ray_tracing
+  antialiasing_op: 4
+  dlss_exec_mode: 1
+  width: 960
+  height: 540
+localization:
+  method: ground_truth
+  lio_config: ../maps/lio.yaml
+  speed_mps: 3.5
+  step_m: 0.15
+  warmup_s: 1.0
+  voxel_res_m: 0.15

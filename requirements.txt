@@ -6,3 +6,4 @@ pyarrow==26.0.1
 pytest==9.2.0
 PyYAML==6.0.3
 scipy==1.17.0
+pymavlink==2.4.50

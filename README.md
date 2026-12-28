@@ -6,7 +6,7 @@
   <img src="assets/logo-light.png" width="340" alt="SolarLab" />
 </picture>
 
-### A Physics-Coupled Solar-Farm Simulator for Autonomous Rover Inspection, Soiling Estimation & Cleaning Scheduling
+### A Physics-Coupled Solar-Farm Simulator for Rover and Drone Inspection, Soiling Estimation & Cleaning Scheduling
 
 **Ayman Mohammed**
 
@@ -39,17 +39,23 @@
 
 <br />
 
+<a href="https://solarlab.aymnmohd.me/"><img src="docs/github/overview-v8.jpg" width="780" alt="Watch the SolarLab rover and drone overview film" /></a>
+
+**[Watch the 2 min 56 s film](https://solarlab.aymnmohd.me/)** · [Download 1080p](https://github.com/Aymn-Mohd/SolarLab/releases/download/overview-v8/SolarLab-YouTube-v8.mp4) · [Chapters and credits](docs/github/film.md)
+
+<details><summary>SolarLab Studio live view</summary>
 <img src="docs/img/studio-live-hero.jpg" width="960" alt="SolarLab Studio RC4 showing Al Maktoum Solar Park under live Open-Meteo weather" />
 <br />
 <sub><em>SolarLab Studio RC4 — Al Maktoum Solar Park (576 framed modules) with per-module electrical metering, 4,096-parcel dust transport, and live Open-Meteo + CAMS weather telemetry.</em></sub>
+</details>
 
 </div>
 
 <br />
 
 > **SolarLab** is a configuration-driven NVIDIA Isaac Sim 5.1, ROS 2 Humble, and WebGL 2
-> platform for agrisolar and utility-scale PV rover research. It couples photorealistic
-> solar-farm environments, the **UGV Ratel X** inspection rover, physically grounded
+> platform for agrisolar and utility-scale PV inspection research. It couples photorealistic
+> solar-farm environments, the **UGV Ratel X** rover and **Kestrel 7** drone, physically grounded
 > RGB-D / RTX LiDAR / IMU / thermal sensors, 4,096-parcel dust settling & wash transport,
 > per-module PVWatts/SAPM electrical modeling, live **Open-Meteo + CAMS** weather,
 > and overnight cleaning energy accounting in one reproducible stack.
@@ -256,6 +262,25 @@ bash studio/isaac-slam.sh sand --live-weather --rviz
 > `Agriculture PhotoVoltaic`, toggle **Live weather** for real-time Open-Meteo + CAMS
 > readings, double-click any module to inspect its power/temperature/SR, and export
 > single-row CSVs, full-farm CSVs, or a 24-hour ZIP dataset.
+
+### Drone (UAV Kestrel 7): lidar, ROS 2 and MAVLink
+
+The drone is available on `main` after the v1.0.0 release. Isaac Sim flights require the [local map assets](docs/github/setup.md). For a CPU-only flight without map assets, run `python3 -m maps.drone --survey --fast --mavlink off`.
+
+A simulated 7-inch quadcopter flies the same three maps with a 3D lidar (Isaac RTX, Ouster OS0 profile), an RGB-D camera, IMU, GNSS and a rangefinder.
+
+```bash
+pip install --target .local/pydeps pymavlink==2.4.50          # once; MAVLink only
+bash studio/isaac-drone.sh sand --ros2 --rviz                  # window + ROS 2 + MAVLink
+bash studio/isaac-drone.sh agri --survey                       # fly the built-in survey
+bash studio/isaac-drone.sh sand --out runs/drone-shot --stills 20   # headless pictures
+python3 -m maps.drone                                          # no Isaac: synthetic farm + MAVLink
+```
+
+- **MAVLink** goes to `udp 127.0.0.1:14550`: arm, takeoff, land, return-to-launch, position and velocity setpoints, and missions.
+- **ROS 2** publishes `/drone/lidar/points`, `/drone/imu/data`, `/drone/odom`, `/drone/gps/fix`, camera, altimeter, battery and TF. It accepts `/drone/cmd_vel`, `/drone/goal_pose` and `/drone/command` (`arm`, `takeoff`, `land`, `rtl`, `hold`, `survey`, `disarm`).
+
+Limits: this is SolarLab's own flight controller speaking MAVLink, not PX4 or ArduPilot. It flies on the simulator's true state, and `/drone/odom` is that truth. Only panels and the ground are checked for collisions, and there is no obstacle avoidance. MAVLink has no authentication, so keep it on localhost.
 
 ### Headless Verification & Capture Commands
 

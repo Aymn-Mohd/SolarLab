@@ -17,6 +17,7 @@ from typing import NamedTuple
 
 DEFAULT_DOMAIN_ID = 105
 WHEELS = ('front_left', 'mid_left', 'rear_left', 'front_right', 'mid_right', 'rear_right')
+ROTORS = ('front_left', 'front_right', 'rear_left', 'rear_right')
 
 FRAMES = dict(
     map='map', odom='odom', base_link='base_link', chassis='chassis_link', mast='mast_link',
@@ -25,6 +26,13 @@ FRAMES = dict(
     **{f'{w}_wheel': f'{w}_wheel' for w in WHEELS},
 )
 WHEEL_JOINTS = tuple(f'{w}_wheel_joint' for w in WHEELS)
+UAV_FRAMES = dict(
+    map='map', odom='odom', base_link='base_link', chassis='chassis_link', battery='battery_link',
+    imu='imu_link', lidar='lidar_link', camera='camera_link', camera_optical='camera_optical',
+    altimeter='altimeter_link', downward_cam='downward_cam_link', gnss='gnss_link',
+    **{f'{r}_rotor': f'{r}_rotor' for r in ROTORS},
+)
+ROTOR_JOINTS = tuple(f'{r}_rotor_joint' for r in ROTORS)
 # REP-103 optical frame (z forward, x right, y down) relative to camera_link (x forward, z up).
 OPTICAL_RPY = (-math.pi / 2, 0.0, -math.pi / 2)
 
@@ -82,6 +90,29 @@ TOPIC_SPECS = dict(
 TOPICS = {k: t.name for k, t in TOPIC_SPECS.items()}
 LEGACY_TOPICS = {k: t.legacy for k, t in TOPIC_SPECS.items() if t.legacy}
 
+UAV_TOPIC_SPECS = dict(
+    clock=Topic('/clock', 'rosgraph_msgs/msg/Clock', 'clock', None, _S),
+    tf=Topic('/tf', 'tf2_msgs/msg/TFMessage', 'tf', None, 'multiple'),
+    tf_static=Topic('/tf_static', 'tf2_msgs/msg/TFMessage', 'static', None, 'robot_state_publisher'),
+    robot_description=Topic('/robot_description', 'std_msgs/msg/String', 'static', None, 'robot_state_publisher'),
+    cmd_vel=Topic('/drone/cmd_vel', 'geometry_msgs/msg/Twist', 'command', None, 'drone'),
+    goal_pose=Topic('/drone/goal_pose', 'geometry_msgs/msg/PoseStamped', 'command', None, 'drone'),
+    command=Topic('/drone/command', 'std_msgs/msg/String', 'command', None, 'drone'),
+    joint_states=Topic('/drone/joint_states', 'sensor_msgs/msg/JointState', 'sensor', 'base_link', _S),
+    imu=Topic('/drone/imu/data', 'sensor_msgs/msg/Imu', 'imu', 'imu_link', _S),
+    lidar=Topic('/drone/lidar/points', 'sensor_msgs/msg/PointCloud2', 'lidar', 'lidar_link', _S),
+    rgb=Topic('/drone/rgb/image_raw', 'sensor_msgs/msg/Image', 'sensor', 'camera_optical', _S),
+    depth=Topic('/drone/depth/image_raw', 'sensor_msgs/msg/Image', 'sensor', 'camera_optical', _S),
+    camera_info=Topic('/drone/rgb/camera_info', 'sensor_msgs/msg/CameraInfo', 'sensor', 'camera_optical', _S),
+    altimeter=Topic('/drone/altimeter/range', 'sensor_msgs/msg/Range', 'sensor', 'altimeter_link', _S),
+    gps=Topic('/drone/gps/fix', 'sensor_msgs/msg/NavSatFix', 'sensor', 'gnss_link', _S),
+    battery=Topic('/drone/battery', 'sensor_msgs/msg/BatteryState', 'sensor', 'base_link', _S),
+    odom=Topic('/drone/odom', 'nav_msgs/msg/Odometry', 'sensor', 'odom', 'drone'),
+    path=Topic('/drone/path', 'nav_msgs/msg/Path', 'sensor', 'odom', 'drone'),
+    state=Topic('/drone/state', 'std_msgs/msg/String', 'sensor', None, 'drone'),
+)
+UAV_TOPICS = {k: t.name for k, t in UAV_TOPIC_SPECS.items()}
+
 
 class TfEdge(NamedTuple):
     parent: str
@@ -108,6 +139,21 @@ TF_TREE = (
     TfEdge('base_link', 'gnss_link', RSP, True),
 )
 
+UAV_TF_TREE = (
+    TfEdge('map', 'odom', 'drone', False),
+    TfEdge('odom', 'base_link', 'drone', False),
+    TfEdge('base_link', 'chassis_link', RSP, True),
+    TfEdge('base_link', 'battery_link', RSP, True),
+    *(TfEdge('base_link', f'{r}_rotor', RSP, False) for r in ROTORS),
+    TfEdge('base_link', 'imu_link', RSP, True),
+    TfEdge('base_link', 'lidar_link', RSP, True),
+    TfEdge('base_link', 'camera_link', RSP, True),
+    TfEdge('camera_link', 'camera_optical', RSP, True),
+    TfEdge('base_link', 'altimeter_link', RSP, True),
+    TfEdge('base_link', 'downward_cam_link', RSP, True),
+    TfEdge('base_link', 'gnss_link', RSP, True),
+)
+
 
 def canonical_topic(key, legacy=False):
     """Topic name for a key (or pass-through for an absolute '/name'); legacy=True gives the twin's old name."""
@@ -118,9 +164,9 @@ def canonical_topic(key, legacy=False):
     return (LEGACY_TOPICS.get(key) or TOPICS[key]) if legacy else TOPICS[key]
 
 
-def validate_tf_tree(edges=TF_TREE):
+def validate_tf_tree(edges=TF_TREE, frames=FRAMES):
     """Each child has exactly one parent/owner, frames are canonical, and every frame reaches 'map'."""
-    known = set(FRAMES.values())
+    known = set(frames.values())
     parent = {}
     for e in edges:
         for f in (e.parent, e.child):
@@ -141,6 +187,10 @@ def validate_tf_tree(edges=TF_TREE):
     return parent
 
 
+def validate_uav_tf_tree(edges=UAV_TF_TREE):
+    return validate_tf_tree(edges=edges, frames=UAV_FRAMES)
+
+
 def quat_from_rpy(r, p, y):
     """(x, y, z, w) for fixed-axis roll-pitch-yaw, as in URDF <origin rpy>."""
     cr, sr, cp, sp, cy, sy = math.cos(r / 2), math.sin(r / 2), math.cos(p / 2), math.sin(p / 2), math.cos(y / 2), math.sin(y / 2)
@@ -148,22 +198,38 @@ def quat_from_rpy(r, p, y):
 
 
 def build_tf_spec(cfg):
-    """Static sensor transforms for a SolarLabConfig or RobotConfig, matching the URDF.
+    """Static sensor transforms for a SolarLabConfig or RobotConfig (UGV or UAV), matching the URDF.
 
     Returns [{'parent', 'child', 'xyz', 'rpy', 'quat'}], ready for TransformStamped / /tf_static.
     """
-    s = getattr(cfg, 'robot', cfg).sensors
+    robot = getattr(cfg, 'robot', cfg)
+    s = robot.sensors
     zero = (0.0, 0.0, 0.0)
-    rows = [
-        ('base_link', s.imu.frame_id, s.imu.xyz, zero),
-        (s.imu.frame_id, s.lidar.frame_id, s.lidar.extrinsic_to_imu, zero),
-        ('base_link', 'camera_link', s.camera.xyz, zero),
-        ('camera_link', s.camera.frame_id, zero, OPTICAL_RPY),
-        ('base_link', s.thermal.frame_id, s.thermal.xyz, zero),
-        ('base_link', s.gnss.frame_id, s.gnss.xyz, zero),
-    ]
+    if hasattr(s, 'altimeter'):
+        cam_pitch = -math.radians(s.camera.pitch_deg)  # REP-103: +pitch pitches nose down
+        down_rpy = (0.0, math.pi / 2, 0.0)
+        rows = [
+            ('base_link', s.imu.frame_id, s.imu.xyz, zero),
+            ('base_link', s.lidar.frame_id, s.lidar.xyz, zero),
+            ('base_link', 'camera_link', s.camera.xyz, (0.0, cam_pitch, 0.0)),
+            ('camera_link', s.camera.frame_id, zero, OPTICAL_RPY),
+            ('base_link', s.altimeter.frame_id, s.altimeter.xyz, down_rpy),
+            ('base_link', s.downward_camera.frame_id, s.downward_camera.xyz, down_rpy),
+            ('base_link', s.gnss.frame_id, s.gnss.xyz, zero),
+        ]
+        tree = UAV_TF_TREE
+    else:
+        rows = [
+            ('base_link', s.imu.frame_id, s.imu.xyz, zero),
+            (s.imu.frame_id, s.lidar.frame_id, s.lidar.extrinsic_to_imu, zero),
+            ('base_link', 'camera_link', s.camera.xyz, zero),
+            ('camera_link', s.camera.frame_id, zero, OPTICAL_RPY),
+            ('base_link', s.thermal.frame_id, s.thermal.xyz, zero),
+            ('base_link', s.gnss.frame_id, s.gnss.xyz, zero),
+        ]
+        tree = TF_TREE
     spec = [dict(parent=p, child=c, xyz=tuple(map(float, xyz)), rpy=rpy, quat=quat_from_rpy(*rpy)) for p, c, xyz, rpy in rows]
-    owned = {(e.parent, e.child) for e in TF_TREE}
+    owned = {(e.parent, e.child) for e in tree}
     for t in spec:
         if (t['parent'], t['child']) not in owned:
             raise ValueError(f"robot sensor frames do not match the TF contract: {t['parent']} -> {t['child']}")

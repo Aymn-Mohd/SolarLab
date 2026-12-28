@@ -1,0 +1,69 @@
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+  - Class: rviz_common/Views
+    Name: Views
+Visualization Manager:
+  Class: ""
+  Displays:
+    - Class: rviz_default_plugins/Grid
+      Enabled: true
+      Name: Grid
+      Plane Cell Count: 40
+      Cell Size: 5
+      Color: 90; 90; 90
+    - Class: rviz_default_plugins/RobotModel
+      Enabled: true
+      Name: UAV Kestrel 7
+      Description Topic:
+        Value: /robot_description
+    - Class: rviz_default_plugins/TF
+      Enabled: true
+      Name: TF
+      Show Names: false
+      Marker Scale: 0.45
+    - Class: rviz_default_plugins/PointCloud2
+      Enabled: true
+      Name: Lidar
+      Topic:
+        Value: /drone/lidar/points
+        Reliability Policy: Best Effort
+      Color Transformer: AxisColor
+      Axis: Z
+      Autocompute Value Bounds: true
+      Size (Pixels): 2
+      Decay Time: 2
+      Style: Points
+    - Class: rviz_default_plugins/Path
+      Enabled: true
+      Name: Flight path
+      Topic:
+        Value: /drone/path
+      Color: 40; 220; 120
+      Line Style: Billboards
+      Line Width: 0.08
+    - Class: rviz_default_plugins/Odometry
+      Enabled: true
+      Name: Odometry
+      Topic:
+        Value: /drone/odom
+      Keep: 1
+    - Class: rviz_default_plugins/Image
+      Enabled: true
+      Name: RealSense D455 RGB
+      Topic:
+        Value: /drone/rgb/image_raw
+  Global Options:
+    Background Color: 22; 28; 34
+    Fixed Frame: odom
+    Frame Rate: 30
+  Views:
+    Current:
+      Class: rviz_default_plugins/Orbit
+      Distance: 32
+      Focal Point: {X: 8, Y: 14, Z: 2}
+      Pitch: 0.65
+      Yaw: 0.85
+Window Geometry:
+  Height: 860
+  Width: 1360
